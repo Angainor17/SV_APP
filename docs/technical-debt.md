@@ -418,52 +418,18 @@ scroll/two-column режим на затронутых устройствах.
 
 ---
 
-### 🟡 P2: Wiki Master-detail layout
+### ✅ P2: Wiki Master-detail layout (реализовано)
 
-**Проблема:** На планшетах можно показать список избранного слева и статью справа.
-
-**Модуль:** wiki
-**Файлы:**
-
-- `root/RootWiki.kt` — главный экран
-- `presentation/favorites/FavoritesScreen.kt` — список избранного
-- `presentation/article/ArticleScreen.kt` — статья
-
-**Решение:**
-
-1. Использовать `MasterDetailLayout` из commonui
-2. Создать адаптивную версию RootWiki для Expanded
-3. Слева: список избранного (35%)
-4. Справа: статья (65%)
-5. Синхронизация выбора с навигацией
-
-**Риски:**
-
-- Усложнение навигации (Modo + внутренний state)
-- Управление состоянием выбора статьи
-- Требует изменения ViewModel для поддержки двухпанельного режима
-
-**Статус:** Отложено - требует значительной переработки навигации
+`WikiMasterDetailScreen` (подключён в `RootWiki.kt`) и `FavoritesMasterDetailScreen` (подключён в
+`FavoritesScreenContent.kt`) на базе `MasterDetailLayout` из commonui — для Expanded список слева,
+статья справа. Запись ранее числилась «Отложено» — устарела.
 
 ---
 
-### 🟡 P2: Bookmarks Master-detail layout
+### ✅ P2: Bookmarks Master-detail layout (реализовано)
 
-**Проблема:** На планшетах можно показать список заметок слева и предпросмотр справа.
-
-**Модуль:** books/bookreader
-**Файлы:**
-
-- `bookreader/screens/ui/BookmarksComposeDialog.kt`
-- `books/catalog/presentation/bookmarks/`
-
-**Решение:**
-
-1. Master-detail layout для Expanded
-2. Слева: список заметок с текстом
-3. Справа: навигация к заметке или предпросмотр
-
-**Статус:** Отложено - требует переработки навигации
+`BookmarksMasterDetailScreen` (подключён в `BookmarksScreen.kt`) — для Expanded список заметок
+слева, детали справа. Запись ранее числилась «Отложено» — устарела.
 
 ---
 
@@ -831,6 +797,33 @@ ProgressDialog + Runnable + `View.post`) были мёртвыми: ни одн�
 
 **Проблема:** `operator fun invoke(): LastReadBookInfo?` без `suspend`. Вызывается из
 `viewModelScope.launch { }` — блокирует корутину.
+
+---
+
+### ✅ Deprecated API в UI-модулях (исправлено 2026-12-01)
+
+- `WindowSizeClassProvider` (commonui): `WindowSizeClass.compute` / `WindowWidthSizeClass` →
+  `BREAKPOINTS_V1.computeWindowSizeClass` + `isWidthAtLeastBreakpoint(WIDTH_DP_*_LOWER_BOUND)`
+  (window-core 1.5).
+- Linkify (commonui): `UrlAnnotation` / `ClickableText` → `LinkAnnotation.Url`; клик по ссылке
+  уходит в `onUrlClicked` через подмену `LocalUriHandler`, без обработчика ссылки неактивны.
+- `hiltViewModel`: импорт `androidx.hilt.navigation.compose` →
+  `androidx.hilt.lifecycle.viewmodel.compose` в 23 файлах (кроме `ReaderContent.kt` — там
+  незакоммиченные правки, поменять при коммите читалки).
+- `QaDatabaseModule`: `fallbackToDestructiveMigration()` → `(dropAllTables = true)`.
+- `NoteItem` (books): пороги свайпа считались от `LocalConfiguration.screenWidthDp` (ширина
+  экрана), теперь от фактической ширины элемента (`onSizeChanged`) — корректно на foldable,
+  в split-screen и на планшетах.
+
+**Остаётся deprecated:**
+
+- `MainActivity`: Modo `save(outState, rootScreen)` / `onRootScreenFinished` → `rememberRootScreen`
+  (удалят в Modo 1.0).
+- `window.navigationBarColor` в `SVAPPTheme` (под `@Suppress`): при edge-to-edge на Android 15+
+  игнорируется; убрать после проверки на устройстве.
+- Плагин `org.jetbrains.kotlin.android` в модулях (предупреждение AGP) — **осознанно**, см. комментарий
+  в `gradle.properties`: `kotlin-parcelize` несовместим со встроенным Kotlin до AGP 10. Запись в
+  разделе «AGP 9.0 built-in Kotlin» про «убран из всех 16 модулей» неточна — откачена обратно.
 
 ---
 

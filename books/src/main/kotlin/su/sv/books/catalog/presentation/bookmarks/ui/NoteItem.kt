@@ -38,9 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -80,18 +79,10 @@ fun NoteItem(
     onDeleteRequest: () -> Unit,
     onShareClick: () -> Unit,
 ) {
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-
-    // Максимальное смещение - 30% от ширины экрана
-    val maxSwipeDistance = with(density) {
-        (configuration.screenWidthDp.dp.toPx() * 0.3f)
-    }
-
-    // Порог срабатывания - 25% от ширины
-    val triggerDistance = with(density) {
-        (configuration.screenWidthDp.dp.toPx() * 0.25f)
-    }
+    // Пороги считаются от ширины самого элемента, а не экрана: корректно на foldable/split-screen/планшетах
+    var itemWidthPx by remember { mutableFloatStateOf(0f) }
+    val maxSwipeDistance = itemWidthPx * 0.3f
+    val triggerDistance = itemWidthPx * 0.25f
 
     var offsetX by remember(note.id) { mutableFloatStateOf(0f) }
     var isDismissed by remember(note.id) { mutableStateOf(false) }
@@ -120,6 +111,7 @@ fun NoteItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .onSizeChanged { itemWidthPx = it.width.toFloat() }
             .height(IntrinsicSize.Min)
             .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {

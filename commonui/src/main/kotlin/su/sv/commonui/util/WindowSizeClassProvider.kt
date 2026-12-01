@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.window.core.layout.WindowSizeClass
-import androidx.window.core.layout.WindowWidthSizeClass
+import androidx.window.core.layout.computeWindowSizeClass
 import su.sv.commonui.theme.AdaptiveDimensions
 import su.sv.commonui.theme.AppDimensions
 import su.sv.commonui.theme.DeviceFormFactor
@@ -33,9 +33,9 @@ fun rememberWindowSizeClass(): WindowSizeClass {
 
     return remember(size, density.density) {
         with(density) {
-            WindowSizeClass.compute(
-                dpWidth = size.width.toDp().value,
-                dpHeight = size.height.toDp().value,
+            WindowSizeClass.BREAKPOINTS_V1.computeWindowSizeClass(
+                widthDp = size.width.toDp().value,
+                heightDp = size.height.toDp().value,
             )
         }
     }
@@ -50,13 +50,14 @@ fun rememberWindowSizeClass(): WindowSizeClass {
 @Composable
 fun rememberDeviceFormFactor(): DeviceFormFactor {
     val windowSizeClass = rememberWindowSizeClass()
-    val widthClass = windowSizeClass.windowWidthSizeClass
+    val isMediumOrLarger = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val isExpanded = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
-    return remember(widthClass) {
+    return remember(isMediumOrLarger, isExpanded) {
         when {
-            widthClass == WindowWidthSizeClass.COMPACT -> DeviceFormFactor.Compact
-            widthClass == WindowWidthSizeClass.MEDIUM -> DeviceFormFactor.Medium
-            else -> DeviceFormFactor.Expanded
+            isExpanded -> DeviceFormFactor.Expanded
+            isMediumOrLarger -> DeviceFormFactor.Medium
+            else -> DeviceFormFactor.Compact
         }
     }
 }

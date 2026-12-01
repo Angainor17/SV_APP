@@ -19,7 +19,7 @@ internal object QaDatabaseModule {
     @Singleton
     fun provideQaDatabase(@ApplicationContext context: Context): QaDatabase {
         return Room.databaseBuilder(context, QaDatabase::class.java, "qa_database")
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
 

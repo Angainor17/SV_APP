@@ -1,9 +1,12 @@
 package su.sv.commonui.ui.linkify
 
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -28,25 +31,16 @@ fun LinkifyText(
     onTextLayout: (TextLayoutResult) -> Unit = {},
     onUrlClicked: ((String) -> Unit)? = null
 ) {
-    if (onUrlClicked != null) {
-        ClickableText(
-            text = content.getAnnotatedString(),
-            modifier = modifier,
-            style = style,
-            softWrap = softWrap,
-            overflow = overflow,
-            maxLines = maxLines,
-            onTextLayout = onTextLayout,
-            onClick = { offset ->
-                onUrlClicked.let {
-                    val url = content.getLinkAt(offset)
-                    if (!url.isNullOrBlank()) {
-                        onUrlClicked(url)
-                    }
-                }
+    // LinkAnnotation.Url открывает ссылку через LocalUriHandler — подменяем его, чтобы клик
+    // уходил в onUrlClicked, а без обработчика ссылки оставались неактивными.
+    val uriHandler = remember(onUrlClicked) {
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                if (uri.isNotBlank()) onUrlClicked?.invoke(uri)
             }
-        )
-    } else {
+        }
+    }
+    CompositionLocalProvider(LocalUriHandler provides uriHandler) {
         BasicText(
             text = content.getAnnotatedString(),
             modifier = modifier,

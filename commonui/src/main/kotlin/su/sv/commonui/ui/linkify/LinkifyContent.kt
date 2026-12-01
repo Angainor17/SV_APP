@@ -2,8 +2,8 @@ package su.sv.commonui.ui.linkify
 
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.UrlAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 
 /**
@@ -32,7 +32,7 @@ data class LinkifyContent(
 
             if (linkMatcher.isLink(word)) {
                 addStyle(spanStyle, wordStartIndex, wordEndIndex + 1)
-                addUrlAnnotation(UrlAnnotation(word), wordStartIndex, wordEndIndex + 1)
+                addLink(LinkAnnotation.Url(word), wordStartIndex, wordEndIndex + 1)
             }
         }
 
@@ -65,7 +65,7 @@ data class LinkifyContent(
 
     fun getLinkAt(offset: Int): String? {
         return annotatedString
-            .getUrlAnnotations(offset, offset)
-            .firstOrNull()?.item?.url
+            .getLinkAnnotations(offset, offset)
+            .firstNotNullOfOrNull { (it.item as? LinkAnnotation.Url)?.url }
     }
 }
