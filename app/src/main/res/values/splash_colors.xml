@@ -3,6 +3,4 @@
     <!-- Цвет фона splash screen для СВЕТЛОЙ темы -->
     <!-- Используем цвет приложения WarmGray 50 -->
     <color name="splash_background">#F5F0EB</color>
-    <!-- Цвет иконки splash screen - чёрный (без tint) -->
-    <color name="splash_icon_tint">#1C1917</color>
 </resources>
