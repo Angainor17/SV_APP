@@ -62,7 +62,7 @@ class ReaderViewModel @Inject constructor(
         }
 
     /** Сохранённая позиция для восстановления при пересоздании FBReaderView */
-    private var savedPosition: FBReaderView.ZLTextIndexPosition? = null
+    private var savedPosition: ZLTextPosition? = null
 
     /** Настройки */
     val shared: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
@@ -124,7 +124,7 @@ class ReaderViewModel @Inject constructor(
     fun getFBook(): Storage.FBook? = currentFBook
     fun getCurrentBook(): Storage.Book? = currentBook
 
-    fun getSavedPosition(): FBReaderView.ZLTextIndexPosition? = savedPosition
+    fun getSavedPosition(): ZLTextPosition? = savedPosition
 
     fun clearSavedPosition() {
         savedPosition = null
@@ -224,7 +224,7 @@ class ReaderViewModel @Inject constructor(
 
     private fun loadBook(
         uri: Uri,
-        position: FBReaderView.ZLTextIndexPosition?,
+        position: ZLTextPosition?,
         bookCoverUrl: String?,
         bookTitle: String?,
         bookAuthor: String?
@@ -352,7 +352,10 @@ class ReaderViewModel @Inject constructor(
         val fb = fbReaderView ?: return null
         val fbBook = fb.book ?: return null
         return try {
-            savedPosition = fb.position as? FBReaderView.ZLTextIndexPosition
+            // fb.position всегда возвращает ZLTextFixedPosition (для плагинов — страницу), а не
+            // ZLTextIndexPosition: каст к подклассу давал null, и позиция не восстанавливалась
+            // при пересоздании экрана (fold/unfold, смена конфигурации).
+            savedPosition = fb.position
             val save = Storage.RecentInfo(fbBook.info!!)
             save.position = fb.position
             // fbBook.info создаётся до ensureCoverCreated и не знает о метаданных, добавленных позже.
