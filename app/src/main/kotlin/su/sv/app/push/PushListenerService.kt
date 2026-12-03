@@ -44,12 +44,17 @@ class PushListenerService : RuStoreMessagingService() {
         errors.forEach { Timber.w(it, "RuStore push error") }
     }
 
-    private fun showNotification(title: String?, body: String?, channelId: String) {
+    private fun showNotification(
+        title: String?,
+        body: String?,
+        channelId: String,
+    ) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
+        val intent =
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
         val pendingIntent =
             PendingIntent.getActivity(
                 this,
