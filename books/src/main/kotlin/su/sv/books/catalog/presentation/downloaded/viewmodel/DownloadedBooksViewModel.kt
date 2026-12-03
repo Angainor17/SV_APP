@@ -1,7 +1,5 @@
 package su.sv.books.catalog.presentation.downloaded.viewmodel
 
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,6 +7,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -17,6 +16,7 @@ import su.sv.books.R
 import su.sv.books.catalog.domain.DeleteBookUseCase
 import su.sv.books.catalog.domain.GetDownloadedBooksUseCase
 import su.sv.books.catalog.presentation.downloaded.actions.DownloadedBookActions
+import su.sv.books.catalog.presentation.downloaded.data.DownloadedBooksPreferences
 import su.sv.books.catalog.presentation.downloaded.effects.DownloadedBookEffect
 import su.sv.books.catalog.presentation.downloaded.mapper.UiDownloadedBookMapper
 import su.sv.books.catalog.presentation.downloaded.model.DeleteDialogState
@@ -40,12 +40,8 @@ class DownloadedBooksViewModel @Inject constructor(
     private val deleteBookUseCase: DeleteBookUseCase,
     private val uiMapper: UiDownloadedBookMapper,
     private val resourcesRepository: ResourcesRepository,
-    private val sharedPreferences: SharedPreferences,
+    private val preferences: DownloadedBooksPreferences,
 ) : ViewModel() {
-
-    companion object {
-        private const val KEY_SWIPE_HINT_SHOWN = "downloaded_books_swipe_hint_shown"
-    }
 
     private val _state = MutableStateFlow<UiDownloadedBooksState>(UiDownloadedBooksState.Loading)
     val state: StateFlow<UiDownloadedBooksState> get() = _state
@@ -115,8 +111,7 @@ class DownloadedBooksViewModel @Inject constructor(
                     _state.value = if (uiBooks.isEmpty()) {
                         UiDownloadedBooksState.Empty
                     } else {
-                        val showSwipeHint =
-                            !sharedPreferences.getBoolean(KEY_SWIPE_HINT_SHOWN, false)
+                        val showSwipeHint = !preferences.swipeHintShown.first()
                         UiDownloadedBooksState.Content(
                             books = uiBooks,
                             showSwipeHint = showSwipeHint,
@@ -137,7 +132,7 @@ class DownloadedBooksViewModel @Inject constructor(
 
     private fun showDeleteDialog(book: UiDownloadedBook) {
         // Отмечаем, что подсказка была показана
-        sharedPreferences.edit { putBoolean(KEY_SWIPE_HINT_SHOWN, true) }
+        viewModelScope.launch { preferences.markSwipeHintShown() }
 
         _deleteDialogState.value = DeleteDialogState(
             book = book,
@@ -206,7 +201,7 @@ class DownloadedBooksViewModel @Inject constructor(
     }
 
     private fun onSwipeHintShown() {
-        sharedPreferences.edit { putBoolean(KEY_SWIPE_HINT_SHOWN, true) }
+        viewModelScope.launch { preferences.markSwipeHintShown() }
         _state.update { state ->
             if (state is UiDownloadedBooksState.Content) {
                 state.copy(showSwipeHint = false)

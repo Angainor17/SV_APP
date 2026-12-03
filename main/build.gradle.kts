@@ -57,4 +57,7 @@ dependencies {
 
     // Logging
     implementation(libs.timber)
+
+    // Preferences
+    implementation(libs.androidx.datastore.preferences)
 }
