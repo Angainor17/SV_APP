@@ -226,7 +226,14 @@ object AndroidFontUtil {
     @JvmStatic
     fun systemTypeface(family0: String, bold: Boolean, italic: Boolean): Typeface {
         val family = realFontFamilyName(family0)
-        val style = (if (bold) Typeface.BOLD else 0) or (if (italic) Typeface.ITALIC else 0)
+        // Значения совпадают с индексами массива и с Typeface.create(family, style);
+        // явные константы нужны, т.к. lint не признаёт `BOLD or ITALIC` (WrongConstant).
+        val style = when {
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
         var typefaces = ourTypefaces[family]
         if (typefaces == null) {
             typefaces = arrayOfNulls(4)
