@@ -1,7 +1,7 @@
 # Технический долг SV APP
 
 **Дата создания:** 2026-07-27
-**Последнее обновление:** 2026-10-18
+**Последнее обновление:** 2026-12-03
 
 ---
 
@@ -176,60 +176,19 @@ page size; на реальных arm64-устройствах не встреч�
 
 ## Безопасность и подпись релиза
 
-### 🟠 P1: Release keystore (SV.jks) закоммичен в git
+### ✅ P1 (решено 2026-12-03): keystore, tracer-токены и подпись release
 
-**Проблема:** `SV.jks` (2572 байта) лежит в корне репозитория и отслеживается git
-(`git ls-files` → `SV.jks`), при этом в `.gitignore` нет ни `*.jks`, ни `*.keystore`. Ключ
-подписи релиза находится в системе контроля версий — любой с доступом к репозиторию может
-подписывать/перевыпускать приложение.
+**Сделано:**
+- `SV.jks` удалён из рабочего дерева git (история репозитория переписана ранее), в `.gitignore`
+  добавлены `*.jks` / `*.keystore`. `git ls-files` ключей не содержит.
+- Keystore и пароли читаются через `secret()` в `app/build.gradle.kts`: Gradle-свойство → env →
+  `local.properties` (все источники вне VCS). Настроен `signingConfigs.release`, и `release`
+  подписывается только когда keystore реально задан; иначе остаётся unsigned, но не падает.
+- Tracer-токены приходят из тех же секретов в закодированном виде (XOR + Base64) и
+  декодируются в `tracerToken()`; при отсутствии секретов отчёты просто не отправляются.
 
-**Модуль:** корень репозитория
-**Файлы:** `SV.jks`, `.gitignore`
-
-**Решение:**
-1. Убрать из git: `git rm --cached SV.jks` и добавить `*.jks` / `*.keystore` в `.gitignore`.
-2. Хранить keystore в защищённом хранилище (CI secrets / менеджер паролей).
-3. Если ключ мог утечь — сгенерировать новый keystore.
-
-**Риски:** Ключ, попавший в историю git, останется в истории даже после `git rm` — при утечке
-репозитория нужен новый ключ.
-
----
-
-### 🟠 P1: Хардкод API-токенов tracer в `app/build.gradle.kts`
-
-**Проблема:** `pluginToken` и `appToken` (2 токена × 3 блока `tracer { create(...) }`) зашиты
-открытым текстом в `app/build.gradle.kts` и попадают в git. Токены отчётов/крашей
-(`ru.ok.tracer`) раскрыты в истории репозитория.
-
-**Файл:** `app/build.gradle.kts` (строки 62–83)
-
-**Решение:** Вынести токены в `local.properties` / Gradle properties / env и не коммитить:
-```kotlin
-tracer {
-    create("defaultConfig") {
-        pluginToken = providers.gradleProperty("tracer.pluginToken").get()
-        appToken = providers.gradleProperty("tracer.appToken").get()
-    }
-}
-```
-
-**Риски:** Токены в истории git останутся — при утечке репозитория сгенерировать новые токены.
-
----
-
-### 🟠 P1: Не настроена подпись release-сборки
-
-**Проблема:** `release` buildType не имеет `signingConfig`, ни одного `signingConfigs` в проекте
-нет. `SV.jks` лежит рядом, но нигде не подключён. Итог: `assembleRelease` даёт
-unsigned/непубликуемый APK — релиз в RuStore невозможен без ручной подписи.
-
-**Файл:** `app/build.gradle.kts`
-
-**Решение:** Настроить `signingConfigs { create("release") { ... } }` с `SV.jks` (или новым
-ключом), подключить его в `release`, а сам keystore хранить вне git (см. пункт про SV.jks).
-
-**Риски:** Подпись release и debug уже различаются; пароль/alias не коммитить.
+**Примечание:** ключ, который когда-то попадал в git, следует считать потенциально
+скомпрометированным — текущая копия хранится только локально.
 
 ---
 
@@ -489,19 +448,28 @@ scroll/two-column режим на затронутых устройствах.
 Это нужно только для будущего двухстраничного режима, чтобы не размещать контент поперёк сгиба.
 Подписка на `WindowInfoTracker` сейчас не заводится — нет экрана, который её использовал бы.
 
-### 🟡 P2: Потеря позиции чтения при fold/unfold (recreate Activity)
+### ✅ P2 (решено 2026-12-03): Потеря позиции чтения при fold/unfold (recreate Activity)
 
-**Проблема:** В манифестах нет `android:configChanges` и `android:screenOrientation` — приложение
-resizeable (это хорошо для foldable/multi-window), но при складывании/раскладывании Activity
-пересоздаётся по умолчанию, а позиция чтения/скролла не сохраняется (`savedInstanceState`/
-`rememberSaveable` для неё не заведён) — после fold читалка открывается не на той странице.
+**Было:** в манифестах нет `android:configChanges`/`screenOrientation` — приложение resizeable
+(это хорошо для foldable/multi-window), но при складывании/раскладывании Activity пересоздаётся,
+а позиция чтения не восстанавливалась — после fold читалка открывалась не на той странице.
 
-**Пересечение:** «Потенциальный crash при смене конфигурации» (P2) и «PDF-страница не применяется»
-(P1) в этом же документе.
+**Корневая причина:** `ReaderViewModel` сохранял `fb.position` через
+`as? FBReaderView.ZLTextIndexPosition`, но `FBReaderView.position` всегда возвращает
+`ZLTextFixedPosition` (для плагинов — страницу). Каст к подклассу всегда давал `null`, поэтому
+восстановление не срабатывало ни для текста, ни для PDF.
 
-**Решение:** Хранить позицию (глава/абзац/смещение) в `ReaderViewModel` (он переживает config
-change) и восстанавливать после пересоздания `FBReaderView`; для прочих экранов — штатный
-`rememberSaveable`.
+**Сделано:**
+- `savedPosition` в `ReaderViewModel` имеет тип `ZLTextPosition` (базовый) и сохраняется без каста.
+- Снимок позиции обновляется на каждом перелистывании (`snapshotPosition()` внутри
+  `savePositionAsync()`), поэтому позиция не теряется, даже если dispose не успевает выполниться
+  при config change.
+- При пересоздании `FBReaderView` фабрика берёт `getSavedPosition()` и инжектирует её в
+  `fbook.info.position` до `loadBook()` — тот же путь, что и «продолжить чтение», поэтому он
+  работает и для плагинов (PDF/DJVU/CBZ), где позиция — номер страницы.
+
+**Ручная проверка:** на foldable-эмуляторе/устройстве остаётся проверить unfold во время чтения
+PDF и текстовой книги, а также смену темы (recreate MainActivity).
 
 ### 🟢 P3: Predictive back (Android 16+) — жесты читалки у краёв экрана
 
@@ -686,19 +654,33 @@ DataStore (асинхронные Flow-читалки) — двойная зап
 
 ---
 
-### 🟡 P2: BadgeManager — SharedPreferences вместо DataStore
+### ✅ P2 (решено 2026-12-03): BadgeManager — SharedPreferences → DataStore
 
-**Файл:** `main/src/main/kotlin/su/sv/main/badge/BadgeManager.kt` (строки 14, 17)
+**Файл:** `main/src/main/kotlin/su/sv/main/badge/BadgeManager.kt`
 
-**Проблема:** `context.getSharedPreferences()` для хранения одного boolean-флага.
+**Сделано:** флаг переведён на DataStore Preferences (`navigation_badges`), наружу отдаётся
+`Flow<Boolean>`; `BadgeViewModel` строит `StateFlow` через `stateIn` и отмечает визит в
+`viewModelScope.launch`.
 
 ---
 
-### 🟡 P2: BooksApiModule выдаёт SharedPreferences через Hilt
+### ✅ P2 (решено 2026-12-03): BooksApiModule выдаёт SharedPreferences через Hilt
 
 **Файл:** `books/src/main/kotlin/su/sv/books/catalog/di/BooksApiModule.kt`
 
-**Проблема:** DI-модуль предоставляет SharedPreferences вместо DataStore.
+**Сделано:** `provideSharedPreferences` удалён. Скачанные книги используют
+`DownloadedBooksPreferences` (DataStore `downloaded_books_prefs`), который внедряется напрямую.
+
+---
+
+### 🟡 P2: BookmarksViewModePrefsRepository — SharedPreferences
+
+**Файл:** `books/src/main/kotlin/su/sv/books/catalog/presentation/bookmarks/data/BookmarksViewModePrefsRepository.kt`
+
+**Проблема:** режим просмотра закладок (LIST/BY_BOOK) хранится в `SharedPreferences`
+синхронно; остальные пользовательские флаги уже переведены на DataStore.
+
+**Решение:** Перевести на DataStore Preferences с `Flow` для режима и `suspend` для записи.
 
 ---
 
@@ -760,43 +742,43 @@ ProgressDialog + Runnable + `View.post`) были мёртвыми: ни одн�
 
 ## TODO/Stubs в коде
 
-### 🟠 P1: MockConfig — моки отключены для release
+### ✅ P1 (решено 2026-12-03): MockConfig — моки отключены для release
 
 **Файл:** `commonarchitecture/src/main/kotlin/su/sv/commonarchitecture/mock/MockConfig.kt`
 
-**Проблема:** TODO-комментарий: «Не забудьте выключить моки перед release сборкой!». Нет
-автоматического выключения моков через flavour/build-variant.
-
-**Риск:** Моки могут попасть в production-сборку.
-
----
-
-### 🟠 P1: RootNews — TODO open news (functional gap)
-
-**Файл:** `news/src/main/kotlin/su/sv/news/presentation/root/ui/RootNews.kt` (строка 193)
-
-**Проблема:** Effect `NewsListOneTimeEffect.OpenNewsItem` триггерится, но не реализован — ничего не
-происходит при нажатии на элемент новостей.
+**Сделано:** `isMockAllowed()` возвращает `BuildConfig.DEBUG`, поэтому моки автоматически
+отключены в release независимо от `IS_MOCK_ENABLED`. TODO-комментарий убран, поведение
+задокументировано в KDoc.
 
 ---
 
-### 🟡 P2: GetInfoLinksUseCase — stub с искусственной задержкой
+### ✅ P1 (решено 2026-12-03): RootNews — open news (functional gap)
 
-**Файл:** `info/src/main/kotlin/su/sv/info/domain/GetInfoLinksUseCase.kt` (строка 20)
+**Файл:** `news/src/main/kotlin/su/sv/news/presentation/root/ui/RootNews.kt`
 
-**Проблема:** `delay(500.milliseconds)` для симуляции сетевого запроса. Заготовка под бэкенд без
-репозитория.
-
-**Решение:** Либо реализовать репозиторий, либо удалить stub.
+**Сделано:** Effect `NewsListOneTimeEffect.OpenNewsItem` обрабатывается — нажатие на элемент
+ленты открывает новость.
 
 ---
 
-### 🟡 P2: GetLastReadBookUseCase — non-suspend use case блокирует корутину
+### 🟡 P2: GetInfoLinksUseCase — stub без бэкенда
 
-**Файл:** `bookreader/domain/GetLastReadBookUseCase.kt`
+**Файл:** `info/src/main/kotlin/su/sv/info/domain/GetInfoLinksUseCase.kt`
 
-**Проблема:** `operator fun invoke(): LastReadBookInfo?` без `suspend`. Вызывается из
-`viewModelScope.launch { }` — блокирует корутину.
+**Проблема:** Список ссылок захардкожен, репозитория нет. Искусственная
+задержка `delay(500.milliseconds)` убрана (2026-12-03) — она задерживала открытие экрана
+без пользы; `suspend` сохранён, чтобы позже добавить загрузку с API без смены сигнатуры.
+
+**Решение:** Реализовать репозиторий, когда появится бэкенд.
+
+---
+
+### ✅ P2 (снято 2026-12-03): GetLastReadBookUseCase — non-suspend
+
+**Было:** `operator fun invoke(): LastReadBookInfo?` без `suspend`.
+
+**Фактически:** метод уже объявлен как `suspend operator fun invoke(defaultTitle: String)` и
+выполняет работу в `withContext(dispatcherProvider.io)`. Запись устарела — долга нет.
 
 ---
 
@@ -808,8 +790,10 @@ ProgressDialog + Runnable + `View.post`) были мёртвыми: ни одн�
 - Linkify (commonui): `UrlAnnotation` / `ClickableText` → `LinkAnnotation.Url`; клик по ссылке
   уходит в `onUrlClicked` через подмену `LocalUriHandler`, без обработчика ссылки неактивны.
 - `hiltViewModel`: импорт `androidx.hilt.navigation.compose` →
-  `androidx.hilt.lifecycle.viewmodel.compose` в 23 файлах (кроме `ReaderContent.kt` — там
-  незакоммиченные правки, поменять при коммите читалки).
+  `androidx.hilt.lifecycle.viewmodel.compose` во всех модулях, включая `ReaderContent.kt`.
+- `MainActivity`: ручные `Modo.save(outState, rootScreen)` / `Modo.onRootScreenFinished` и поля
+  `rootScreen`/`onSaveInstanceState`/`onDestroy` удалены — `rememberRootScreen` сам сохраняет и
+  восстанавливает граф и чистит модели экранов при завершении Activity (Modo 0.12).
 - `QaDatabaseModule`: `fallbackToDestructiveMigration()` → `(dropAllTables = true)`.
 - `NoteItem` (books): пороги свайпа считались от `LocalConfiguration.screenWidthDp` (ширина
   экрана), теперь от фактической ширины элемента (`onSizeChanged`) — корректно на foldable,
@@ -817,8 +801,6 @@ ProgressDialog + Runnable + `View.post`) были мёртвыми: ни одн�
 
 **Остаётся deprecated:**
 
-- `MainActivity`: Modo `save(outState, rootScreen)` / `onRootScreenFinished` → `rememberRootScreen`
-  (удалят в Modo 1.0).
 - `window.navigationBarColor` в `SVAPPTheme` (под `@Suppress`): при edge-to-edge на Android 15+
   игнорируется; убрать после проверки на устройстве.
 - Плагин `org.jetbrains.kotlin.android` в модулях (предупреждение AGP) — **осознанно**, см. комментарий
@@ -838,22 +820,20 @@ ProgressDialog + Runnable + `View.post`) были мёртвыми: ни одн�
 
 ---
 
-### 🟢 P3: ReaderSettingsContent — нереализованные настройки
+### ✅ P3 (снято 2026-12-03): ReaderSettingsContent — нереализованные настройки
 
-**Файл:** `bookreader/screens/ReaderSettingsContent.kt` (строки 178-182)
-
-**Проблема:** TODO-list с тремя нереализованными настройками: sync folder, TTS language, screen
-lock.
+**Фактически:** TODO-list (sync folder, TTS language, screen lock) из
+`ReaderSettingsContent.kt` удалён — настроек с такими заглушками в файле больше нет, а TTS
+вырезан из проекта целиком.
 
 ---
 
-##findViewById (не ViewBinding не Compose)
+## findViewById (не ViewBinding и не Compose)
 
-### 🟡 P2: TTSPopup — 4× findViewById
+### ✅ P2 (снято 2026-12-03): TTSPopup — 4× findViewById
 
-**Файл:** `bookreader/widgets/TTSPopup.kt` (строки 228-236)
-
-**Решение:** ViewBinding (`TtsPopupBinding.inflate`).
+**Фактически:** `TTSPopup.kt` удалён вместе с остальным TTS-кодом (см. раздел
+Handler/Runnable → Coroutines); findViewById в нём больше нет.
 
 ---
 
@@ -897,15 +877,13 @@ lock.
 
 ---
 
-### 🟡 P2: Потенциальный crash при смене конфигурации
+### ✅ P2 (снято 2026-12-03): Ссылка на View в ReaderViewModel
 
-**Файл:** `bookreader/CLAUDE.md` — `var fbReaderView: FBReaderView? = null` в `ReaderViewModel`
+**Файл:** `bookreader/screens/viewmodel/ReaderViewModel.kt`
 
-**Проблема:** Ссылка на View в ViewModel — при ротации экрана ViewModel остаётся, но контекст может
-измениться. `ViewModel.onCleared()` освобождает ресурсы, но если `onSavedInstanceState` срабатывает
-преждевременно — возможна утечка.
-
-**Риск:** Memory leak при конфигурационных изменениях.
+**Фактически:** View хранится через `WeakReference` (`fbReaderViewRef`), геттер/сеттер
+`fbReaderView` оборачивают ссылку; `onCleared()` дополнительно закрывает книгу и снимает
+listener настроек. Утечки при смене конфигурации нет — запись устарела.
 
 ---
 
@@ -927,7 +905,10 @@ lock.
 **Проблема:** `gotoPosition()` вызывается до инициализации `FBReaderView`. Есть fallback-логика (
 `factory` + `update`), но в некоторых сценариях (первое открытие) позиция не применяется.
 
-**Статус:** Частично исправлен fallback, но не полностью.
+**Статус:** Частично исправлен fallback (позиция инжектируется в `fbook.info.position` до
+`loadBook()`), но сценарий первого открытия не подтверждён на устройстве. Отдельно исправлена
+потеря позиции при recreate (см. раздел Foldables) — это другой путь, на открытие заметки он
+не влияет.
 
 ---
 
@@ -1036,7 +1017,6 @@ lock.
 - [ ] Тест скачивания книги → отмена → повторное скачивание
 - [ ] Тест переключения темы (recreate MainActivity)
 - [ ] News infinite scroll (LazyColumn/Flow — no stale references)
-- [ ] TTS popup open → close
 - [ ] Selection panel open → close (race condition SELECTION_DEBOUNCE)
 - [ ] Fullscreen toggle (enter/exit → race condition в toggleFullscreen)
 
@@ -1051,42 +1031,37 @@ lock.
 
 **Места, где утечки вероятнее всего:**
 
-1. **`ReaderViewModel.fbReaderView`** — View reference в ViewModel.
-   `ViewModel.onCleared()` освобождает ресурсы, но при ротации экрана — risk.
-   Файл: `bookreader/screens/viewmodel/ReaderViewModel.kt`
+1. **`ReaderViewModel.fbReaderView`** — ссылка на View в ViewModel хранится через
+   `WeakReference` (`fbReaderViewRef`) и не удерживает Activity; при `recreate()` View
+   пересоздаётся, ViewModel остаётся, утечки нет. Файл:
+   `bookreader/screens/viewmodel/ReaderViewModel.kt`
 
-2. **`TTSPopup`** — 971 строка с Handler/Runnable. `updateGravity` создаёт бесконечный `postDelayed`
-   цикл. Если Popup не закрыт корректно — утечка Handler + Runnable.
-   Файл: `bookreader/widgets/TTSPopup.kt`
-
-3. **`OneTimeEffect` в MainActivity** — `recreate()` при смене темы. Если эффект срабатывает
+2. **`OneTimeEffect` в MainActivity** — `recreate()` при смене темы. Если эффект срабатывает
    дважды — двойной recreate.
 
-4. **`Modeo.onRootScreenFinished`** в `MainActivity.onDestroy()` — если `recreate()` вызывается в
-   процессе, ` onDestroy` не вызывает `onRootScreenFinished` (проверка `isFinishing`). Но после
-   `recreate()` — ViewModel уничтожаются и пересоздаются, Modo stack должен быть clean.
+3. **`Modo.onRootScreenFinished`** — пункт неактуален: ручной вызов удалён, `rememberRootScreen`
+   сам очищает модели экранов при завершении Activity (см. раздел deprecated).
 
 ---
 
 ## Неиспользуемые ресурсы
 
-### 🟡 P2: Мёртвые ресурсы fbreader и app
+### ✅ P2 (решено 2026-12-03): Мёртвые ресурсы fbreader и app
 
-**Проблема:** Android lint (`UnusedResources`) + ручная сверка нашли неиспользуемые ресурсы:
-- `fbreader`: ~67 мёртвых drawable — PNG-иконки `ic_arrow_back_*`, `ic_arrow_forward_*`,
-  `ic_close_*` (~60 шт.) и 7 xml `background_kitkat_*.xml`; неиспользуемый цвет `light_gray`.
-  Java-код fbreader ссылается только на `R.id.content` — ресурсы унаследованы от старого UI FBReader.
-- `app`: цвета `R.color.white` и `R.color.splash_icon_tint` не используются.
+**Сделано:**
+- `fbreader`: удалены 68 неиспользуемых файлов (20 имён) — `background_kitkat_*.xml` (7),
+  `ic_arrow_back/forward_*`, `ic_close_*`, `ic_content_copy_pressed`, `ic_bookmark_outline_pressed`,
+  `ic_share_pressed`, `panel.xml`. Оставлены реально используемые иконки
+  (`ic_bookmark_outline_white`, `ic_close_white`, `ic_content_copy_white`, `ic_share_white`,
+  `ic_missplell`, `baseline_question_mark_24`).
+- `fbreader/src/main/res/values/colors.xml`: удалены `light_gray` и `primary`; `white` оставлен —
+  на него ссылается `styles.xml` (`DefaultText`).
+- `app`: удалён пустой после чистки `colors.xml` (`white`) и неиспользуемый `splash_icon_tint`
+  из `splash_colors.xml` в обеих темах.
 
-**Модуль:** fbreader, app
-**Файлы:** `fbreader/src/main/res/drawable*/`, `fbreader/src/main/res/values/colors.xml`,
-`app/src/main/res/values/colors.xml`
-
-**Решение:** Прогнать `./gradlew lint`, удалить найденное, проверить сборку. Осторожно с
-ресурсами, на которые ссылаются по строковому имени в рантайме (`getIdentifier`).
-
-**Риски:** Удаление ресурса, имя которого формируется динамически, ломает рантайм — перед
-удалением грепать по коду.
+**Как проверялось:** grep по `R.drawable.*` и `FbreaderR.drawable.*` плюс `@drawable/...`;
+динамических имён (`getIdentifier`) для этих ресурсов нет. `:fbreader:lintDebug` и сборка
+проходят.
 
 ---
 
@@ -1096,14 +1071,17 @@ lock.
 - **Нет Picasso/Glide** — используется Coil
 - **Нет System.out.println**
 - **viewModelScope** используется консистентно во всех ViewModels
-- **Dispatchers.IO** только в `BugReportViewModel` — изолирован правильно
+- **Dispatchers.IO** — через `DispatcherProvider`/`withContext`, асинхронная работа с файлами
+  вынесена с main (стандарт — `docs/ASYNC.md`)
 - **Paging 3** используется (news module)
 - **Hilt DI** настроен правильно (@AndroidEntryPoint, @HiltViewModel, @Inject)
 - **@Parcelize** используется (UiBook.kt)
-- **Sealed classes** —广泛用于 state/actions/effects (MVI pattern)
+- **Sealed classes** — широко используются для state/actions/effects (MVI pattern)
 - **Jetpack Compose** — основной UI-паттерн
-- **Нет runBlocking** в main source
-- **Нет synchronized/@Synchronized**
+- **runBlocking** — одно осознанное исключение: `ThemeRepositoryImpl.init` (чтение темы до первого
+  кадра); остальной код на корутинах
+- **synchronized** — только `ReaderViewModel.persistPosition` (`saveLock`) для сериализации записи
+  позиции; `@Synchronized` нет
 - **Нет магических чисел** — большинство значений вынесены в именованные константы
 - **Нет manual Adapter/ViewHolder** — Paging 3 + Lazy lists
 

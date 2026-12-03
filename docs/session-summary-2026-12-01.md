@@ -35,6 +35,8 @@ deprecated).
 
 ## Проверки
 
+
+
 - Полная компиляция `compileDebugKotlin` и `:app:assembleDebug` — успешно.
 - Unit-тесты `commonui`, `books`, `qa`, `wiki` — успешно.
 - Не выполнялось: ручная проверка на устройстве/эмуляторе (особенно foldable), instrumentation-тесты.
@@ -48,3 +50,23 @@ deprecated).
 4. Разобрать `WrongConstant` в `AndroidFontUtil.kt:229`, чтобы `:fbreader:lintDebug` проходил, и
    затем получить честный список мёртвых ресурсов fbreader.
 5. Починить ktlint в `app/push/*` и двух androidTest-файлах.
+
+---
+
+## Дополнение (2026-12-03)
+
+Пункты 1–5 из «Рекомендуемых следующих шагов» выполнены:
+
+| Работа | Статус |
+|--------|--------|
+| Коммит работы над читалкой и документацией | Сделано (`b511ac06`, `e18f5fb0`) |
+| Восстановление позиции при fold/unfold | Сделано — причина в неверном касте к `ZLTextIndexPosition` |
+| `MainActivity` → `rememberRootScreen`, ручные Modo-вызовы удалены | Сделано |
+| `WrongConstant` в `AndroidFontUtil` + мёртвые ресурсы fbreader | Сделано (`:fbreader:lintDebug` проходит, удалено 68 файлов) |
+| ktlint в `app/push/*` и androidTest | Сделано (root `ktlintCheck` проходит) |
+| `BadgeManager`/`BooksApiModule` → DataStore, `GetInfoLinksUseCase` без `delay` | Сделано |
+| `docs/technical-debt.md` актуализирован | Сделано |
+
+Что осталось: ручная проверка foldable-чек-листа (позиция при unfold для текста и PDF, смена темы)
+и instrumentation-тесты — на устройстве/эмуляторе.
+
