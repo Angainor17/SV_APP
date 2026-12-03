@@ -13,9 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.github.terrakok.modo.Modo
 import com.github.terrakok.modo.Modo.rememberRootScreen
-import com.github.terrakok.modo.RootScreen
 import com.github.terrakok.modo.stack.StackNavModel
 import dagger.hilt.android.AndroidEntryPoint
 import su.sv.commonarchitecture.presentation.base.BaseActivity
@@ -30,8 +28,6 @@ import javax.inject.Inject
 class MainActivity : BaseActivity() {
     @Inject
     lateinit var customColorsRepository: CustomColorsRepository
-
-    private var rootScreen: RootScreen<*>? = null
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -63,29 +59,16 @@ class MainActivity : BaseActivity() {
                 useDynamicColors = themeConfig.useDynamicColors,
                 customColors = customColors,
             ) {
-                val rootScreen =
-                    rememberRootScreen {
-                        AppStackScreen(
-                            StackNavModel(
-                                BottomNavScreen(),
-                            ),
-                        )
-                    }
-                this@MainActivity.rootScreen = rootScreen
-                rootScreen.Content(modifier = Modifier.fillMaxSize())
+                // rememberRootScreen сам сохраняет/восстанавливает граф и чистит модели экранов
+                // при завершении Activity — ручные Modo.save/onRootScreenFinished не нужны.
+                rememberRootScreen {
+                    AppStackScreen(
+                        StackNavModel(
+                            BottomNavScreen(),
+                        ),
+                    )
+                }.Content(modifier = Modifier.fillMaxSize())
             }
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        Modo.save(outState, rootScreen)
-        super.onSaveInstanceState(outState)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        if (isFinishing) {
-            Modo.onRootScreenFinished(rootScreen)
         }
     }
 
