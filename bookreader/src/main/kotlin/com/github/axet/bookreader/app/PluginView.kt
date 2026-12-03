@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Rect
@@ -469,7 +470,11 @@ open class PluginView {
             reflower!!.close()
             reflower = null
         }
-        drawWallpaper(canvas)
+        // Вне границ страницы фон чёрный; бумага reflow-режима остаётся цветом темы
+        if (reflow)
+            drawWallpaper(canvas)
+        else
+            canvas.drawColor(Color.BLACK)
         draw(canvas, w, h, index)
     }
 
@@ -622,7 +627,7 @@ open class PluginView {
                 val r = list[i]
                 val k = list[j]
                 if (r.intersects(k.left, k.top, k.right, k.bottom)) {
-                    k.union(k)
+                    k.union(r)
                     list.removeAt(i)
                     break
                 }

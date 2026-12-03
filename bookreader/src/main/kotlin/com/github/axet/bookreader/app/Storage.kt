@@ -57,7 +57,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
-import java.io.FileWriter
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -294,7 +293,10 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     fun save(book: Book) {
-        book.info!!.last = System.currentTimeMillis()
+        val info = book.info!!
+        info.last = System.currentTimeMillis()
+        // Сериализуем до открытия файла: ошибка сериализации не должна обнулить существующий JSON.
+        val bytes = info.save(context).toString(2).toByteArray(Charsets.UTF_8)
         val u = recentUri(book)
         val s = u.scheme
         if (s == ContentResolver.SCHEME_CONTENT) {
@@ -306,34 +308,57 @@ class Storage(context: Context) : AxetStorage(context) {
             else
                 path = AxetStorage.getDocumentChildPath(u)
             val o = AxetStorage.createFile(context, root, path)
-            val resolver = context.contentResolver
-            val fd: ParcelFileDescriptor
             try {
-                fd = resolver.openFileDescriptor(o, "rw")!!
-            } catch (e: FileNotFoundException) {
-                throw RuntimeException(e)
-            }
-            val out = fd.fileDescriptor
-            try {
-                val json = book.info!!.save(context).toString(2)
-                val w = FileWriter(out)
-                IOUtils.write(json, w)
-                w.close()
+                // "rwt" обрезает файл: иначе при более коротком JSON в хвосте остаётся мусор старой версии.
+                val fd = context.contentResolver.openFileDescriptor(o, "rwt")!!
+                ParcelFileDescriptor.AutoCloseOutputStream(fd).use { it.write(bytes) }
             } catch (e: Exception) {
                 throw RuntimeException(e)
             }
         } else if (s == ContentResolver.SCHEME_FILE) {
             try {
-                val f = AxetStorage.getFile(u)
-                val json = book.info!!.save(context).toString(2)
-                val w = FileWriter(f)
-                IOUtils.write(json, w)
-                w.close()
+                writeFileAtomically(AxetStorage.getFile(u), bytes)
             } catch (e: Exception) {
                 throw RuntimeException(e)
             }
         } else {
             throw AxetStorage.UnknownUri()
+        }
+    }
+
+    private fun writeFileAtomically(f: File, bytes: ByteArray) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        FileOutputStream(tmp).use { out ->
+            out.write(bytes)
+            out.fd.sync()
+        }
+        if (!tmp.renameTo(f)) {
+            f.writeBytes(bytes)
+            tmp.delete()
+        }
+    }
+
+    /** Совпадает ли содержимое двух RecentInfo (без времени изменения и создания). */
+    fun sameContent(a: RecentInfo, b: RecentInfo): Boolean {
+        val ja = a.save(context)
+        val jb = b.save(context)
+        for (k in listOf("last", "created")) {
+            ja.remove(k)
+            jb.remove(k)
+        }
+        return ja.toString() == jb.toString()
+    }
+
+    /** Убирает в сторону нечитаемый JSON, чтобы его перезапись не уничтожила данные безвозвратно. Только для file://. */
+    fun quarantine(uri: Uri) {
+        if (uri.scheme != ContentResolver.SCHEME_FILE) return
+        try {
+            val f = AxetStorage.getFile(uri)
+            val dst = File(f.parentFile, f.name + ".corrupt")
+            dst.delete()
+            f.renameTo(dst)
+        } catch (e: Exception) {
+            Timber.w(e, "Unable to quarantine corrupt json")
         }
     }
 

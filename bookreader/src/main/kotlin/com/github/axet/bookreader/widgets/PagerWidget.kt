@@ -27,6 +27,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
     val brightness: FBReaderView.BrightnessGesture
     private val zoomHandler: ZoomGestureHandler
 
+    private var multiTouch = false
     private var x: Int = 0
     private var y: Int = 0
 
@@ -229,26 +230,17 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                 it.update(x, y)
             }
 
+            if (selectionPage != null && fb.selection == null)
+                selectionPage = null
             if (selectionPage != null && !selectionPage!!.samePositionAs(position)) {
                 // Выделение на другой странице - скрыть handles и panel, но сохранить данные
-                Timber.tag("voronin").d(
-                    "PagerWidget: page changed from %s to %s - hiding handles and panel (NOT closing selection)",
-                    selectionPage!!, position
-                )
                 fb.selection?.hideHandles()
                 fb.app.runAction(ActionCode.SELECTION_HIDE_PANEL)
-                // НЕ закрываем выделение полностью!
-                // selectionPage остаётся для возможности восстановления
-            } else if (selectionPage != null && selectionPage!!.samePositionAs(position)) {
+                // НЕ закрываем выделение полностью: selectionPage остаётся для возможности восстановления
+            } else if (selectionPage != null) {
                 // Возврат на страницу с выделением - восстановить handles и panel
-                Timber.tag("voronin").d(
-                    "PagerWidget: returned to selection page %s - restoring handles and panel",
-                    position
-                )
                 fb.selection?.restoreHandles()
                 fb.app.runAction(ActionCode.SELECTION_SHOW_PANEL)
-            } else if (selectionPage == null) {
-                Timber.tag("voronin").d("PagerWidget: no selection page, position=%s", position)
             }
         }
     }
@@ -265,6 +257,10 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
             l.close()
         }
         bookmarks.clear()
+    }
+
+    fun selectionClose() {
+        selectionPage = null
     }
 
     fun searchClose() {
@@ -376,6 +372,19 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
         // Process zoom gestures for PDF/DJVU without reflow
         if (fb.pluginview != null && !fb.pluginview!!.reflow) {
             zoomHandler.onTouchEvent(event)
+            // Мультитач-жест (pinch) не должен листать страницу как свайп первого пальца
+            if (event.pointerCount > 1 || multiTouch) {
+                if (!multiTouch) {
+                    multiTouch = true
+                    val cancel = MotionEvent.obtain(event)
+                    cancel.action = MotionEvent.ACTION_CANCEL
+                    super.onTouchEvent(cancel)
+                    cancel.recycle()
+                }
+                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL)
+                    multiTouch = false
+                return true
+            }
         }
         return super.onTouchEvent(event)
     }
@@ -411,10 +420,10 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
             if (s != null) {
                 Timber.tag("voronin")
                     .d("PagerWidget onLongClick: selection created successfully at %s", pos)
+                fb.selectionOpen(s) // закрывает прежнее выделение и сбрасывает selectionPage
                 selectionPage = pos
                 Timber.tag("voronin")
                     .d("PagerWidget onLongClick: selectionPage set to %s", selectionPage!!)
-                fb.selectionOpen(s)
                 val page = fb.pluginview!!.selectPage(pos, getInfo(), dst.width(), dst.height())
                 val run = {
                     var x = dst.left

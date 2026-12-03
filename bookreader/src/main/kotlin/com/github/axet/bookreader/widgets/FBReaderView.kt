@@ -40,6 +40,7 @@ import com.github.axet.androidlibrary.net.HttpClient
 import com.github.axet.androidlibrary.preferences.AboutPreferenceCompat
 import com.github.axet.androidlibrary.widgets.ThemeUtils
 import com.github.axet.bookreader.R
+import com.github.axet.bookreader.app.PDFPlugin
 import com.github.axet.bookreader.app.Plugin
 import com.github.axet.bookreader.app.PluginPage
 import com.github.axet.bookreader.app.PluginView
@@ -52,7 +53,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.github.axet.bookreader.services.ImagesProvider
 import com.google.android.material.snackbar.Snackbar
 import org.geometerplus.android.fbreader.dict.DictionaryUtil
@@ -140,10 +143,16 @@ open class FBReaderView @JvmOverloads constructor(
     private var searchCurrentIndex = 0
     private var searchTotalCount = 0
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var searchJob: Job? = null
 
     init {
         create()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!scope.isActive) scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     }
 
     override fun onDetachedFromWindow() {
@@ -155,6 +164,7 @@ open class FBReaderView @JvmOverloads constructor(
         @JvmField
         val ACTION_MENU: String = FBReaderView::class.java.canonicalName + ".ACTION_MENU"
 
+        const val SEARCH_DEBOUNCE_MS = 250L
         const val PAGE_OVERLAP_PERCENTS = 5
         const val PAGE_PAPER_COLOR = Color.WHITE
 
@@ -262,6 +272,7 @@ open class FBReaderView @JvmOverloads constructor(
         if (widget != null) {
             pos = position
             Timber.tag("voronin").d("FBReaderView setWidget: resetting zoom before mode switch")
+            resetZoom()
             scaleX = 1.0f
             scaleY = 1.0f
             translationX = 0f
@@ -277,6 +288,7 @@ open class FBReaderView @JvmOverloads constructor(
 
     fun loadBook(fbook: Storage.FBook) {
         try {
+            (widget as? View)?.visibility = View.VISIBLE
             book = fbook
             if (book!!.info == null)
                 book!!.info = Storage.RecentInfo()
@@ -310,10 +322,13 @@ open class FBReaderView @JvmOverloads constructor(
     }
 
     fun closeBook() {
+        // Скрываем виджет, чтобы последние кадры отрисовки не обращались к уже закрытому pluginview
+        (widget as? View)?.visibility = View.GONE
         if (pluginview != null) {
             pluginview!!.close()
             pluginview = null
         }
+        (app.Model?.textModel as? PDFPlugin.PDFTextModel)?.close()
         app.BookTextView.model = null
         app.Model = null
         book = null
@@ -847,7 +862,10 @@ open class FBReaderView @JvmOverloads constructor(
 
         val builder = AlertDialog.Builder(context)
         builder.setView(ll)
-        builder.setOnDismissListener { listener?.onDismissDialog() }
+        builder.setOnDismissListener {
+            r.closeBook()
+            listener?.onDismissDialog()
+        }
         if (label.ModelId == null) {
             builder.setNeutralButton(R.string.sv_keep_reading_position) { _, _ -> gotoPosition(r.position) }
         }
@@ -1001,6 +1019,8 @@ open class FBReaderView @JvmOverloads constructor(
     private fun selectionCloseInternal() {
         if (widget is ScrollWidget)
             (widget as ScrollWidget).selectionClose()
+        if (widget is PagerWidget)
+            (widget as PagerWidget).selectionClose()
         if (selection != null) {
             selection!!.close()
             removeView(selection)
@@ -1083,6 +1103,7 @@ open class FBReaderView @JvmOverloads constructor(
 
     fun searchClose() {
         app.hideActivePopup()
+        searchJob?.cancel()
         if (widget is ScrollWidget)
             (widget as ScrollWidget).searchClose()
         if (widget is PagerWidget)
@@ -1106,19 +1127,40 @@ open class FBReaderView @JvmOverloads constructor(
         config.setValue(app.MiscOptions.TextSearchPattern, pattern)
 
         if (pluginview != null) {
+            searchJob?.cancel()
             searchClose()
-            search = pluginview!!.search(pattern)
-            search!!.setPage(position.paragraphIndex)
-            val count = search!!.getCount()
-            searchCurrentIndex = if (count > 0) Math.max(search!!.getIndex(), 0) else 0
-            Timber.tag("voronin").d("performSearch: pattern=%s, count=%d, currentPage=%d, currentIndex=%d", pattern, count, position.paragraphIndex, searchCurrentIndex)
-            if (count > 0) {
-                if (widget is ScrollWidget)
-                    (widget as ScrollWidget).updateOverlays()
-                if (widget is PagerWidget)
-                    (widget as PagerWidget).updateOverlaysReset()
+            val pv = pluginview!!
+            val startPage = position.paragraphIndex
+            searchJob = scope.launch {
+                delay(SEARCH_DEBOUNCE_MS) // пока пользователь печатает, предыдущий запрос отменяется
+                // Поиск проходит по всем страницам документа — на главном потоке это подвешивает UI
+                val found = withContext(Dispatchers.Default) {
+                    pv.search(pattern)?.also {
+                        it.setPage(startPage)
+                        it.getCount()
+                    }
+                }
+                // null — в документе нет текстового слоя (скан): искать нечего
+                if (found == null) {
+                    callback.onResult(0, 0)
+                    return@launch
+                }
+                if (pluginview !== pv) {
+                    found.close()
+                    return@launch
+                }
+                search = found
+                val count = found.getCount()
+                searchCurrentIndex = if (count > 0) Math.max(found.getIndex(), 0) else 0
+                Timber.tag("voronin").d("performSearch: pattern=%s, count=%d, currentPage=%d, currentIndex=%d", pattern, count, startPage, searchCurrentIndex)
+                if (count > 0) {
+                    if (widget is ScrollWidget)
+                        (widget as ScrollWidget).updateOverlays()
+                    if (widget is PagerWidget)
+                        (widget as PagerWidget).updateOverlaysReset()
+                }
+                callback.onResult(count, searchCurrentIndex)
             }
-            callback.onResult(count, searchCurrentIndex)
         } else {
             val count = app.BookTextView.search(pattern, true, false, false, false)
             searchTotalCount = count
@@ -1336,6 +1378,9 @@ open class FBReaderView @JvmOverloads constructor(
     }
 
     fun onScrollingFinished(pageIndex: ZLViewEnums.PageIndex) {
+        // В постраничном режиме зум относится к одной странице — на новой он только мешает
+        if (widget is PagerWidget && isZoom())
+            post { resetZoom() }
         listener?.onScrollingFinished(pageIndex)
     }
 

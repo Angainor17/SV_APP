@@ -1,6 +1,7 @@
 package com.github.axet.bookreader.widgets
 
 import android.content.Context
+import android.graphics.Matrix
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -29,12 +30,6 @@ class ZoomGestureHandler(
     var currentZoom: Float = 1.0f
         private set
 
-    var pivotX: Float = 0f
-        private set
-
-    var pivotY: Float = 0f
-        private set
-
     // Translation offset for pan when zoomed
     var translationX: Float = 0f
         private set
@@ -44,6 +39,10 @@ class ZoomGestureHandler(
 
     var isInZoom: Boolean = false
         private set
+
+    private var lastFocusX = 0f
+    private var lastFocusY = 0f
+    private val toParent = Matrix()
 
     // Zoom limits
     private val minZoom = 1.0f
@@ -100,33 +99,40 @@ class ZoomGestureHandler(
             context,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                    lastFocusX = detector.focusX
+                    lastFocusY = detector.focusY
                     Timber.tag("voronin")
                         .d("ZoomGestureHandler: onScaleBegin focus=${detector.focusX},${detector.focusY}")
                     return true
                 }
 
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    val scaleFactor = detector.scaleFactor
-                    val newZoom = (currentZoom * scaleFactor).coerceIn(minZoom, maxZoom)
-
-                    if (newZoom != currentZoom) {
-                        currentZoom = newZoom
-                        pivotX = detector.focusX
-                        pivotY = detector.focusY
-                        isInZoom = currentZoom > minZoom
-
-                        Timber.tag("voronin")
-                            .d("ZoomGestureHandler: onScale zoom=$currentZoom pivot=$pivotX,$pivotY")
-                        listener.onZoomChange(currentZoom, pivotX, pivotY)
-
-                        // Если zoom вернулся к 1.0 — уведомляем о завершении и сбрасываем смещение
-                        if (currentZoom == minZoom) {
-                            isInZoom = false
-                            translationX = 0f
-                            translationY = 0f
-                            listener.onPanChange(0f, 0f)
-                            listener.onZoomEnd()
-                        }
+                    // Координаты детектора — в неподвижной системе родителя (см. onTouchEvent), поэтому
+                    // применённый масштаб не влияет на следующий scaleFactor и вид не дрожит.
+                    val newZoom = (currentZoom * detector.scaleFactor).coerceIn(minZoom, maxZoom)
+                    val fx = detector.focusX
+                    val fy = detector.focusY
+                    if (newZoom == minZoom && !isInZoom)
+                        return true // пинч внутрь при обычном масштабе — нечего менять и нечего уведомлять
+                    val ratio = newZoom / currentZoom
+                    // Точка контента под фокусом остаётся под фокусом; сдвиг фокуса двумя пальцами панорамирует
+                    translationX = fx - ratio * (lastFocusX - translationX)
+                    translationY = fy - ratio * (lastFocusY - translationY)
+                    lastFocusX = fx
+                    lastFocusY = fy
+                    currentZoom = newZoom
+                    isInZoom = currentZoom > minZoom
+                    clampPan()
+                    if (currentZoom == minZoom) {
+                        isInZoom = false
+                        translationX = 0f
+                        translationY = 0f
+                        listener.onZoomChange(minZoom, 0f, 0f)
+                        listener.onPanChange(0f, 0f)
+                        listener.onZoomEnd()
+                    } else {
+                        listener.onZoomChange(currentZoom, 0f, 0f)
+                        listener.onPanChange(translationX, translationY)
                     }
                     return true
                 }
@@ -170,6 +176,7 @@ class ZoomGestureHandler(
                     // Direct pan - no division by zoom (full sensitivity)
                     translationX -= distanceX
                     translationY -= distanceY
+                    clampPan()
 
                     Timber.tag("voronin")
                         .d("ZoomGestureHandler: pan translation=$translationX,$translationY")
@@ -179,6 +186,24 @@ class ZoomGestureHandler(
                 return false  // Let vertical scroll work normally
             }
         })
+    }
+
+    /**
+     * Не даёт увести масштабированный вид так, чтобы у краёв экрана остались пустые полосы.
+     * Вид масштабируется вокруг (0, 0): допустимое смещение tx in [W(1 - z), 0], аналогично по Y.
+     * @return true, если смещение пришлось скорректировать
+     */
+    private fun clampPan(): Boolean {
+        val w = listener.getScreenWidth().toFloat()
+        val h = listener.getScreenHeight().toFloat()
+        if (w <= 0f || h <= 0f)
+            return false
+        val x = translationX.coerceIn(w * (minZoom - currentZoom), 0f)
+        val y = translationY.coerceIn(h * (minZoom - currentZoom), 0f)
+        val changed = x != translationX || y != translationY
+        translationX = x
+        translationY = y
+        return changed
     }
 
     /**
@@ -239,13 +264,20 @@ class ZoomGestureHandler(
      * Other handlers (scroll, long press) will still receive events.
      */
     fun onTouchEvent(e: MotionEvent): Boolean {
-        // Process scale gesture (pinch)
-        scaleDetector.onTouchEvent(e)
-        // Process tap gesture (double tap)
-        tapDetector.onTouchEvent(e)
-        // Process pan gesture (horizontal scroll when zoomed)
-        if (currentZoom > minZoom) {
-            panDetector.onTouchEvent(e)
+        // Событие приходит в локальных координатах уже масштабированного вида. Детекторам нужна неподвижная
+        // система координат, иначе собственный зум искажает жест и вызывает дрожание.
+        toParent.setScale(currentZoom, currentZoom)
+        toParent.postTranslate(translationX, translationY)
+        val ev = MotionEvent.obtain(e)
+        ev.transform(toParent)
+        try {
+            scaleDetector.onTouchEvent(ev)
+            tapDetector.onTouchEvent(ev)
+            if (currentZoom > minZoom) {
+                panDetector.onTouchEvent(ev)
+            }
+        } finally {
+            ev.recycle()
         }
         // Always return false - let other handlers work too!
         return false
@@ -257,8 +289,6 @@ class ZoomGestureHandler(
     fun resetZoom() {
         if (currentZoom > minZoom) {
             currentZoom = minZoom
-            pivotX = 0f
-            pivotY = 0f
             translationX = 0f
             translationY = 0f
             isInZoom = false
@@ -274,12 +304,15 @@ class ZoomGestureHandler(
      */
     fun setZoom(scale: Float, pivotX: Float, pivotY: Float) {
         val newZoom = scale.coerceIn(minZoom, maxZoom)
+        // Масштаб вокруг (pivotX, pivotY) эквивалентен масштабу вокруг (0, 0) со смещением (1 - z) * pivot
+        translationX = (minZoom - newZoom) * pivotX
+        translationY = (minZoom - newZoom) * pivotY
         currentZoom = newZoom
-        this.pivotX = pivotX
-        this.pivotY = pivotY
         isInZoom = currentZoom > minZoom
-        listener.onZoomChange(currentZoom, pivotX, pivotY)
+        clampPan()
+        listener.onZoomChange(currentZoom, 0f, 0f)
+        listener.onPanChange(translationX, translationY)
         Timber.tag("voronin")
-            .d("ZoomGestureHandler: setZoom zoom=$currentZoom pivot=$pivotX,$pivotY")
+            .d("ZoomGestureHandler: setZoom zoom=$currentZoom translation=$translationX,$translationY")
     }
 }

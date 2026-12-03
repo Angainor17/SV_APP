@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -85,8 +85,8 @@ fun BookmarksComposeDialog(
                 LazyColumn(
                     modifier = Modifier.testTag(ReaderTestTags.Bookmarks.LIST)
                 ) {
-                    // Используем last timestamp как unique key (каждая закладка имеет уникальный timestamp)
-                    items(bookmarksState, key = { it.last }) { bookmark ->
+                    // last не уникален (импорт, закладки в одну миллисекунду) — дубли ключей роняют LazyColumn
+                    itemsIndexed(bookmarksState, key = { index, bookmark -> "${bookmark.last}_$index" }) { _, bookmark ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

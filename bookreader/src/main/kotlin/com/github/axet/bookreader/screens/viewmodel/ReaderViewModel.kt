@@ -13,10 +13,13 @@ import com.github.axet.bookreader.app.Storage
 import com.github.axet.bookreader.widgets.FBReaderView
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.geometerplus.fbreader.fbreader.ActionCode
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import su.sv.commonarchitecture.managers.ResourcesRepository
@@ -234,39 +237,24 @@ class ReaderViewModel @Inject constructor(
             if (position != null) savedPosition = position
 
             try {
-                val inputStream = try {
-                    context.contentResolver.openInputStream(uri)
-                } catch (e: SecurityException) {
-                    Timber.tag("voronin").e(e, "Security exception accessing file: $uri")
-                    _state.value =
-                        ReaderState.Error(resourcesRepository.getString(R.string.sv_error_file_access))
-                    return@launch
-                } catch (e: Exception) {
-                    Timber.tag("voronin").e(e, "Error accessing file: $uri")
-                    null
+                val result = withContext(Dispatchers.IO) {
+                    openBook(uri, bookCoverUrl, bookTitle, bookAuthor)
                 }
-
-                if (inputStream == null) {
-                    _state.value =
-                        ReaderState.Error(resourcesRepository.getString(R.string.sv_error_file_not_found))
-                    return@launch
+                when (result) {
+                    is LoadResult.Failure -> _state.value = ReaderState.Error(result.message)
+                    is LoadResult.Opened -> {
+                        currentBook = result.book
+                        currentFBook = result.fbook
+                        _state.value = ReaderState.Content(
+                            book = result.book,
+                            positionText = "",
+                            isFullscreen = false,
+                            viewMode = displayDelegate.getViewModeFromPrefs(),
+                        )
+                    }
                 }
-                inputStream.close()
-
-                currentBook = storage.load(uri)
-                if (bookCoverUrl != null) currentBook?.info?.coverUrl = bookCoverUrl
-                if (bookTitle != null) currentBook?.info?.title = bookTitle
-                if (bookAuthor != null) currentBook?.info?.authors = bookAuthor
-
-                currentFBook = storage.read(currentBook!!)
-                ensureCoverCreated(currentBook, currentFBook)
-
-                _state.value = ReaderState.Content(
-                    book = currentBook!!,
-                    positionText = "",
-                    isFullscreen = false,
-                    viewMode = displayDelegate.getViewModeFromPrefs(),
-                )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.tag("voronin").e(e, "=== loadBook FAILED ===")
                 val errorMessage = when {
@@ -279,6 +267,44 @@ class ReaderViewModel @Inject constructor(
                 _state.value = ReaderState.Error(errorMessage)
             }
         }
+    }
+
+    private sealed interface LoadResult {
+        class Opened(val book: Storage.Book, val fbook: Storage.FBook) : LoadResult
+        class Failure(val message: String) : LoadResult
+    }
+
+    /** Блокирующее открытие книги (чтение файла, парсинг, обложка) — вызывать только вне Main. */
+    private fun openBook(
+        uri: Uri,
+        bookCoverUrl: String?,
+        bookTitle: String?,
+        bookAuthor: String?,
+    ): LoadResult {
+        val probe = try {
+            context.contentResolver.openInputStream(uri)
+        } catch (e: SecurityException) {
+            Timber.tag("voronin").e(e, "Security exception accessing file: $uri")
+            return LoadResult.Failure(resourcesRepository.getString(R.string.sv_error_file_access))
+        } catch (e: Exception) {
+            Timber.tag("voronin").e(e, "Error accessing file: $uri")
+            null
+        } ?: return LoadResult.Failure(resourcesRepository.getString(R.string.sv_error_file_not_found))
+        probe.close()
+
+        val book = storage.load(uri)
+        if (bookCoverUrl != null) book.info?.coverUrl = bookCoverUrl
+        if (bookTitle != null) book.info?.title = bookTitle
+        if (bookAuthor != null) book.info?.authors = bookAuthor
+
+        val fbook = storage.read(book)
+        ensureCoverCreated(book, fbook)
+        return LoadResult.Opened(book, fbook)
+    }
+
+    /** Фабрика FBReaderView не смогла открыть книгу — показываем экран ошибки вместо пустого экрана. */
+    fun onBookRenderFailed(e: Exception) {
+        _state.value = ReaderState.Error(e.message ?: resourcesRepository.getString(R.string.sv_error_open_book))
     }
 
     private fun ensureCoverCreated(book: Storage.Book?, fbook: Storage.FBook?) {
@@ -307,37 +333,59 @@ class ReaderViewModel @Inject constructor(
 
     // ==================== Сохранение позиции ====================
 
-    fun savePosition() {
-        val book = currentBook ?: return
-        val fb = fbReaderView ?: return
-        val fbBook = fb.book ?: return
+    private val saveLock = Any()
 
-        try {
+    /** Синхронное сохранение — для ухода с экрана, где важно успеть до закрытия книги. */
+    fun savePosition() {
+        val (book, save) = snapshotPosition() ?: return
+        persistPosition(book, save)
+    }
+
+    /** Снимок берётся на главном потоке, файловый ввод-вывод уходит в IO — перелистывание не подвисает на записи. */
+    fun savePositionAsync() {
+        val (book, save) = snapshotPosition() ?: return
+        viewModelScope.launch(Dispatchers.IO) { persistPosition(book, save) }
+    }
+
+    private fun snapshotPosition(): Pair<Storage.Book, Storage.RecentInfo>? {
+        val book = currentBook ?: return null
+        val fb = fbReaderView ?: return null
+        val fbBook = fb.book ?: return null
+        return try {
             savedPosition = fb.position as? FBReaderView.ZLTextIndexPosition
             val save = Storage.RecentInfo(fbBook.info!!)
             save.position = fb.position
+            // fbBook.info создаётся до ensureCoverCreated и не знает о метаданных, добавленных позже.
+            book.info?.let { cur ->
+                if (save.coverUrl == null) save.coverUrl = cur.coverUrl
+                if (save.bookFileUri == null) save.bookFileUri = cur.bookFileUri
+                if (save.title == null) save.title = cur.title
+                if (save.authors == null) save.authors = cur.authors
+            }
+            book to save
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to snapshot position")
+            null
+        }
+    }
 
+    private fun persistPosition(book: Storage.Book, save: Storage.RecentInfo) = synchronized(saveLock) {
+        try {
             val uri = storage.recentUri(book)
             if (Storage.exists(context, uri)) {
-                try {
-                    val info = Storage.RecentInfo(context, uri)
-                    if (info.position != null && save.position != null &&
-                        save.position!!.samePositionAs(info.position!!)
-                    ) {
-                        if (save.fontsize == null || info.fontsize != null && save.fontsize == info.fontsize) {
-                            if (save.equals(info.fontsizes)) {
-                                if (save.bookmarks == null || info.bookmarks != null && save.bookmarks == info.bookmarks) {
-                                    return
-                                }
-                            }
-                        }
-                    }
+                val info = try {
+                    Storage.RecentInfo(context, uri)
+                } catch (e: RuntimeException) {
+                    Timber.w(e, "Unable to load JSON, quarantining")
+                    storage.quarantine(uri)
+                    null
+                }
+                if (info != null) {
+                    save.merge(info.fontsizes, info.last)
+                    if (storage.sameContent(save, info)) return@synchronized
                     if (book.info!!.last != info.last) {
                         storage.move(uri, storage.storagePath)
                     }
-                    save.merge(info.fontsizes, info.last)
-                } catch (e: RuntimeException) {
-                    Timber.d(e, "Unable to load JSON")
                 }
             }
 
@@ -460,6 +508,9 @@ class ReaderViewModel @Inject constructor(
 
     private fun zoomUpdate(scale: Float, pivotX: Float, pivotY: Float) {
         val s = _state.value as? ReaderState.Content ?: return
+        // Pinch шлёт обновление на каждом кадре; перекомпоновка экрана нужна только при смене isInZoom
+        if (s.isInZoom == (scale > 1.0f))
+            return
         _state.value = s.copy(
             zoomScale = scale,
             zoomPivotX = pivotX,

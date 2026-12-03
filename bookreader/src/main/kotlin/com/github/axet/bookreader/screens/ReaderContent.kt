@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,7 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.axet.bookreader.R
 import com.github.axet.bookreader.app.Storage
@@ -72,6 +73,9 @@ fun ReaderContent(
     // Состояние для FBReaderView
     var fbReaderView by remember { mutableStateOf<FBReaderView?>(null) }
     var isLoaded by remember { mutableStateOf(false) }
+    // Счётчик, по изменению которого пересчитывается индикатор страниц: FBReaderView не публикует позицию в Compose-состояние.
+    var pageTick by remember { mutableIntStateOf(0) }
+    val bumpPageTick = { fbReaderView?.post { pageTick++ } ?: run { pageTick++ } }
 
     // Загрузка книги только если ещё не загружена
     LaunchedEffect(bookUri) {
@@ -129,7 +133,7 @@ fun ReaderContent(
         is ReaderState.Content -> {
             // Позиция страницы для индикатора в тулбаре.
             // Доступ к app.textView безопасен только после завершения loadBook (isLoaded).
-            val pagePosition = if (isLoaded) fbReaderView?.app?.textView?.pagePosition() else null
+            val pagePosition = if (isLoaded && pageTick >= 0) fbReaderView?.app?.textView?.pagePosition() else null
             val currentPage = pagePosition?.Current ?: 1
             val totalPages = pagePosition?.Total ?: 1
 
@@ -142,6 +146,7 @@ fun ReaderContent(
                         viewModel.clearSelection()
                         fbReaderView?.gotoPosition(position)
                         viewModel.onAction(ReaderActions.HideDialogs)
+                        bumpPageTick()
                     }
                 )
             }
@@ -150,7 +155,10 @@ fun ReaderContent(
                 BookmarksComposeDialog(
                     book = viewModel.getCurrentBook(),
                     fbReaderView = fbReaderView,
-                    onDismiss = { viewModel.onAction(ReaderActions.HideDialogs) },
+                    onDismiss = {
+                        viewModel.onAction(ReaderActions.HideDialogs)
+                        bumpPageTick()
+                    },
                     onDelete = { bookmark ->
                         viewModel.onAction(ReaderActions.DeleteBookmark(bookmark))
                     }
@@ -175,6 +183,8 @@ fun ReaderContent(
             // Навигация по страницам
             if (currentState.showNavigation && fbReaderView != null) {
                 val chapterTitle = fbReaderView?.app?.currentTOCElement?.text
+                // Позиция на момент открытия диалога — нужна для кнопки «Отмена».
+                val initialPosition = remember { fbReaderView?.position }
 
                 NavigationComposeDialog(
                     currentPage = currentPage,
@@ -187,9 +197,12 @@ fun ReaderContent(
                         viewModel.savePosition()
                     },
                     onCancel = {
-                        // Вернуться к исходной позиции
+                        initialPosition?.let { fbReaderView?.gotoPosition(it) }
                     },
-                    onDismiss = { viewModel.onAction(ReaderActions.HideDialogs) }
+                    onDismiss = {
+                        viewModel.onAction(ReaderActions.HideDialogs)
+                        bumpPageTick()
+                    }
                 )
             }
 
@@ -271,7 +284,8 @@ fun ReaderContent(
                             FBReaderView(ctx).apply {
                                 listener = object : FBReaderView.Listener {
                                     override fun onScrollingFinished(index: ZLViewEnums.PageIndex?) {
-                                        viewModel.savePosition()
+                                        viewModel.savePositionAsync()
+                                        pageTick++
                                     }
 
                                     override fun onSearchClose() {}
@@ -371,6 +385,7 @@ fun ReaderContent(
                                         Timber.d("Book loaded successfully")
                                     } catch (e: Exception) {
                                         Timber.e(e, "Failed to load book in FBReaderView")
+                                        post { viewModel.onBookRenderFailed(e) }
                                     }
                                 }
                             }

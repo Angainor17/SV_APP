@@ -202,7 +202,7 @@ private fun collectExpandableTocItems(
         val ref = child.reference
         if (text != null && ref != null) {
             val hasChildren = child.subtrees().iterator().hasNext()
-            val itemId = "${level}_${ref.ParagraphIndex}_${text.hashCode()}"
+            val itemId = "${items.size}_${level}_${ref.ParagraphIndex}_${text.hashCode()}"
             items.add(
                 ExpandableTocItem(
                     id = itemId,

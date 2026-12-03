@@ -35,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.geometerplus.fbreader.fbreader.FBView
@@ -56,7 +57,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
     private val fb: FBReaderView = view
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     lateinit var lm: LinearLayoutManager
 
@@ -150,6 +151,11 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         itemAnimator = null
 
         fb.config.setValue(fb.app.PageTurningOptions.fingerScrolling, PageTurningOptions.FingerScrollingType.byFlick)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!scope.isActive) scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     }
 
     override fun onDetachedFromWindow() {
@@ -1263,8 +1269,9 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                                 val needsStartFix = index < 0
                                 reflowJob = scope.launch(Dispatchers.Default) {
                                     val reflower = Reflow(context, w, h, page, customView, bookInfo)
-                                    val bm = pluginview!!.render(reflower.w, reflower.h, page)
-                                    reflower.load(bm!!)
+                                    // Страница не отрендерилась: остаёмся на индикаторе загрузки без бесконечных повторов
+                                    val bm = pluginview!!.render(reflower.w, reflower.h, page) ?: return@launch
+                                    reflower.load(bm)
                                     if (reflower.count() > 0)
                                         bm.recycle()
                                     var i = index

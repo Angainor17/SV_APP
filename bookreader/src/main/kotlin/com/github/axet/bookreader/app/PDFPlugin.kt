@@ -82,13 +82,16 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         if (!file.exists()) throw IllegalStateException("File does not exist: ${f.getPath()}")
         if (file.length() == 0L) throw IllegalStateException("File is empty: ${f.getPath()}")
         try {
-            val fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            val document = PdfiumCore(config = PDFIUM_CONFIG).newDocument(fd)
-            val meta = document.getDocumentMeta()
-            book.addAuthor(meta.author)
-            book.setTitle(meta.title)
-            document.close()
-            fd.close()
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                val document = PdfiumCore(config = PDFIUM_CONFIG).newDocument(fd)
+                try {
+                    val meta = document.getDocumentMeta()
+                    book.addAuthor(meta.author)
+                    book.setTitle(meta.title)
+                } finally {
+                    document.close()
+                }
+            }
         } catch (e: IOException) {
             Timber.tag(TAG).e(e, "readMetainfo() failed for ${f.getPath()}")
             throw IllegalStateException(e)
@@ -105,17 +108,20 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
 
     override fun readCover(f: ZLFile): ZLImage {
         val view = PdfiumView(f)
-        view.current!!.scale(CacheImagesAdapter.COVER_SIZE, CacheImagesAdapter.COVER_SIZE)
-        val bm = createBitmap(
-            view.current!!.pageBox!!.w,
-            view.current!!.pageBox!!.h,
-            Bitmap.Config.RGB_565
-        )
-        val canvas = Canvas(bm)
-        view.drawWallpaper(canvas)
-        view.draw(canvas, bm.width, bm.height, ZLViewEnums.PageIndex.current)
-        view.close()
-        return ZLBitmapImage(bm)
+        try {
+            view.current!!.scale(CacheImagesAdapter.COVER_SIZE, CacheImagesAdapter.COVER_SIZE)
+            val bm = createBitmap(
+                view.current!!.pageBox!!.w,
+                view.current!!.pageBox!!.h,
+                Bitmap.Config.RGB_565
+            )
+            val canvas = Canvas(bm)
+            view.drawWallpaper(canvas)
+            view.draw(canvas, bm.width, bm.height, ZLViewEnums.PageIndex.current)
+            return ZLBitmapImage(bm)
+        } finally {
+            view.close()
+        }
     }
 
     override fun readAnnotation(file: ZLFile): String? = null
@@ -162,7 +168,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         var page: Int
         var ppage: PdfPage
         var text: PdfTextPage
-        var index: Int = 0
+        var index: Int = -1
         var count: Int
         var w: Int
         var h: Int
@@ -180,10 +186,10 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         constructor(document: PdfDocument, selPage: PluginView.Selection.Page) :
-                this(selPage.page, document.openPage(selPage.page)!!, selPage.w, selPage.h)
+                this(selPage.page, document.requirePage(selPage.page), selPage.w, selPage.h)
 
         constructor(document: PdfDocument, pageNum: Int) :
-                this(pageNum, document.openPage(pageNum)!!, 0, 0)
+                this(pageNum, document.requirePage(pageNum), 0, 0)
 
         constructor(p: Int, page: PdfPage, w: Int, h: Int) {
             this.page = p
@@ -335,6 +341,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         override fun getText(): String {
+            if (startPage == null || endPage == null) return ""
             val b = SelectionBounds()
             val sb = StringBuilder()
             for (i in b.s.page..b.e.page)
@@ -357,6 +364,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         override fun getBounds(page: Page): Bounds {
+            if (startPage == null || endPage == null) return Bounds()
             val bounds = Bounds()
             val b = SelectionBounds(page)
             bounds.reverse = b.reverse
@@ -371,6 +379,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         override fun inBetween(page: Page, start: Point, end: Point): Boolean? {
+            if (startPage == null || endPage == null) return null
             val b = SelectionBounds(page)
             if (b.s.page < page.page && page.page < b.e.page) return true
             if (b.page.count > 0) {
@@ -398,6 +407,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         override fun isValid(page: Page, point: Point): Boolean {
+            if (startPage == null || endPage == null) return false
             val b = SelectionBounds(page)
             if (b.page.count > 0) {
                 val p =
@@ -413,11 +423,13 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         override fun isSelected(page: Int): Boolean {
+            if (startPage == null || endPage == null) return false
             val b = SelectionBounds(page)
             return b.s.page <= page && page <= b.e.page
         }
 
         override fun isAbove(page: Page, point: Point): Boolean? {
+            if (startPage == null || endPage == null) return null
             val b = SelectionBounds(page)
             if (b.s.page < page.page) return true
             if (b.page.count > 0) {
@@ -436,6 +448,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         override fun isBelow(page: Page, point: Point): Boolean? {
+            if (startPage == null || endPage == null) return null
             val b = SelectionBounds(page)
             if (b.e.page > page.page) return true
             if (b.page.count > 0) {
@@ -584,10 +597,14 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         internal fun search(i: Int): ArrayList<SearchResult> {
-            val pg = document.openPage(i)!!
+            val rr = ArrayList<SearchResult>()
+            val pg = document.openPage(i)
+            if (pg == null) {
+                pages.put(i, rr)
+                return rr
+            }
             val text = pg.openTextPage()
             val pattern = str.lowercase(Locale.US)
-            val rr = ArrayList<SearchResult>()
             val count = text.textPageCountChars()
             if (count > 0) {
                 val txt = (text.textPageGetText(0, count) ?: "").lowercase(Locale.US)
@@ -606,7 +623,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         override fun getBounds(page: PluginView.Selection.Page): Bounds? {
             val bounds = Bounds()
             val list = pages.get(page.page) ?: return null
-            val p = document.openPage(page.page)!!
+            val p = document.openPage(page.page) ?: return null
             val t = p.openTextPage()
             val rr = ArrayList<Rect>()
             for (r in list) {
@@ -674,9 +691,13 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             if (matchIndex == -1 && initialPage != -1) {
                 for (i in all.size - 1 downTo 0) {
                     if (all[i].page <= initialPage) {
-                        var j = i
-                        while (j >= 0 && all[j].page == initialPage) j--
-                        matchIndex = j + 1
+                        if (all[i].page == initialPage) {
+                            var j = i
+                            while (j >= 0 && all[j].page == initialPage) j--
+                            matchIndex = j + 1
+                        } else {
+                            matchIndex = i
+                        }
                         return all[matchIndex].page
                     }
                 }
@@ -684,7 +705,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             matchIndex--
             if (matchIndex < 0) {
                 val r = all[0]
-                for (i in r.page - 1 downTo 1) {
+                for (i in r.page - 1 downTo 0) {
                     all.addAll(0, search(i))
                     matchIndex = all.indexOf(r) - 1
                     if (matchIndex >= 0) return all[matchIndex].page
@@ -742,11 +763,14 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         override fun getPagesCount(): Int = document.getPageCount()
 
         override fun load() {
+            // Позиция из закладки/файла прогресса может выходить за границы перекачанного документа.
+            val count = document.getPageCount()
+            if (count > 0) pageNumber = pageNumber.coerceIn(0, count - 1)
             load(pageNumber)
         }
 
         internal fun load(index: Int) {
-            val p = document.openPage(index)!!
+            val p = document.requirePage(index)
             pageBox = Plugin.Box(0, 0, p.getPageWidthPoint(), p.getPageHeightPoint())
             p.close()
             dpi = POINTS_DPI
@@ -761,17 +785,28 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             val file = File(f.getPath())
             if (!file.exists()) throw IllegalStateException("File does not exist: ${f.getPath()}")
             if (file.length() == 0L) throw IllegalStateException("File is empty: ${f.getPath()}")
+            val opened = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            var doc: PdfDocument? = null
             try {
-                fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                document = PdfiumCore(config = PDFIUM_CONFIG).newDocument(fd)
-                current = PdfiumPage(document)
-            } catch (e: IOException) {
+                doc = PdfiumCore(config = PDFIUM_CONFIG).newDocument(opened)
+                if (doc.getPageCount() <= 0) throw IllegalStateException("PDF has no pages: ${f.getPath()}")
+                fd = opened
+                document = doc
+                current = PdfiumPage(doc)
+            } catch (e: Exception) {
+                // Битый/зашифрованный/пустой PDF: без этого утекают нативный документ и дескриптор.
+                try { doc?.close() } catch (_: Exception) {}
+                try { opened.close() } catch (_: Exception) {}
                 Timber.tag(TAG).e(e, "PdfiumView.init() failed for ${f.getPath()}")
-                throw IllegalStateException(e)
+                throw if (e is IllegalStateException) e else IllegalStateException(e)
             }
         }
 
+        private var closed = false
+
         override fun close() {
+            if (closed) return
+            closed = true
             document.close()
             try {
                 fd.close()
@@ -798,7 +833,11 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             val r = PdfiumPage(document, page, w, h)
             r.scale(w * scaleMultiplier, h * scaleMultiplier)
             val bm = createBitmap(r.pageBox!!.w, r.pageBox!!.h, c)
-            val p = document.openPage(r.pageNumber)!!
+            val p = document.openPage(r.pageNumber)
+            if (p == null) {
+                bm.recycle()
+                return null
+            }
             p.renderPageBitmap(bm, 0, 0, bm.width, bm.height, renderAnnot = false, textMask = false)
             p.close()
             bm.density = r.dpi
@@ -817,7 +856,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             if (index == ZLViewEnums.PageIndex.current) current!!.updatePage(r)
             r.scale(w, h)
             val render = r.renderRect()
-            val p = document.openPage(r.pageNumber)!!
+            val p = document.openPage(r.pageNumber) ?: return
             val bm = createBitmap(r.pageBox!!.w, r.pageBox!!.h, c)
             bm.eraseColor(FBReaderView.PAGE_PAPER_COLOR)
             p.renderPageBitmap(bm, 0, 0, bm.width, bm.height, renderAnnot = false, textMask = false)
@@ -859,7 +898,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
 
         override fun getLinks(page: PluginView.Selection.Page): Array<Link>? {
-            val p = document.openPage(page.page)!!
+            val p = document.openPage(page.page) ?: return null
             val ll = p.getPageLinks()
             val links = Array(ll.size) { i ->
                 val l = ll[i]
@@ -931,5 +970,8 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         ): Int = 0
     }
 }
+
+private fun PdfDocument.requirePage(index: Int): PdfPage =
+    openPage(index) ?: throw IllegalStateException("PDF page $index is unavailable")
 
 private fun RectF.toIntRect(): Rect = Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
