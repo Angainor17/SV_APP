@@ -1,11 +1,14 @@
 package su.sv.app.continuereading
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.github.axet.bookreader.domain.LastReadBookInfo
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import su.sv.app.testing.TestTags
@@ -51,10 +54,10 @@ class ContinueReadingSnackbarHostTest {
 
         composeRule.waitForIdle()
 
-        // Snackbar не должен отображаться
+        // Snackbar не должен отображаться (AnimatedVisibility его не компонует)
         composeRule
             .onNodeWithTag(TestTags.ContinueReading.ROOT, useUnmergedTree = true)
-            .assertIsNotDisplayed()
+            .assertDoesNotExist()
     }
 
     /**
@@ -70,9 +73,8 @@ class ContinueReadingSnackbarHostTest {
             )
         }
 
-        // Ждём завершения анимации появления (300ms)
+        // waitForIdle прокручивает тестовые часы до завершения анимации появления
         composeRule.waitForIdle()
-        Thread.sleep(400)
 
         // Snackbar должен отображаться
         composeRule
@@ -85,7 +87,7 @@ class ContinueReadingSnackbarHostTest {
      */
     @Test
     fun host_transitionFromHiddenToVisible_showsSnackbar() {
-        var state: ContinueReadingState = ContinueReadingState.Hidden
+        var state by mutableStateOf<ContinueReadingState>(ContinueReadingState.Hidden)
 
         composeRule.setContent {
             ContinueReadingSnackbarHost(
@@ -99,7 +101,14 @@ class ContinueReadingSnackbarHostTest {
         composeRule.waitForIdle()
         composeRule
             .onNodeWithTag(TestTags.ContinueReading.ROOT, useUnmergedTree = true)
-            .assertIsNotDisplayed()
+            .assertDoesNotExist()
+
+        // После перехода в Visible — показывается
+        state = ContinueReadingState.Visible(testBook)
+        composeRule.waitForIdle()
+        composeRule
+            .onNodeWithTag(TestTags.ContinueReading.ROOT, useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     /**
@@ -119,20 +128,19 @@ class ContinueReadingSnackbarHostTest {
         }
 
         composeRule.waitForIdle()
-        Thread.sleep(400)
 
         // Клик на "Продолжить"
         composeRule
             .onNodeWithTag(TestTags.ContinueReading.CONTINUE_BUTTON, useUnmergedTree = true)
             .performClick()
 
-        assert(continueClicked) { "Continue button should work" }
+        assertTrue("Continue button should work", continueClicked)
 
         // Клик на "Закрыть"
         composeRule
             .onNodeWithTag(TestTags.ContinueReading.DISMISS_BUTTON, useUnmergedTree = true)
             .performClick()
 
-        assert(dismissClicked) { "Dismiss button should work" }
+        assertTrue("Dismiss button should work", dismissClicked)
     }
 }

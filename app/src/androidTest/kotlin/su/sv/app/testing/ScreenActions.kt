@@ -1,10 +1,8 @@
 package su.sv.app.testing
 
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 
 /**
  * Общие действия для экранов приложения.
@@ -14,7 +12,6 @@ import androidx.compose.ui.test.performTextInput
  * ```kotlin
  * val screenActions = ScreenActions(composeRule)
  * screenActions.navigateToNews()
- * screenActions.searchWiki("Солнце")
  * ```
  */
 class ScreenActions(
@@ -56,151 +53,6 @@ class ScreenActions(
         navigateToBooks()
         navigateToWiki()
         navigateToInfo()
-    }
-
-    // ==================== Навигация назад ====================
-
-    /** Нажатие кнопки "Назад" */
-    fun pressBack() {
-        rule.onNodeWithTag(TestTags.Common.BACK_BUTTON, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-    }
-
-    // ==================== Wiki действия ====================
-
-    /** Поиск в Wiki с ожиданием результатов */
-    fun searchWiki(
-        query: String,
-        waitForResults: Boolean = true,
-    ) {
-        navigateToWiki()
-
-        rule
-            .onNodeWithTag(TestTags.WikiRoot.SEARCH_FIELD, useUnmergedTree = true)
-            .performTextInput(query)
-
-        if (waitForResults) {
-            rule.waitUntil(5000) {
-                rule
-                    .onAllNodesWithTag(TestTags.WikiRoot.SUGGESTION_ITEM, useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
-            }
-        }
-    }
-
-    /** Открытие первой статьи из результатов поиска Wiki */
-    fun openFirstWikiArticle() {
-        rule.onNodeWithTag(TestTags.WikiRoot.SUGGESTION_ITEM, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-    }
-
-    /** Добавление текущей статьи в избранное */
-    fun addToWikiFavorites() {
-        rule
-            .onNodeWithTag(TestTags.WikiArticle.FAVORITE_BUTTON, useUnmergedTree = true)
-            .performClick()
-        rule.waitForIdle()
-    }
-
-    /** Переход в избранное Wiki */
-    fun openWikiFavorites() {
-        rule
-            .onNodeWithTag(TestTags.WikiRoot.FAVORITES_BUTTON, useUnmergedTree = true)
-            .performClick()
-        rule.waitForIdle()
-    }
-
-    // ==================== Books действия ====================
-
-    /** Поиск книги по названию */
-    fun searchBooks(query: String) {
-        navigateToBooks()
-
-        rule
-            .onNodeWithTag(TestTags.BooksCatalog.SEARCH_FIELD, useUnmergedTree = true)
-            .performTextInput(query)
-
-        rule.waitForIdle()
-    }
-
-    /** Открытие первой книги из каталога */
-    fun openFirstBook(waitForLoad: Boolean = true) {
-        navigateToBooks()
-
-        rule.waitUntil(10000) {
-            rule
-                .onAllNodesWithTag(TestTags.BooksCatalog.ITEM, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
-
-        rule.onNodeWithTag(TestTags.BooksCatalog.ITEM, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-    }
-
-    /** Открытие книги для чтения (из скачанных) */
-    fun openBookForReading() {
-        navigateToBooks()
-
-        // Переходим к скачанным книгам
-        // Примечание: зависит от UI навигации
-
-        rule.waitUntil(5000) {
-            rule
-                .onAllNodesWithTag(TestTags.DownloadedBooks.ITEM, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
-
-        rule.onNodeWithTag(TestTags.DownloadedBooks.ITEM, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-    }
-
-    // ==================== Reader действия ====================
-
-    /** Открытие TOC (оглавления) */
-    fun openReaderToc() {
-        rule.onNodeWithTag(TestTags.Reader.TOC_BUTTON, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-    }
-
-    /** Открытие поиска в книге */
-    fun openReaderSearch() {
-        rule.onNodeWithTag(TestTags.Reader.SEARCH_BUTTON, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-    }
-
-    /** Поиск в книге */
-    fun searchInBook(query: String) {
-        openReaderSearch()
-        rule
-            .onNodeWithTag(TestTags.Reader.SEARCH_FIELD, useUnmergedTree = true)
-            .performTextInput(query)
-        rule.waitForIdle()
-    }
-
-    /** Открытие настроек шрифта */
-    fun openReaderFontSettings() {
-        rule.onNodeWithTag(TestTags.Reader.FONT_BUTTON, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-    }
-
-    /** Открытие диалога закладок */
-    fun openBookmarksDialog() {
-        rule
-            .onNodeWithTag(TestTags.Reader.BOOKMARKS_BUTTON, useUnmergedTree = true)
-            .performClick()
-        rule.waitForIdle()
-    }
-
-    // ==================== Info действия ====================
-
-    /** Клик по первой ссылке в Info */
-    fun clickFirstInfoLink() {
-        navigateToInfo()
-        rule.onNodeWithTag(TestTags.Info.LINK_ITEM, useUnmergedTree = true).performClick()
-        rule.waitForIdle()
     }
 }
 

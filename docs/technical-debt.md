@@ -1,7 +1,7 @@
 # Технический долг SV APP
 
 **Дата создания:** 2026-07-27
-**Последнее обновление:** 2026-12-03
+**Последнее обновление:** 2026-12-04
 
 ---
 
@@ -935,6 +935,27 @@ listener настроек. Утечки при смене конфигураци
 
 **Проблема:** На некоторых Xiaomi активность перезапускается при смене темы, цвета не успевают
 обновиться.
+
+---
+
+## UI-тесты (androidTest)
+
+### ✅ Аудит и рефакторинг UI-тестов (выполнено 2026-12-04)
+
+**Что сделано:**
+
+- Убраны тесты-пустышки, дубли и мёртвая обвязка (`TestUtils`, большинство
+  `ScreenActions`, неиспользуемые хелперы `BaseUiTest`, нерабочий тест `managers`).
+- Исправлены проверки-ноопы (`assert(...)`, `assertIsNotDisplayed` для
+  некомпозируемых узлов, многозначные `onNodeWithTag`).
+- Добавлены `testTag` в production-код для планшетной/складываемой вёрстки
+  (NavigationRail, Wiki master-detail, tablet book detail, grid удаления, меню читалки).
+- `GrantPermissionRule` для `POST_NOTIFICATIONS` — системный диалог больше не блокирует тесты.
+- Сетевые таймауты увеличены, недоступность внешних API → `assumeTrue`-пропуск.
+- `testOptions { animationsDisabled = true }`; удалены неработающие Gradle-задачи
+  `runSmokeTests`/`runReleaseTests`/`runNavigationTests`.
+- Итог: app 107×2, bookreader 26×2, quiz 4×2, shpargalki 5×2 — 0 падений.
+- Подробности: `docs/ui-tests-audit-2026-12.md`.
 
 ---
 

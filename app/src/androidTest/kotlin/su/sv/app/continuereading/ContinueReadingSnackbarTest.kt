@@ -1,11 +1,11 @@
 package su.sv.app.continuereading
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.github.axet.bookreader.domain.LastReadBookInfo
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import su.sv.app.testing.TestTags
@@ -57,14 +57,11 @@ class ContinueReadingSnackbarTest {
      */
     @Test
     fun snackbar_withFullInfo_isDisplayed() {
-        var continueClicked = false
-        var dismissClicked = false
-
         composeRule.setContent {
             ContinueReadingSnackbar(
                 bookInfo = testBookWithCover,
-                onContinueClick = { continueClicked = true },
-                onDismissClick = { dismissClicked = true },
+                onContinueClick = {},
+                onDismissClick = {},
             )
         }
 
@@ -121,10 +118,10 @@ class ContinueReadingSnackbarTest {
             .onNodeWithTag(TestTags.ContinueReading.TITLE, useUnmergedTree = true)
             .assertIsDisplayed()
 
-        // Автор не должен отображаться (тега нет)
+        // Автор не должен отображаться (узла нет вовсе)
         composeRule
             .onNodeWithTag(TestTags.ContinueReading.AUTHOR, useUnmergedTree = true)
-            .assertIsNotDisplayed()
+            .assertDoesNotExist()
 
         // Placeholder обложки должен отображаться
         composeRule
@@ -183,7 +180,7 @@ class ContinueReadingSnackbarTest {
             .performClick()
 
         // Проверяем что callback был вызван
-        assert(continueClicked) { "Continue button click should trigger callback" }
+        assertTrue("Continue button click should trigger callback", continueClicked)
     }
 
     /**
@@ -207,7 +204,7 @@ class ContinueReadingSnackbarTest {
             .performClick()
 
         // Проверяем что callback был вызван
-        assert(dismissClicked) { "Dismiss button click should trigger callback" }
+        assertTrue("Dismiss button click should trigger callback", dismissClicked)
     }
 
     /**
@@ -231,6 +228,6 @@ class ContinueReadingSnackbarTest {
             .performClick()
 
         // Проверяем что callback был вызван
-        assert(continueClicked) { "Snackbar click should trigger continue callback" }
+        assertTrue("Snackbar click should trigger continue callback", continueClicked)
     }
 }

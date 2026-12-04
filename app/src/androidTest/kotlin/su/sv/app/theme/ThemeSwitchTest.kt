@@ -1,10 +1,16 @@
 package su.sv.app.theme
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import dagger.hilt.android.testing.HiltAndroidTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import su.sv.app.testing.BaseUiTest
@@ -52,24 +58,22 @@ class ThemeSwitchTest : BaseUiTest() {
     }
 
     /**
-     * Тест: Переключение темы на светлую.
+     * Тест: одно переключение меняет состояние темы.
      */
     @Test
     @ReleaseTest
     fun themeSwitch_toggleOnce() {
         composeRule.waitForIdle()
 
-        // Переключаем тему
+        val before = themeToggleDescription()
+
         composeRule
             .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
             .performClick()
 
         composeRule.waitForIdle()
 
-        // Проверяем, что UI обновился
-        composeRule
-            .onNodeWithTag(TestTags.News.ROOT, useUnmergedTree = true)
-            .assertExists()
+        assertNotEquals("Тема должна переключиться", before, themeToggleDescription())
     }
 
     /**
@@ -80,24 +84,16 @@ class ThemeSwitchTest : BaseUiTest() {
     fun themeSwitch_toggleTwice_returnsToOriginal() {
         composeRule.waitForIdle()
 
-        // Переключаем первый раз
-        composeRule
-            .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
-            .performClick()
+        val before = themeToggleDescription()
 
-        composeRule.waitForIdle()
+        repeat(2) {
+            composeRule
+                .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
+                .performClick()
+            composeRule.waitForIdle()
+        }
 
-        // Переключаем второй раз
-        composeRule
-            .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
-            .performClick()
-
-        composeRule.waitForIdle()
-
-        // Проверяем, что UI работает
-        composeRule
-            .onNodeWithTag(TestTags.News.ROOT, useUnmergedTree = true)
-            .assertExists()
+        assertEquals("Двойное переключение возвращает исходную тему", before, themeToggleDescription())
     }
 
     // ==================== Theme Persistence Tests ====================
@@ -110,6 +106,8 @@ class ThemeSwitchTest : BaseUiTest() {
     fun themePersistence_acrossScreens() {
         composeRule.waitForIdle()
 
+        val before = themeToggleDescription()
+
         // Переключаем тему
         composeRule
             .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
@@ -117,18 +115,17 @@ class ThemeSwitchTest : BaseUiTest() {
 
         composeRule.waitForIdle()
 
-        // Переходим на другой экран
-        navigateToBooksTab()
+        val afterToggle = themeToggleDescription()
 
-        // Возвращаемся на News
+        // Переходим на другой экран и обратно
+        navigateToBooksTab()
         navigateToNewsTab()
 
         composeRule.waitForIdle()
 
-        // Проверяем, что UI работает с новой темой
-        composeRule
-            .onNodeWithTag(TestTags.News.ROOT, useUnmergedTree = true)
-            .assertExists()
+        // Тема должна сохраниться после навигации
+        assertEquals("Тема должна сохраниться между экранами", afterToggle, themeToggleDescription())
+        assertNotEquals(before, afterToggle)
     }
 
     /**
@@ -200,37 +197,15 @@ class ThemeSwitchTest : BaseUiTest() {
 
         // Проверяем, что элементы отображаются
         composeRule
-            .onNodeWithTag(TestTags.News.ITEM, useUnmergedTree = true)
+            .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
+            .onFirst()
             .assertExists()
     }
 
     // ==================== Performance Tests ====================
 
     /**
-     * Тест: Переключение темы не вызывает задержек.
-     */
-    @Test
-    @ReleaseTest
-    fun themeSwitch_noLag() {
-        composeRule.waitForIdle()
-
-        val startTime = System.currentTimeMillis()
-
-        // Переключаем тему
-        composeRule
-            .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
-            .performClick()
-
-        composeRule.waitForIdle()
-
-        val elapsed = System.currentTimeMillis() - startTime
-
-        // Переключение должно быть быстрым (< 2 секунды)
-        // В реальном тесте можно проверить более строго
-    }
-
-    /**
-     * Тест: Быстрое переключение темы.
+     * Тест: быстрое многократное переключение темы не ломает UI.
      */
     @Test
     @ReleaseTest
@@ -238,6 +213,8 @@ class ThemeSwitchTest : BaseUiTest() {
         composeRule.waitForIdle()
 
         // Быстро переключаем тему несколько раз
+        val before = themeToggleDescription()
+
         repeat(3) {
             composeRule
                 .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
@@ -246,9 +223,25 @@ class ThemeSwitchTest : BaseUiTest() {
             composeRule.waitForIdle()
         }
 
-        // Проверяем, что UI стабилен
+        // Нечётное число переключений меняет тему, а UI остаётся работоспособным
+        assertNotEquals("После нечётного числа переключений тема меняется", before, themeToggleDescription())
         composeRule
             .onNodeWithTag(TestTags.News.ROOT, useUnmergedTree = true)
             .assertExists()
     }
+
+    // ==================== Helpers ====================
+
+    /**
+     * Возвращает contentDescription кнопки темы — он отражает текущий режим
+     * (например, «Переключить на тёмную» / «Переключить на светлую»).
+     */
+    private fun themeToggleDescription(): String =
+        composeRule
+            .onNodeWithTag(TestTags.News.THEME_TOGGLE)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.ContentDescription)
+            .orEmpty()
+            .joinToString()
 }

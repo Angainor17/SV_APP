@@ -7,19 +7,18 @@ app/src/androidTest/kotlin/su/sv/app/
 ├── testing/
 │   ├── TestAnnotations.kt    # Аннотации для категорий тестов
 │   ├── TestTags.kt           # TestTags для UI элементов
+│   ├── ScreenActions.kt      # Навигация по вкладкам
+│   ├── HiltTestRunner.kt     # Раннер (HiltTestApplication)
 │   └── BaseUiTest.kt         # Базовый класс для тестов
-├── news/
-│   └── NewsScreenTest.kt     # Тесты для экрана новостей
-├── books/
-│   └── BooksCatalogTest.kt   # Тесты для каталога книг
-├── wiki/
-│   └── WikiScreenTest.kt     # Тесты для Wiki
-├── info/
-│   └── InfoScreenTest.kt     # Тесты для Info
-├── navigation/
-│   └── NavigationTest.kt     # Тесты навигации
-└── bookreader/
-    └── ReaderScreenTest.kt   # Тесты для читалки
+├── news/                     # NewsScreenTest, NewsScreenExtendedTest
+├── books/                    # BooksCatalogTest, BooksCatalogExtendedTest
+├── wiki/                     # WikiScreenTest, WikiScreenExtendedTest
+├── info/                     # InfoScreenTest
+├── navigation/               # NavigationTest
+├── theme/                    # ThemeSwitchTest
+├── continuereading/          # ContinueReadingSnackbar*Test (изолированные)
+├── memory/                   # MemoryLeakTest (@Ignore — LeakCanary не интегрирован)
+└── bookreader/               # ReaderScreenTest (навигация до читалки)
 ```
 
 ## Категории тестов
@@ -116,39 +115,49 @@ fun NewsList(
 ## Написание нового теста
 
 1. Создайте файл в `app/src/androidTest/kotlin/su/sv/app/`
-2. Наследуйте от `BaseUiTest` или используйте стандартный подход
+2. Наследуйте от `BaseUiTest` — он уже настраивает Hilt, разрешение на
+   уведомления и `createAndroidComposeRule<MainActivity>()`
 3. Добавьте нужные аннотации (`@SmokeTest`, `@ReleaseTest`)
 4. Используйте `TestTags` для поиска элементов
 
-Пример:
-
 ```kotlin
 @HiltAndroidTest
-@RunWith(AndroidJUnit4::class)
-class MyScreenTest {
-
-    @get:Rule(order = 0)
-    val hiltRule = HiltAndroidRule(this)
-
-    @get:Rule(order = 1)
-    val composeRule = createAndroidComposeRule<MainActivity>()
-
-    @Before
-    fun setup() {
-        hiltRule.inject()
-    }
+class MyScreenTest : BaseUiTest() {
 
     @Test
     @SmokeTest
     fun myScreen_displaysContent() {
-        composeRule.waitForIdle()
+        navigateToNewsTab()
 
         composeRule
-            .onNodeWithTag(TestTags.MyScreen.ROOT)
+            .onNodeWithTag(TestTags.News.ROOT, useUnmergedTree = true)
             .assertIsDisplayed()
     }
 }
 ```
+
+### Разрешение на уведомления
+
+Приложение запрашивает `POST_NOTIFICATIONS` при старте `MainActivity`
+(Android 13+). Если разрешение не выдано, системный диалог перекрывает UI и
+тесты падают с «No compose hierarchies found». Поэтому `BaseUiTest` содержит
+`GrantPermissionRule` для `POST_NOTIFICATIONS`. Если тестовый класс не
+наследует `BaseUiTest`, добавьте это правило сам — **до** compose-правила:
+
+```kotlin
+@get:Rule(order = 1)
+val notificationPermissionRule: GrantPermissionRule =
+    GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
+@get:Rule(order = 2)
+val composeRule = createAndroidComposeRule<MainActivity>()
+```
+
+### Асинхронность
+
+Не используйте `Thread.sleep` — тестовые часы Compose автоматически продвигаются
+на `waitForIdle()`/`waitUntil()`. Для сетевых экранов (News, Wiki) задавайте
+таймаут с запасом (15 c) и пропускайте тест через `assumeTrue`, если данных нет.
 
 ## Отчёты тестов
 

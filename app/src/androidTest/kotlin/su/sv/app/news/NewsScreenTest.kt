@@ -1,14 +1,20 @@
 package su.sv.app.news
 
+import android.Manifest
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +38,13 @@ class NewsScreenTest {
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
 
+    // Разрешение на уведомления выдаётся до запуска Activity, иначе системный
+    // диалог запроса разрешения перекрывает UI и тесты не находят Compose-дерево.
     @get:Rule(order = 1)
+    val notificationPermissionRule: GrantPermissionRule =
+        GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
+    @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Before
@@ -80,45 +92,41 @@ class NewsScreenTest {
 
         // Проверяем, что есть хотя бы одна новость
         composeRule
-            .onNodeWithTag(TestTags.News.ITEM, useUnmergedTree = true)
+            .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
+            .onFirst()
             .assertExists()
     }
 
     // ==================== Release Tests ====================
 
     /**
-     * Тест: Пагинация работает при скролле списка.
+     * Тест: Скролл списка не ломает отображение новостей.
      *
-     * Шаги:
-     * 1. Открыть экран новостей
-     * 2. Проскроллить до 10-го элемента
-     * 3. Проверить, что элементы загрузились
+     * Полноценную проверку пагинации без подмены API-клиента сделать нельзя
+     * (точное число новостей в источнике неизвестно), поэтому тест проверяет,
+     * что после прокрутки список остаётся заполненным.
      */
     @Test
     @ReleaseTest
-    fun newsList_pagination_worksOnScroll() {
+    fun newsList_scroll_keepsItems() {
         composeRule.waitForIdle()
 
         // Пропускаем тест, если новости не загрузились
         assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsLoaded())
 
-        // Скроллим до 10-го элемента для триггера пагинации
-        try {
-            composeRule
-                .onNodeWithTag(TestTags.News.LIST, useUnmergedTree = true)
-                .performScrollToIndex(10)
+        val items = composeRule.onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
+        val initialCount = items.fetchSemanticsNodes().size
 
-            // Проверяем, что новый контент загрузился
-            composeRule.waitUntil(5000) {
-                composeRule
-                    .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .size >= 10
-            }
-        } catch (e: Throwable) {
-            // Если элементов меньше 10, тест всё равно пройдёт
-            // (зависит от количества новостей в источнике)
-        }
+        composeRule
+            .onNodeWithTag(TestTags.News.LIST, useUnmergedTree = true)
+            .performScrollToIndex(initialCount)
+
+        composeRule.waitForIdle()
+
+        assertTrue(
+            "После прокрутки список новостей не должен опустеть",
+            items.fetchSemanticsNodes().isNotEmpty(),
+        )
     }
 
     // Тест: Индикатор загрузки отображается во время загрузки.
@@ -143,7 +151,7 @@ class NewsScreenTest {
         // Проверяем наличие кнопки переключения темы
         composeRule
             .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
-            .assertExists()
+            .assertIsDisplayed()
     }
 
     // ==================== Error Handling ====================
@@ -155,12 +163,11 @@ class NewsScreenTest {
      * В реальных тестах используется тестовый API клиент.
      */
     @Test
+    @Ignore("Нужна подмена API-клиента на мок, возвращающий ошибку сети")
     @ReleaseTest
     fun newsList_showsError_onNetworkFailure() {
         // Сценарий ошибки сети невозможно воспроизвести в реальном приложении без
-        // подмены API-клиента на мок, возвращающий ошибку. Пока тест служит
-        // заглушкой и пропускается.
-        assumeTrue("Невозможно эмулировать ошибку сети без мока API", false)
+        // подмены API-клиента на мок, возвращающий ошибку.
     }
 
     // ==================== Helper Methods ====================

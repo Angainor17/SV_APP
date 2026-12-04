@@ -118,53 +118,8 @@ object TestTags {
         const val VERSION = "app_version"
     }
 
-    // ==================== BookReader Module ====================
-    // Значения тегов должны совпадать с ReaderTestTags в модуле bookreader
-    // (com.github.axet.bookreader.screens.testing.ReaderTestTags).
-    object Reader {
-        const val ROOT = "reader_root"
-        const val CONTENT = "reader_content"
-        const val TOP_BAR = "reader_top_bar"
-        const val LOADING = "reader_loading"
-        const val ERROR = "reader_error"
-
-        // TopBar
-        const val BACK_BUTTON = "reader_back_button"
-        const val SEARCH_BUTTON = "reader_search_button"
-        const val TOC_BUTTON = "reader_toc_button"
-        const val BOOKMARKS_BUTTON = "reader_bookmarks_button"
-        const val FONT_BUTTON = "reader_font_button"
-        const val PAGE_INDICATOR = "reader_page_indicator"
-        const val MENU_BUTTON = "reader_menu_button"
-        const val MENU_DROPDOWN = "reader_menu_dropdown"
-
-        // Search
-        const val SEARCH_FIELD = "reader_search_field"
-        const val SEARCH_CLOSE = "reader_search_close"
-
-        // TOC
-        const val TOC_DIALOG = "toc_dialog"
-        const val TOC_LIST = "toc_list"
-        const val TOC_ITEM = "toc_item"
-
-        // Bookmarks
-        const val BOOKMARK_DIALOG = "bookmarks_dialog"
-        const val BOOKMARKS_LIST = "bookmarks_list"
-
-        // Font settings
-        const val FONT_SETTINGS_SHEET = "font_settings_sheet"
-
-        // Selection
-        const val SELECTION_PANEL = "selection_panel"
-        const val SELECTION_COPY = "selection_copy_button"
-        const val SELECTION_BOOKMARK = "selection_bookmark_button"
-    }
-
     // ==================== Common ====================
     object Common {
-        const val PROGRESS_INDICATOR = "progress_indicator"
-        const val ERROR_MESSAGE = "error_message"
-        const val RETRY_BUTTON = "retry_button"
         const val BACK_BUTTON = "back_button"
     }
 

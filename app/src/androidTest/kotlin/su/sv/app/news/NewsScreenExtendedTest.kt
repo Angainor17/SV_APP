@@ -1,13 +1,15 @@
 package su.sv.app.news
 
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assume.assumeTrue
+import org.junit.Ignore
 import org.junit.Test
 import su.sv.app.testing.BaseUiTest
 import su.sv.app.testing.ReleaseTest
@@ -20,51 +22,41 @@ import su.sv.app.testing.TestTags
  * Тестируемые сценарии:
  * - Pull-to-refresh (обновление списка)
  * - Видео превью
- * - Переход по новости
- * - Обработка ошибок
+ * - Взаимодействие с новостью
+ *
+ * Часть проверок зависит от данных VK API: если новости не загрузились
+ * (эмулятор без сети), тесты пропускаются через [assumeTrue].
  */
 @HiltAndroidTest
 class NewsScreenExtendedTest : BaseUiTest() {
     // ==================== Pull-to-Refresh Tests ====================
 
     /**
-     * Тест: Pull-to-refresh работает.
+     * Тест: pull-to-refresh не ломает список новостей.
      *
      * Шаги:
      * 1. Открыть экран новостей
      * 2. Сделать swipe down для обновления
-     * 3. Проверить, что список обновился
+     * 3. Проверить, что список всё ещё отображается
      */
     @Test
     @ReleaseTest
     fun newsList_pullToRefresh_works() {
         composeRule.waitForIdle()
 
-        // Ждём загрузки первых элементов
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
         assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
 
-        // Выполняем pull-to-refresh
-        try {
-            composeRule
-                .onNodeWithTag(TestTags.News.LIST, useUnmergedTree = true)
-                .performTouchInput {
-                    swipeDown(
-                        startY = 100f,
-                        endY = 500f,
-                    )
-                }
+        composeRule
+            .onNodeWithTag(TestTags.News.LIST, useUnmergedTree = true)
+            .performTouchInput {
+                swipeDown(startY = 100f, endY = 500f)
+            }
 
-            composeRule.waitForIdle()
+        composeRule.waitForIdle()
 
-            // Ждём обновления
-            Thread.sleep(1000)
-
-            // Проверяем, что список всё ещё отображается
-            assertTagIsDisplayed(TestTags.News.LIST)
-        } catch (e: Exception) {
-            // Pull-to-refresh может не поддерживаться в зависимости от реализации
-        }
+        composeRule
+            .onNodeWithTag(TestTags.News.LIST, useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 
     // Тест: Индикатор обновления отображается при pull-to-refresh.
@@ -78,243 +70,151 @@ class NewsScreenExtendedTest : BaseUiTest() {
     // ==================== Video Tests ====================
 
     /**
-     * Тест: Видео превью отображается в новости с видео.
+     * Тест: видео превью отображается в новости с видео.
      */
     @Test
     @ReleaseTest
     fun newsItem_videoPreview_isVisible() {
         composeRule.waitForIdle()
 
-        // Ждём загрузки элементов
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
         assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
 
-        // Ищем элемент с видео
-        try {
-            val videoItems =
-                composeRule
-                    .onAllNodesWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
-                    .fetchSemanticsNodes()
+        val videoNodes =
+            composeRule
+                .onAllNodesWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
+                .fetchSemanticsNodes()
 
-            if (videoItems.isNotEmpty()) {
-                composeRule
-                    .onNodeWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
-                    .assertExists()
-            }
-        } catch (e: Exception) {
-            // Видео элементы могут отсутствовать в тестовых данных
-        }
+        assumeTrue("В загруженных новостях нет видео", videoNodes.isNotEmpty())
+
+        composeRule
+            .onAllNodesWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
+            .onFirst()
+            .assertIsDisplayed()
     }
 
     /**
-     * Тест: Клик на видео воспроизводит его.
+     * Тест: видео превью кликабельно.
+     *
+     * Проверяем наличие действия клика (запуск плеера проверить нельзя —
+     * это внешняя Activity).
      */
     @Test
     @ReleaseTest
     fun newsItem_videoClick_playsVideo() {
         composeRule.waitForIdle()
 
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
         assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
 
-        try {
-            // Ищем элемент с видео и кликаем
+        val videoNodes =
             composeRule
-                .onNodeWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
-                .performClick()
+                .onAllNodesWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
+                .fetchSemanticsNodes()
 
-            composeRule.waitForIdle()
+        assumeTrue("В загруженных новостях нет видео", videoNodes.isNotEmpty())
 
-            // После клика видео должно воспроизводиться
-            // В реальном тесте проверяется переход к видео плееру
-        } catch (e: Exception) {
-            // Видео элементы могут отсутствовать
-        }
+        composeRule
+            .onAllNodesWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
+            .onFirst()
+            .assertHasClickAction()
     }
 
     // ==================== Item Interaction Tests ====================
 
     /**
-     * Тест: Элемент новости кликабелен.
+     * Тест: медиа-контент новости кликабелен.
+     *
+     * Карточка новости не кликабельна целиком — кликабельны только медиа-элементы
+     * (картинка/видео), поэтому проверяем именно их.
      */
     @Test
     @SmokeTest
     fun newsItem_isClickable() {
         composeRule.waitForIdle()
 
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
         assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
 
+        val mediaNodes =
+            composeRule
+                .onAllNodesWithTag(TestTags.News.ITEM_IMAGE, useUnmergedTree = true)
+                .fetchSemanticsNodes() +
+                composeRule
+                    .onAllNodesWithTag(TestTags.News.ITEM_VIDEO, useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+
+        assumeTrue("В загруженных новостях нет медиа-элементов", mediaNodes.isNotEmpty())
+
         composeRule
-            .onNodeWithTag(TestTags.News.ITEM, useUnmergedTree = true)
+            .onAllNodesWithTag(TestTags.News.ITEM_IMAGE, useUnmergedTree = true)
+            .onFirst()
+            .assertExists()
+        composeRule
+            .onAllNodesWithTag(TestTags.News.ITEM_IMAGE, useUnmergedTree = true)
+            .onFirst()
             .assertHasClickAction()
     }
 
     /**
-     * Тест: Заголовок новости отображается.
+     * Тест: заголовок новости отображается.
      */
     @Test
     @ReleaseTest
     fun newsItem_titleIsDisplayed() {
         composeRule.waitForIdle()
 
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
         assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
 
         composeRule
-            .onNodeWithTag(TestTags.News.ITEM_TITLE, useUnmergedTree = true)
+            .onAllNodesWithTag(TestTags.News.ITEM_TITLE, useUnmergedTree = true)
+            .onFirst()
             .assertExists()
     }
 
     /**
-     * Тест: Картинка в новости отображается.
+     * Тест: картинка в новости отображается.
      */
     @Test
     @ReleaseTest
     fun newsItem_imageIsDisplayed() {
         composeRule.waitForIdle()
 
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
         assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
 
-        try {
+        val imageNodes =
             composeRule
-                .onNodeWithTag(TestTags.News.ITEM_IMAGE, useUnmergedTree = true)
-                .assertExists()
-        } catch (e: Exception) {
-            // Не все новости имеют картинки
-        }
-    }
+                .onAllNodesWithTag(TestTags.News.ITEM_IMAGE, useUnmergedTree = true)
+                .fetchSemanticsNodes()
 
-    // ==================== Theme Toggle Tests ====================
-
-    /**
-     * Тест: Кнопка переключения темы кликабельна.
-     */
-    @Test
-    @ReleaseTest
-    fun themeToggle_isClickable() {
-        composeRule.waitForIdle()
+        assumeTrue("В загруженных новостях нет картинок", imageNodes.isNotEmpty())
 
         composeRule
-            .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
-            .assertHasClickAction()
-    }
-
-    /**
-     * Тест: Переключение темы работает.
-     */
-    @Test
-    @ReleaseTest
-    fun themeToggle_switchesTheme() {
-        composeRule.waitForIdle()
-
-        // Кликаем на переключатель темы
-        composeRule
-            .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
-            .performClick()
-
-        composeRule.waitForIdle()
-
-        // Проверяем, что UI обновился (нет краша)
-        assertTagIsDisplayed(TestTags.News.ROOT)
-
-        // Кликаем ещё раз для возврата
-        composeRule
-            .onNodeWithTag(TestTags.News.THEME_TOGGLE, useUnmergedTree = true)
-            .performClick()
-
-        composeRule.waitForIdle()
+            .onAllNodesWithTag(TestTags.News.ITEM_IMAGE, useUnmergedTree = true)
+            .onFirst()
+            .assertExists()
     }
 
     // ==================== Error Handling Tests ====================
 
     /**
-     * Тест: Сообщение об ошибке отображается при ошибке загрузки.
+     * Тест: сообщение об ошибке отображается при ошибке загрузки.
      *
-     * Примечание: Для этого теста нужно эмулировать ошибку сети.
-     * В реальном тесте используется тестовый API клиент.
+     * Нужна подмена API-клиента на мок, возвращающий ошибку сети.
      */
     @Test
+    @Ignore("Нужна подмена API-клиента на мок, возвращающий ошибку сети")
     @ReleaseTest
     fun newsList_showsErrorState_onFailure() {
         composeRule.waitForIdle()
-
-        // Проверяем наличие элемента ошибки
-        // В реальном тесте сначала эмулируется ошибка
-        try {
-            composeRule
-                .onNodeWithTag(TestTags.News.ERROR, useUnmergedTree = true)
-                .assertExists()
-        } catch (e: Throwable) {
-            // Если данных нет, ошибка может не отображаться
-        }
     }
 
     /**
-     * Тест: Повторная попытка загрузки при ошибке.
+     * Тест: повторная попытка загрузки при ошибке.
+     *
+     * Нужна подмена API-клиента на мок, возвращающий ошибку сети.
      */
     @Test
+    @Ignore("Нужна подмена API-клиента на мок, возвращающий ошибку сети")
     @ReleaseTest
     fun newsList_retryButton_works() {
         composeRule.waitForIdle()
-
-        try {
-            // Если отображается ошибка, проверяем кнопку retry
-            composeRule
-                .onNodeWithTag(TestTags.Common.RETRY_BUTTON, useUnmergedTree = true)
-                .performClick()
-
-            composeRule.waitForIdle()
-        } catch (e: Throwable) {
-            // Кнопка может отсутствовать, если нет ошибки
-        }
-    }
-
-    // ==================== Pagination Tests ====================
-
-    /**
-     * Тест: Пагинация загружает больше элементов.
-     */
-    @Test
-    @ReleaseTest
-    fun newsList_paginationLoadsMore() {
-        composeRule.waitForIdle()
-
-        // Ждём загрузки
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
-        assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
-
-        // Получаем начальное количество элементов
-        val initialCount =
-            composeRule
-                .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .size
-
-        // Скроллим вниз для триггера пагинации
-        try {
-            composeRule
-                .onNodeWithTag(TestTags.News.LIST, useUnmergedTree = true)
-                .performTouchInput {
-                    // Скролл вниз
-                    swipeDown(startY = 1000f, endY = 100f)
-                }
-
-            composeRule.waitForIdle()
-            Thread.sleep(2000)
-
-            // Проверяем, что загрузились новые элементы
-            val newCount =
-                composeRule
-                    .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .size
-
-            // Новый count должен быть >= начального
-            // (может быть равен если достигнут конец списка)
-        } catch (e: Exception) {
-            // Пагинация может не сработать если мало данных
-        }
     }
 }

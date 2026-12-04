@@ -2,19 +2,14 @@ package su.sv.app.bookreader
 
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assume.assumeTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import su.sv.app.MainActivity
+import su.sv.app.testing.BaseUiTest
 import su.sv.app.testing.ReleaseTest
 import su.sv.app.testing.SmokeTest
 import su.sv.app.testing.TestTags
@@ -33,19 +28,7 @@ import su.sv.app.testing.TestTags
  * (см. scripts/prepare_test_book.sh).
  */
 @HiltAndroidTest
-@RunWith(AndroidJUnit4::class)
-class ReaderScreenTest {
-    @get:Rule(order = 0)
-    val hiltRule = HiltAndroidRule(this)
-
-    @get:Rule(order = 1)
-    val composeRule = createAndroidComposeRule<MainActivity>()
-
-    @Before
-    fun setup() {
-        hiltRule.inject()
-    }
-
+class ReaderScreenTest : BaseUiTest() {
     // ==================== Навигация к читалке ====================
 
     /**
@@ -116,29 +99,20 @@ class ReaderScreenTest {
         composeRule.waitForIdle()
 
         // Переходим на вкладку Books
-        composeRule
-            .onNodeWithTag(TestTags.BottomNav.TAB_BOOKS, useUnmergedTree = true)
-            .performClick()
+        navigateToBooksTab()
 
-        composeRule.waitForIdle()
-
-        // Ждём загрузки каталога
-        composeRule.waitUntil(10000) {
-            composeRule
-                .onAllNodesWithTag(TestTags.BooksCatalog.ITEM, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
+        // Ждём загрузки каталога; без сети каталог не загрузится — пропускаем
+        assumeTrue(
+            "Каталог книг не загрузился (нет сети)",
+            waitForItemsOrFalse(TestTags.BooksCatalog.ITEM),
+        )
 
         // Кнопка «Скачанные» видна только при наличии хотя бы одной скачанной книги
         val buttonExists =
-            try {
-                composeRule
-                    .onNodeWithTag(TestTags.BooksCatalog.DOWNLOADED_BUTTON, useUnmergedTree = true)
-                    .fetchSemanticsNode() != null
-            } catch (e: Throwable) {
-                false
-            }
+            composeRule
+                .onAllNodesWithTag(TestTags.BooksCatalog.DOWNLOADED_BUTTON, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         assumeTrue("Нет скачанных книг (тестовая книга не найдена)", buttonExists)
 
         composeRule
@@ -157,7 +131,8 @@ class ReaderScreenTest {
 
         // Открываем первую скачанную книгу → экран деталей
         composeRule
-            .onAllNodesWithTag(TestTags.DownloadedBooks.ITEM, useUnmergedTree = true)[0]
+            .onAllNodesWithTag(TestTags.DownloadedBooks.ITEM, useUnmergedTree = true)
+            .onFirst()
             .performClick()
 
         composeRule.waitUntil(10000) {

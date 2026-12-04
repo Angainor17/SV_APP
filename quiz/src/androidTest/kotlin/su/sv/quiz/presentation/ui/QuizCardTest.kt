@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +35,7 @@ class QuizCardTest {
         }
 
         composeRule.onNodeWithText("Диалектика Гегеля").assertIsDisplayed()
+        composeRule.onNodeWithText(questionCountText(3)).assertIsDisplayed()
     }
 
     @Test
@@ -49,7 +50,7 @@ class QuizCardTest {
 
         composeRule.onNodeWithText("Диалектика Гегеля").performClick()
 
-        assertEquals(true, clicked)
+        assertTrue("Клик по карточке должен вызвать onClick", clicked)
     }
 
     @Test
@@ -61,11 +62,28 @@ class QuizCardTest {
             }
         }
 
-        composeRule.onNodeWithText(
-            InstrumentationRegistry.getInstrumentation().targetContext
-                .getString(R.string.quiz_new_badge),
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText(newBadgeText()).assertIsDisplayed()
     }
+
+    @Test
+    fun card_hidesNewBadge_whenNotNew() {
+        val quiz = quiz(title = "Диалектика Гегеля")
+        composeRule.setContent {
+            MaterialTheme {
+                QuizCard(quiz = quiz, isNew = false, onClick = {})
+            }
+        }
+
+        composeRule.onNodeWithText(newBadgeText()).assertDoesNotExist()
+    }
+
+    private fun newBadgeText(): String =
+        InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.quiz_new_badge)
+
+    private fun questionCountText(count: Int): String =
+        InstrumentationRegistry.getInstrumentation().targetContext.resources
+            .getQuantityString(R.plurals.quiz_question_count, count, count)
 
     private fun quiz(
         title: String,

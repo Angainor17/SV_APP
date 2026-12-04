@@ -1,11 +1,12 @@
 package su.sv.app.testing
 
-import androidx.compose.ui.test.assertIsDisplayed
+import android.Manifest
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.rule.GrantPermissionRule
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Before
@@ -18,6 +19,7 @@ import su.sv.app.MainActivity
  *
  * Предоставляет:
  * - HiltAndroidRule для внедрения зависимостей
+ * - GrantPermissionRule для POST_NOTIFICATIONS (иначе системный диалог блокирует тесты)
  * - ComposeRule с MainActivity для тестирования реального приложения
  * - Вспомогательные методы для навигации и ожиданий
  * - Интеграцию с [ScreenActions] для повторяемых операций
@@ -47,8 +49,14 @@ abstract class BaseUiTest {
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
 
-    // Compose правило с MainActivity
+    // Разрешение на уведомления выдаётся до запуска Activity, иначе системный
+    // диалог запроса разрешения перекрывает UI и тесты не находят Compose-дерево.
     @get:Rule(order = 1)
+    val notificationPermissionRule: GrantPermissionRule =
+        GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
+    // Compose правило с MainActivity
+    @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     // Экземпляр ScreenActions для повторяемых операций
@@ -60,22 +68,6 @@ abstract class BaseUiTest {
     }
 
     // ==================== Ожидания ====================
-
-    /**
-     * Ожидание появления элемента с указанным тегом.
-     */
-    protected fun waitForTag(
-        tag: String,
-        timeoutMs: Long = 5000,
-    ) {
-        composeRule.waitUntil(timeoutMs) {
-            try {
-                composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode() != null
-            } catch (e: Exception) {
-                false
-            }
-        }
-    }
 
     /**
      * Ожидание появления элементов с указанным тегом.
@@ -92,6 +84,22 @@ abstract class BaseUiTest {
                 .size >= minCount
         }
     }
+
+    /**
+     * То же, что [waitForItems], но возвращает false вместо исключения при таймауте.
+     * Удобно для проверок, зависящих от сети: тест пропускается через assumeTrue.
+     */
+    protected fun waitForItemsOrFalse(
+        tag: String,
+        timeoutMs: Long = 15000,
+        minCount: Int = 1,
+    ): Boolean =
+        try {
+            waitForItems(tag, timeoutMs, minCount)
+            true
+        } catch (e: Throwable) {
+            false
+        }
 
     /**
      * Проверяет, загрузились ли новости. VK API может не отдавать данные в эмуляторе
@@ -112,59 +120,6 @@ abstract class BaseUiTest {
         } catch (e: Throwable) {
             false
         }
-
-    /**
-     * Ожидание в миллисекундах.
-     * Использовать с осторожностью - только когда нет другого способа.
-     */
-    protected fun waitUntil(timeoutMs: Long = 5000) {
-        Thread.sleep(timeoutMs)
-    }
-
-    /**
-     * Повторить действие с задержкой при ошибке.
-     */
-    protected fun <T> retryOnFailure(
-        times: Int = 3,
-        delayMs: Long = 1000,
-        block: () -> T,
-    ): T {
-        var lastException: Exception? = null
-        repeat(times) {
-            try {
-                return block()
-            } catch (e: Exception) {
-                lastException = e
-                Thread.sleep(delayMs)
-            }
-        }
-        throw lastException ?: IllegalStateException("Unknown error")
-    }
-
-    // ==================== Проверки ====================
-
-    /**
-     * Проверить, что элемент существует.
-     */
-    protected fun assertTagExists(tag: String) {
-        composeRule.onNodeWithTag(tag, useUnmergedTree = true).assertExists()
-    }
-
-    /**
-     * Проверить, что элемент отображается.
-     */
-    protected fun assertTagIsDisplayed(tag: String) {
-        composeRule.onNodeWithTag(tag, useUnmergedTree = true).assertIsDisplayed()
-    }
-
-    // ==================== Действия ====================
-
-    /**
-     * Кликнуть по элементу с указанным тегом.
-     */
-    protected fun clickOnTag(tag: String) {
-        composeRule.onNodeWithTag(tag, useUnmergedTree = true).performClick()
-    }
 
     // ==================== Navigation Helpers ====================
 

@@ -1,8 +1,10 @@
 package su.sv.app.info
 
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -64,7 +66,8 @@ class InfoScreenTest : BaseUiTest() {
 
         // Проверяем наличие хотя бы одной ссылки
         composeRule
-            .onAllNodesWithTag(TestTags.Info.LINK_ITEM, useUnmergedTree = true)[0]
+            .onAllNodesWithTag(TestTags.Info.LINK_ITEM, useUnmergedTree = true)
+            .onFirst()
             .assertExists()
     }
 
@@ -89,9 +92,10 @@ class InfoScreenTest : BaseUiTest() {
     }
 
     /**
-     * Тест: Клик на ссылку открывает её в браузере.
+     * Тест: ссылка кликабельна.
      *
-     * Примечание: Проверяет только клик, не сам переход в браузер.
+     * Открытие внешнего приложения (браузер/Telegram) в Compose-тесте
+     * проверить нельзя без Espresso-Intents, поэтому проверяем действие клика.
      */
     @Test
     @ReleaseTest
@@ -99,13 +103,13 @@ class InfoScreenTest : BaseUiTest() {
         navigateToInfoTab()
         waitForInfoContent()
 
-        // Кликаем на первую ссылку
-        composeRule
-            .onAllNodesWithTag(TestTags.Info.LINK_ITEM, useUnmergedTree = true)[0]
-            .performClick()
+        val firstLink =
+            composeRule
+                .onAllNodesWithTag(TestTags.Info.LINK_ITEM, useUnmergedTree = true)
+                .onFirst()
 
-        // После клика должно открыться внешнее приложение (браузер/Telegram)
-        // Проверить это в UI тесте сложно, поэтому просто проверяем отсутствие краша
+        firstLink.assertHasClickAction()
+        firstLink.performClick()
     }
 
     // ==================== Helper Methods ====================

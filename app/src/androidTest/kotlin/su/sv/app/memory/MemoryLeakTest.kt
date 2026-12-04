@@ -1,8 +1,7 @@
 package su.sv.app.memory
 
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Rule
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -15,13 +14,11 @@ import org.junit.runner.RunWith
  * 2. Manual heap dump + MAT Analysis
  * 3. Espresso + LeakCanary on real device (check notification)
  *
- * Adding this as a placeholder for future implementation.
+ * Тесты помечены @Ignore, чтобы пустые заглушки не отображались как успешные.
  */
+@Ignore("LeakCanary не интегрирован с instrumented-тестами")
 @RunWith(AndroidJUnit4::class)
 class MemoryLeakTest {
-    @get:Rule
-    val composeTestRule = createEmptyComposeRule()
-
     @Test
     fun openAndCloseReader_shouldNotLeak() {
         // TODO: implement when LeakCanary instrumentation integration works

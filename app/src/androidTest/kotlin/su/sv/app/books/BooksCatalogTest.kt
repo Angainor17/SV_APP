@@ -1,14 +1,21 @@
 package su.sv.app.books
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import dagger.hilt.android.testing.HiltAndroidTest
+import org.junit.Assert.assertNotEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import su.sv.app.testing.BaseUiTest
@@ -73,22 +80,30 @@ class BooksCatalogTest : BaseUiTest() {
         // Открываем поле поиска (оно скрыто за иконкой поиска в тулбаре)
         openBooksSearch()
 
-        // Вводим текст в поле поиска
-        val searchQuery = "Батум"
-
+        // Заведомо несуществующий запрос — каталог должен отфильтроваться полностью
         composeRule
             .onNodeWithTag(TestTags.BooksCatalog.SEARCH_FIELD, useUnmergedTree = true)
-            .performTextInput(searchQuery)
-
+            .performTextInput("zzzznotabook")
         composeRule.waitForIdle()
 
-        // Проверяем, что осталась ровно одна книга «Батум»
         composeRule.waitUntil(5000) {
             composeRule
                 .onAllNodesWithTag(TestTags.BooksCatalog.ITEM, useUnmergedTree = true)
                 .fetchSemanticsNodes()
-                .size == 1
+                .isEmpty()
         }
+
+        // Очищаем поиск — книги снова отображаются
+        composeRule
+            .onNodeWithTag(TestTags.BooksCatalog.SEARCH_FIELD, useUnmergedTree = true)
+            .performTextClearance()
+        composeRule.waitForIdle()
+
+        waitForItems(TestTags.BooksCatalog.ITEM, timeoutMs = 5000)
+        composeRule
+            .onAllNodesWithTag(TestTags.BooksCatalog.ITEM, useUnmergedTree = true)
+            .onFirst()
+            .assertExists()
     }
 
     /**
@@ -113,6 +128,11 @@ class BooksCatalogTest : BaseUiTest() {
             .performClick()
 
         composeRule.waitForIdle()
+
+        // Выбранный чип помечен как selected
+        composeRule
+            .onAllNodesWithTag(TestTags.BooksCatalog.CATEGORY_CHIP, useUnmergedTree = true)[1]
+            .assertIsSelected()
 
         // Книги по-прежнему отображаются
         composeRule
@@ -195,16 +215,48 @@ class BooksCatalogTest : BaseUiTest() {
     fun downloadedBooks_deleteOnSwipe_works() {
         assumeTrue("Нет скачанных книг", openDownloadedBooks())
 
-        // Находим элемент и делаем свайп влево
         waitForItems(TestTags.DownloadedBooks.ITEM, timeoutMs = 5000)
 
-        composeRule
-            .onAllNodesWithTag(TestTags.DownloadedBooks.ITEM, useUnmergedTree = true)
-            .onFirst()
-            .performTouchInput {
-                swipeLeft()
-            }
+        // На планшетах есть кнопка удаления, на телефонах — свайп влево
+        val deleteButtons =
+            composeRule
+                .onAllNodesWithTag(TestTags.DownloadedBooks.DELETE_BUTTON, useUnmergedTree = true)
+                .fetchSemanticsNodes()
 
+        if (deleteButtons.isNotEmpty()) {
+            composeRule
+                .onAllNodesWithTag(TestTags.DownloadedBooks.DELETE_BUTTON, useUnmergedTree = true)
+                .onFirst()
+                .performClick()
+        } else {
+            composeRule
+                .onAllNodesWithTag(TestTags.DownloadedBooks.ITEM, useUnmergedTree = true)
+                .onFirst()
+                .performTouchInput {
+                    swipeLeft()
+                }
+        }
+
+        composeRule.waitForIdle()
+
+        // Открывается диалог подтверждения удаления
+        val dialogTitle =
+            composeRule.activity.getString(
+                su.sv.books.R.string.books_downloaded_delete_dialog_title,
+            )
+        composeRule.waitUntil(5000) {
+            composeRule
+                .onAllNodesWithText(dialogTitle, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        // Отменяем удаление, чтобы не менять состояние устройства
+        val cancelText =
+            composeRule.activity.getString(
+                su.sv.books.R.string.books_downloaded_delete_dialog_no,
+            )
+        composeRule.onNodeWithText(cancelText, useUnmergedTree = true).performClick()
         composeRule.waitForIdle()
     }
 
@@ -235,23 +287,33 @@ class BooksCatalogTest : BaseUiTest() {
 
         // Переключатель отображается только при наличии заметок
         val toggleExists =
-            try {
-                composeRule
-                    .onNodeWithTag(TestTags.Bookmarks.MODE_TOGGLE, useUnmergedTree = true)
-                    .fetchSemanticsNode() != null
-            } catch (e: Throwable) {
-                false
-            }
+            composeRule
+                .onAllNodesWithTag(TestTags.Bookmarks.MODE_TOGGLE, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         assumeTrue("Нет заметок (переключатель не отображается)", toggleExists)
+
+        val before = modeToggleStateDescription()
 
         composeRule
             .onNodeWithTag(TestTags.Bookmarks.MODE_TOGGLE, useUnmergedTree = true)
             .performClick()
 
         composeRule.waitForIdle()
+
+        assertNotEquals("Режим просмотра заметок должен переключиться", before, modeToggleStateDescription())
     }
 
     // ==================== Helper Methods ====================
+
+    /** Состояние режима просмотра заметок из semantics кнопки-переключателя. */
+    private fun modeToggleStateDescription(): String =
+        composeRule
+            .onNodeWithTag(TestTags.Bookmarks.MODE_TOGGLE)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.StateDescription)
+            .orEmpty()
 
     private fun navigateToBookDetail() {
         navigateToBooksTab()
@@ -290,13 +352,10 @@ class BooksCatalogTest : BaseUiTest() {
         waitForItems(TestTags.BooksCatalog.ITEM, timeoutMs = 10000)
 
         val buttonExists =
-            try {
-                composeRule
-                    .onNodeWithTag(TestTags.BooksCatalog.DOWNLOADED_BUTTON, useUnmergedTree = true)
-                    .fetchSemanticsNode() != null
-            } catch (e: Throwable) {
-                false
-            }
+            composeRule
+                .onAllNodesWithTag(TestTags.BooksCatalog.DOWNLOADED_BUTTON, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
 
         if (!buttonExists) return false
 
