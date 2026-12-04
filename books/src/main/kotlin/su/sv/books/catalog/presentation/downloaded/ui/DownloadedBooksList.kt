@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import su.sv.books.R
 import su.sv.books.catalog.presentation.downloaded.model.UiDownloadedBook
+import su.sv.books.testing.BooksTestTags
 import su.sv.commonui.theme.LocalDeviceFormFactor
 import kotlin.math.roundToInt
 
@@ -159,6 +161,7 @@ private fun DownloadedBookGridItem(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(4.dp)
+                .testTag(BooksTestTags.DownloadedBooks.DELETE_BUTTON),
         ) {
             Icon(
                 imageVector = Icons.Outlined.Delete,

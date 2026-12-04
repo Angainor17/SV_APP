@@ -290,7 +290,9 @@ private fun RailNavLayout(
             items = navigationItems,
             selectedItem = navigationSelectedItem,
             onItemSelected = onItemSelected,
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .fillMaxHeight()
+                .testTag(MainTestTags.BottomNav.ROOT),
         )
 
         // Контент справа

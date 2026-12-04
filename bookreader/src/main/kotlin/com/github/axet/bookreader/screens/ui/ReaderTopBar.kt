@@ -97,12 +97,14 @@ fun ReaderTopBar(
                             modifier = Modifier
                                 .width(16.dp)
                                 .height(16.dp)
+                                .testTag(ReaderTestTags.TopBar.SEARCH_LOADING)
                         )
                     } else if (searchState.resultsCount > 0) {
                         Text(
                             text = "${searchState.currentResultIndex + 1}/${searchState.resultsCount}",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.testTag(ReaderTestTags.TopBar.SEARCH_COUNTER)
                         )
                     }
                     // If no results and query exists - show nothing (remove "Не найдено")
@@ -118,7 +120,8 @@ fun ReaderTopBar(
                         // Previous button
                         IconButton(
                             onClick = { onAction(ReaderActions.SearchPrevious) },
-                            enabled = searchState.resultsCount > 0 && searchState.currentResultIndex > 0
+                            enabled = searchState.resultsCount > 0 && searchState.currentResultIndex > 0,
+                            modifier = Modifier.testTag(ReaderTestTags.TopBar.SEARCH_PREV)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowUp,
@@ -134,7 +137,8 @@ fun ReaderTopBar(
                         // Next button
                         IconButton(
                             onClick = { onAction(ReaderActions.SearchNext) },
-                            enabled = searchState.resultsCount > 0 && searchState.currentResultIndex < searchState.resultsCount - 1
+                            enabled = searchState.resultsCount > 0 && searchState.currentResultIndex < searchState.resultsCount - 1,
+                            modifier = Modifier.testTag(ReaderTestTags.TopBar.SEARCH_NEXT)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
@@ -289,6 +293,7 @@ fun ReaderTopBar(
                             onAction(ReaderActions.ToggleViewMode)
                             showMenu = false
                         },
+                        modifier = Modifier.testTag(ReaderTestTags.TopBar.MENU_VIEW_MODE),
                     )
 
                     // Reflow (for PDF)
@@ -308,6 +313,7 @@ fun ReaderTopBar(
                             onAction(ReaderActions.ToggleReflow)
                             showMenu = false
                         },
+                        modifier = Modifier.testTag(ReaderTestTags.TopBar.MENU_REFLOW),
                     )
 
                     // Settings
@@ -322,6 +328,7 @@ fun ReaderTopBar(
                             onAction(ReaderActions.NavigateToSettings)
                             showMenu = false
                         },
+                        modifier = Modifier.testTag(ReaderTestTags.TopBar.MENU_SETTINGS),
                     )
                 }
             }

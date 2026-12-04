@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -53,6 +54,7 @@ import su.sv.wiki.presentation.root.ui.SearchSuggestions
 import su.sv.wiki.presentation.root.ui.WikiSearchBar
 import su.sv.wiki.presentation.root.viewmodel.RootWikiViewModel
 import su.sv.wiki.presentation.root.viewmodel.actions.WikiActions
+import su.sv.wiki.testing.WikiTestTags
 
 /**
  * Экран Wiki с master-detail layout для планшетов (Expanded)
@@ -242,6 +244,8 @@ fun WikiMasterDetailScreen(
         onCloseDetail = {
             viewModel.onAction(WikiActions.OnCloseDetail)
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(WikiTestTags.ROOT),
     )
 }

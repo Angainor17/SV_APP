@@ -184,6 +184,7 @@ fun BookDetailInfoUiTablet(
                     modifier = Modifier
                         .width(300.dp)
                         .height(420.dp)
+                        .testTag(BooksTestTags.BookDetail.COVER),
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -210,6 +211,7 @@ fun BookDetailInfoUiTablet(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
+                    modifier = Modifier.testTag(BooksTestTags.BookDetail.TITLE),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
@@ -219,6 +221,7 @@ fun BookDetailInfoUiTablet(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
+                    modifier = Modifier.testTag(BooksTestTags.BookDetail.AUTHOR),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
@@ -228,6 +231,7 @@ fun BookDetailInfoUiTablet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
+                    modifier = Modifier.testTag(BooksTestTags.BookDetail.DESCRIPTION),
                     fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                     text = uiBook.description,
                 )

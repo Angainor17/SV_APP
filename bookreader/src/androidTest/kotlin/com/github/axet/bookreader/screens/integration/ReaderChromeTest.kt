@@ -2,9 +2,13 @@ package com.github.axet.bookreader.screens.integration
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.axet.bookreader.app.Storage
 import com.github.axet.bookreader.screens.testing.ReaderTestTags
@@ -224,6 +228,236 @@ class ReaderChromeTest {
         assertEquals(listOf<ReaderActions>(ReaderActions.SearchClose), actions)
     }
 
+    @Test
+    fun topBar_pageIndicatorShowsPageNumbers() {
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState(),
+                    currentPage = 3,
+                    totalPages = 42,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.PAGE_INDICATOR, useUnmergedTree = true)
+            .assertTextEquals("3 / 42")
+    }
+
+    @Test
+    fun topBar_pageIndicatorClickInvokesToggleNavigation() {
+        val actions = mutableListOf<ReaderActions>()
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState(),
+                    currentPage = 3,
+                    totalPages = 42,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = { actions += it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.PAGE_INDICATOR, useUnmergedTree = true)
+            .performClick()
+
+        assertEquals(listOf<ReaderActions>(ReaderActions.ToggleNavigation), actions)
+    }
+
+    @Test
+    fun topBar_searchButtonInvokesSearch() {
+        val actions = mutableListOf<ReaderActions>()
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState(),
+                    currentPage = 1,
+                    totalPages = 1,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = { actions += it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_BUTTON, useUnmergedTree = true)
+            .performClick()
+
+        assertEquals(listOf<ReaderActions>(ReaderActions.Search("")), actions)
+    }
+
+    // ==================== Меню «Ещё» ====================
+
+    @Test
+    fun topBar_menuButtonOpensDropdownWithAllItems() {
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState(),
+                    currentPage = 1,
+                    totalPages = 1,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.MENU_DROPDOWN, useUnmergedTree = true)
+            .assertDoesNotExist()
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.MENU_BUTTON, useUnmergedTree = true)
+            .performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.MENU_VIEW_MODE, useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.MENU_REFLOW, useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.MENU_SETTINGS, useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun topBar_menuViewModeInvokesToggleViewMode() {
+        assertMenuItemInvokes(
+            itemTag = ReaderTestTags.TopBar.MENU_VIEW_MODE,
+            expected = ReaderActions.ToggleViewMode,
+        )
+    }
+
+    @Test
+    fun topBar_menuReflowInvokesToggleReflow() {
+        assertMenuItemInvokes(
+            itemTag = ReaderTestTags.TopBar.MENU_REFLOW,
+            expected = ReaderActions.ToggleReflow,
+        )
+    }
+
+    @Test
+    fun topBar_menuSettingsInvokesNavigateToSettings() {
+        assertMenuItemInvokes(
+            itemTag = ReaderTestTags.TopBar.MENU_SETTINGS,
+            expected = ReaderActions.NavigateToSettings,
+        )
+    }
+
+    // ==================== Поиск: навигация по результатам ====================
+
+    @Test
+    fun search_prevAndNextEnabledInMiddle() {
+        setTopBarWithSearch(SearchState(isActive = true, query = "a", resultsCount = 3, currentResultIndex = 1))
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_PREV, useUnmergedTree = true)
+            .assertIsEnabled()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_NEXT, useUnmergedTree = true)
+            .assertIsEnabled()
+    }
+
+    @Test
+    fun search_prevDisabledOnFirstResult() {
+        setTopBarWithSearch(SearchState(isActive = true, query = "a", resultsCount = 3, currentResultIndex = 0))
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_PREV, useUnmergedTree = true)
+            .assertIsNotEnabled()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_NEXT, useUnmergedTree = true)
+            .assertIsEnabled()
+    }
+
+    @Test
+    fun search_nextDisabledOnLastResult() {
+        setTopBarWithSearch(SearchState(isActive = true, query = "a", resultsCount = 3, currentResultIndex = 2))
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_PREV, useUnmergedTree = true)
+            .assertIsEnabled()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_NEXT, useUnmergedTree = true)
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun search_bothButtonsDisabledWhenNoResults() {
+        setTopBarWithSearch(SearchState(isActive = true, query = "zzz", resultsCount = 0))
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_PREV, useUnmergedTree = true)
+            .assertIsNotEnabled()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_NEXT, useUnmergedTree = true)
+            .assertIsNotEnabled()
+    }
+
+    @Test
+    fun search_prevAndNextInvokeActions() {
+        val actions = mutableListOf<ReaderActions>()
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState().copy(
+                        searchState = SearchState(
+                            isActive = true,
+                            query = "a",
+                            resultsCount = 3,
+                            currentResultIndex = 1,
+                        )
+                    ),
+                    currentPage = 1,
+                    totalPages = 1,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = { actions += it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_NEXT, useUnmergedTree = true)
+            .performClick()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_PREV, useUnmergedTree = true)
+            .performClick()
+
+        assertEquals(listOf<ReaderActions>(ReaderActions.SearchNext, ReaderActions.SearchPrevious), actions)
+    }
+
+    @Test
+    fun search_counterShowsCurrentResult() {
+        setTopBarWithSearch(SearchState(isActive = true, query = "a", resultsCount = 5, currentResultIndex = 2))
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_COUNTER, useUnmergedTree = true)
+            .assertTextEquals("3/5")
+    }
+
+    @Test
+    fun search_loadingShownInsteadOfCounter() {
+        setTopBarWithSearch(
+            SearchState(isActive = true, query = "a", resultsCount = 5, currentResultIndex = 2, isLoading = true)
+        )
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_LOADING, useUnmergedTree = true)
+            .assertExists()
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_COUNTER, useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun search_typingInvokesSearchAction() {
+        val actions = mutableListOf<ReaderActions>()
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState().copy(
+                        searchState = SearchState(isActive = true, query = "")
+                    ),
+                    currentPage = 1,
+                    totalPages = 1,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = { actions += it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.SEARCH_FIELD, useUnmergedTree = true)
+            .performTextInput("hi")
+
+        assertEquals(listOf<ReaderActions>(ReaderActions.Search("hi")), actions)
+    }
+
     // ==================== Диалоги ====================
 
     @Test
@@ -281,6 +515,46 @@ class ReaderChromeTest {
     }
 
     // ==================== Helpers ====================
+
+    private fun setTopBarWithSearch(searchState: SearchState) {
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState().copy(searchState = searchState),
+                    currentPage = 1,
+                    totalPages = 1,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = {}
+                )
+            }
+        }
+    }
+
+    private fun assertMenuItemInvokes(
+        itemTag: String,
+        expected: ReaderActions,
+    ) {
+        val actions = mutableListOf<ReaderActions>()
+        composeRule.setContent {
+            MaterialTheme {
+                ReaderTopBar(
+                    state = contentState(),
+                    currentPage = 1,
+                    totalPages = 1,
+                    toolbarVisibility = ToolbarVisibility(),
+                    onAction = { actions += it }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(ReaderTestTags.TopBar.MENU_BUTTON, useUnmergedTree = true)
+            .performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(itemTag, useUnmergedTree = true)
+            .performClick()
+
+        assertEquals(listOf(expected), actions)
+    }
 
     private fun contentState(): ReaderState.Content = ReaderState.Content(book = testBook())
 
