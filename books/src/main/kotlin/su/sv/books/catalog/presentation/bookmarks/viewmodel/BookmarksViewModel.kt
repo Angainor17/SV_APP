@@ -4,10 +4,12 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,11 +61,20 @@ class BookmarksViewModel @Inject constructor(
 
     private var currentViewMode: NotesViewMode = NotesViewMode.LIST
 
+    /** Первое чтение режима из DataStore асинхронное — [BookmarksAction.LoadData] ждёт его. */
+    private val initialViewModeLoaded = CompletableDeferred<Unit>()
+
     init {
-        // Загружаем сохранённый режим просмотра
-        currentViewMode = when (viewModePrefsRepository.getViewMode()) {
-            BookmarksViewModePrefsRepository.MODE_BY_BOOK -> NotesViewMode.BY_BOOK
-            else -> NotesViewMode.LIST
+        // Загружаем сохранённый режим просмотра (и переносим legacy SharedPreferences)
+        viewModelScope.launch {
+            currentViewMode = runCatching {
+                viewModePrefsRepository.migrateLegacyPrefs()
+                viewModePrefsRepository.viewMode.first().toNotesViewMode()
+            }.getOrElse { error ->
+                Timber.e(error, "Failed to read bookmarks view mode")
+                NotesViewMode.LIST
+            }
+            initialViewModeLoaded.complete(Unit)
         }
         // Данные загружаем после установки фильтра (если есть) или сразу
         // Фильтр устанавливается через SetBookFilter action
@@ -85,10 +96,13 @@ class BookmarksViewModel @Inject constructor(
 
             BookmarksAction.LoadData -> {
                 Timber.tag("voronin2").d("LoadData action received")
-                if (currentViewMode == NotesViewMode.BY_BOOK) {
-                    loadBooks()
-                } else {
-                    loadNotes()
+                viewModelScope.launch {
+                    initialViewModeLoaded.await()
+                    if (currentViewMode == NotesViewMode.BY_BOOK) {
+                        loadBooks()
+                    } else {
+                        loadNotes()
+                    }
                 }
             }
 
@@ -290,17 +304,22 @@ class BookmarksViewModel @Inject constructor(
             NotesViewMode.BY_BOOK -> NotesViewMode.LIST
         }
 
-        // Сохраняем режим в SharedPreferences
+        // Сохраняем режим в DataStore
         val modeString = when (currentViewMode) {
             NotesViewMode.LIST -> BookmarksViewModePrefsRepository.MODE_LIST
             NotesViewMode.BY_BOOK -> BookmarksViewModePrefsRepository.MODE_BY_BOOK
         }
-        viewModePrefsRepository.saveViewMode(modeString)
+        viewModelScope.launch { viewModePrefsRepository.saveViewMode(modeString) }
 
         when (currentViewMode) {
             NotesViewMode.LIST -> loadNotes()
             NotesViewMode.BY_BOOK -> loadBooks()
         }
+    }
+
+    private fun String.toNotesViewMode(): NotesViewMode = when (this) {
+        BookmarksViewModePrefsRepository.MODE_BY_BOOK -> NotesViewMode.BY_BOOK
+        else -> NotesViewMode.LIST
     }
 
     private fun handleBackClick() {
