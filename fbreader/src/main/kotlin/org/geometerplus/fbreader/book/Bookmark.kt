@@ -37,12 +37,12 @@ class Bookmark(
     styleId: Int,
 ) : ZLTextFixedPosition(startParagraphIndex, startElementIndex, startCharIndex) {
 
-    @JvmField val Uid: String? = verifiedUUID(uid)
-    @JvmField val BookId: Long = bookId
-    @JvmField val BookTitle: String? = bookTitle
-    @JvmField val CreationTimestamp: Long = creationTimestamp
-    @JvmField val ModelId: String? = modelId
-    @JvmField val IsVisible: Boolean = isVisible
+    val uid: String? = verifiedUUID(uid)
+    val bookId: Long = bookId
+    val bookTitle: String? = bookTitle
+    val creationTimestamp: Long = creationTimestamp
+    val modelId: String? = modelId
+    val isVisible: Boolean = isVisible
 
     private var myId: Long = id
     private var myVersionUid: String? = verifiedUUID(versionUid)
@@ -58,14 +58,14 @@ class Bookmark(
     // used for migration only
     private constructor(bookId: Long, original: Bookmark) : this(
         -1L, newUUID(), null,
-        bookId, original.BookTitle, original.myText, original.myOriginalText,
-        original.CreationTimestamp, original.myModificationTimestamp, original.myAccessTimestamp,
-        original.ModelId,
-        original.ParagraphIndex, original.ElementIndex, original.CharIndex,
-        original.myEnd?.ParagraphIndex ?: original.myLength,
-        original.myEnd?.ElementIndex ?: 0,
-        original.myEnd?.CharIndex ?: -1,
-        original.IsVisible,
+        bookId, original.bookTitle, original.myText, original.myOriginalText,
+        original.creationTimestamp, original.myModificationTimestamp, original.myAccessTimestamp,
+        original.modelId,
+        original.paragraphIndex, original.elementIndex, original.charIndex,
+        original.myEnd?.paragraphIndex ?: original.myLength,
+        original.myEnd?.elementIndex ?: 0,
+        original.myEnd?.charIndex ?: -1,
+        original.isVisible,
         original.myStyleId,
     )
 
@@ -122,11 +122,11 @@ class Bookmark(
     fun getOriginalText(): String? = myOriginalText
 
     fun getTimestamp(type: DateType): Long? = when (type) {
-        DateType.Creation -> CreationTimestamp
+        DateType.Creation -> creationTimestamp
         DateType.Modification -> myModificationTimestamp
         DateType.Access -> myAccessTimestamp
         DateType.Latest -> {
-            val latest: Long = myModificationTimestamp ?: CreationTimestamp
+            val latest: Long = myModificationTimestamp ?: creationTimestamp
             val access = myAccessTimestamp
             if (access != null && latest < access) access else latest
         }
@@ -158,9 +158,9 @@ class Bookmark(
 
     // not equals, we do not compare ids
     fun sameAs(other: Bookmark): Boolean =
-        ParagraphIndex == other.ParagraphIndex &&
-            ElementIndex == other.ElementIndex &&
-            CharIndex == other.CharIndex &&
+        paragraphIndex == other.paragraphIndex &&
+            elementIndex == other.elementIndex &&
+            charIndex == other.charIndex &&
             ComparisonUtil.equal(myText, other.myText)
 
     enum class DateType {
@@ -186,7 +186,7 @@ class Bookmark(
             if (uid == null || uid.length == 36) {
                 return uid
             }
-            throw RuntimeException("INVALID UUID: $uid")
+            throw IllegalArgumentException("INVALID UUID: $uid")
         }
     }
 }

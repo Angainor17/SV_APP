@@ -23,13 +23,10 @@ import org.geometerplus.zlibrary.core.tree.ZLTree
 
 @Suppress("VariableNaming")
 class FileInfo : ZLTree<FileInfo> {
-    @JvmField
     val Name: String
 
-    @JvmField
     var Id: Long
 
-    @JvmField
     var FileSize: Long = -1
 
     constructor(name: String, parent: FileInfo?) : this(name, parent, -1)

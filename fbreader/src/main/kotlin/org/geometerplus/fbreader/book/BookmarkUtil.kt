@@ -26,13 +26,11 @@ import org.geometerplus.zlibrary.text.view.ZLTextWord
 import org.geometerplus.zlibrary.text.view.ZLTextWordCursor
 
 object BookmarkUtil {
-    @JvmStatic
     fun getStyleName(style: HighlightingStyle): String {
         val name = style.getNameOrNull()
         return if (name != null && name.length > 0) name else defaultName(style)
     }
 
-    @JvmStatic
     fun setStyleName(style: HighlightingStyle, name: String) {
         style.setName(if (defaultName(style) == name) null else name)
     }
@@ -40,7 +38,6 @@ object BookmarkUtil {
     private fun defaultName(style: HighlightingStyle): String =
         ZLResource.resource("style").getValue().replace("%s", style.Id.toString())
 
-    @JvmStatic
     fun findEnd(bookmark: Bookmark, view: ZLTextView) {
         if (bookmark.getEnd() != null) {
             return
@@ -70,12 +67,12 @@ object BookmarkUtil {
                     --count
                 }
                 word = element
-                count -= element.Length
+                count -= element.length
             }
             cursor.nextWord()
         }
         if (word != null) {
-            bookmark.setEnd(cursor.paragraphIndex, cursor.elementIndex, word.Length)
+            bookmark.setEnd(cursor.paragraphIndex, cursor.elementIndex, word.length)
         }
     }
 }

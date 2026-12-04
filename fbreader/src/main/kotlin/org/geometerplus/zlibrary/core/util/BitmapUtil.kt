@@ -5,8 +5,6 @@ import  androidx.core.graphics.createBitmap as androidxCreateBitmap
 
 object BitmapUtil {
 
-    @JvmOverloads
-    @JvmStatic
     fun createBitmap(
         width: Int,
         height: Int,

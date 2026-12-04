@@ -221,7 +221,7 @@ private var currentFBook: Storage.FBook?
 var fbReaderView: FBReaderView?   // ссылка из Compose (не через DI!)
 private var savedPosition: FBReaderView.ZLTextIndexPosition?
 var volumeKeysEnabled: Boolean
-private var lastSelectionShowTime: Long  // для debounce
+// debounce показа панели выделения живёт в ReaderSelectionDelegate
 ```
 
 ### Загрузка книги (loadBook)
@@ -292,8 +292,10 @@ private fun goToBookmark(bookmark: Storage.Bookmark) {
 
 ### Debounce для showSelection
 
-Константа `SELECTION_DEBOUNCE_MS = 500` мс — минимальное время между show и hide. Предотвращает
-мигание панели при создании выделения (сначала идёт hide от предыдущего, потом show для нового).
+Debounce остался только на показе: `ReaderSelectionDelegate.show()` в течение 500 мс после
+`hidePanel()` игнорируется, чтобы асинхронный `SELECTION_SHOW_PANEL`, пришедший после явного
+закрытия панели, не открывал её снова. `hide()` применяется сразу — ранний hide больше не
+подавляется (это и было багом «закрыл панель через 100 мс — она осталась»).
 
 ---
 

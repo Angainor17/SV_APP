@@ -26,33 +26,25 @@ import org.geometerplus.zlibrary.core.options.ZLIntegerRangeOption
 import org.geometerplus.zlibrary.core.options.ZLStringOption
 
 class MiscOptions {
-    @JvmField
-    var AllowScreenBrightnessAdjustment: ZLBooleanOption =
+    var allowScreenBrightnessAdjustment: ZLBooleanOption =
         ZLBooleanOption("LookNFeel", "AllowScreenBrightnessAdjustment", true)
 
-    @JvmField
-    val TextSearchPattern: ZLStringOption = ZLStringOption("TextSearch", "Pattern", "")
+    val textSearchPattern: ZLStringOption = ZLStringOption("TextSearch", "Pattern", "")
 
-    @JvmField
-    val EnableDoubleTap: ZLBooleanOption = ZLBooleanOption("Options", "EnableDoubleTap", false)
+    val enableDoubleTap: ZLBooleanOption = ZLBooleanOption("Options", "EnableDoubleTap", false)
 
-    @JvmField
-    val NavigateAllWords: ZLBooleanOption = ZLBooleanOption("Options", "NavigateAllWords", false)
+    val navigateAllWords: ZLBooleanOption = ZLBooleanOption("Options", "NavigateAllWords", false)
 
-    @JvmField
-    val WordTappingAction: ZLEnumOption<WordTappingActionEnum> =
+    val wordTappingAction: ZLEnumOption<WordTappingActionEnum> =
         ZLEnumOption("Options", "WordTappingAction", WordTappingActionEnum.startSelecting)
 
-    @JvmField
-    val ToastFontSizePercent: ZLIntegerRangeOption =
+    val toastFontSizePercent: ZLIntegerRangeOption =
         ZLIntegerRangeOption("Options", "ToastFontSizePercent", 25, 100, 90)
 
-    @JvmField
-    val ShowFootnoteToast: ZLEnumOption<FootnoteToastEnum> =
+    val showFootnoteToast: ZLEnumOption<FootnoteToastEnum> =
         ZLEnumOption("Options", "ShowFootnoteToast", FootnoteToastEnum.footnotesAndSuperscripts)
 
-    @JvmField
-    val FootnoteToastDuration: ZLEnumOption<DurationEnum> =
+    val footnoteToastDuration: ZLEnumOption<DurationEnum> =
         ZLEnumOption("Options", "FootnoteToastDuration", DurationEnum.duration5)
 
     enum class WordTappingActionEnum {

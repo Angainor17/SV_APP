@@ -24,8 +24,7 @@ import org.geometerplus.zlibrary.core.fonts.FontEntry
 import org.geometerplus.zlibrary.core.fonts.FontManager
 
 abstract class ZLTextStyleEntry protected constructor(depth: Short) {
-    @JvmField
-    val Depth: Short = depth
+    val depth: Short = depth
 
     private var myFeatureMask: Short = 0
     private val myLengths = arrayOfNulls<Length>(Feature.NUMBER_OF_LENGTHS)
@@ -152,14 +151,13 @@ abstract class ZLTextStyleEntry protected constructor(depth: Short) {
     }
 
     class Length(
-        @JvmField val Size: Short,
-        @JvmField val Unit: Byte,
+        val Size: Short,
+        val Unit: Byte,
     ) {
         override fun toString(): String = "$Size.$Unit"
     }
 
     companion object {
-        @JvmStatic
         fun isFeatureSupported(mask: Short, featureId: Int): Boolean =
             (mask.toInt() and (1 shl featureId)) != 0
 
@@ -183,7 +181,6 @@ abstract class ZLTextStyleEntry protected constructor(depth: Short) {
                 else -> metrics.FullWidth
             }
 
-        @JvmStatic
         fun compute(length: Length, metrics: ZLTextMetrics, fontSize: Int, featureId: Int): Int =
             when (length.Unit) {
                 SizeUnit.PIXEL -> length.Size.toInt()

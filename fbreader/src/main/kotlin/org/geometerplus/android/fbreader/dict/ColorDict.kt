@@ -31,7 +31,7 @@ class ColorDict(id: String?, title: String?) : DictionaryUtil.PackageInfo(id, ti
         intent.putExtra(ColorDict3.GRAVITY, frameMetrics.Gravity)
         intent.putExtra(
             ColorDict3.FULLSCREEN,
-            !(fbreader.application as ZLAndroidApplication).library().ShowStatusBarOption.getValue()
+            !(fbreader.application as ZLAndroidApplication).library().showStatusBarOption.getValue()
         )
         intent.addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY)
         intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)

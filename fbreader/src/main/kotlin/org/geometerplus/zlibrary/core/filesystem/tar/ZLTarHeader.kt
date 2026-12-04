@@ -23,11 +23,10 @@ import java.io.IOException
 import java.io.InputStream
 
 class ZLTarHeader {
-    var Name: String? = null
-    var Size: Int = 0
-    var IsRegularFile: Boolean = false
+    var name: String? = null
+    var size: Int = 0
+    var isRegularFile: Boolean = false
 
-    @Throws(IOException::class)
     fun read(stream: InputStream): Boolean {
         val fileName = ByteArray(100)
         if (stream.read(fileName) != 100) {
@@ -36,7 +35,7 @@ class ZLTarHeader {
         if (fileName[0] == 0.toByte()) {
             return false
         }
-        Name = getStringFromByteArray(fileName)
+        name = getStringFromByteArray(fileName)
 
         if (stream.skip(24L) != 24L) {
             return false
@@ -46,14 +45,14 @@ class ZLTarHeader {
         if (stream.read(fileSizeString) != 12) {
             return false
         }
-        Size = 0
+        size = 0
         for (i in 0 until 12) {
             val digit = fileSizeString[i]
             if ((digit < '0'.code.toByte()) || (digit > '7'.code.toByte())) {
                 break
             }
-            Size *= 8
-            Size += digit - '0'.code.toByte()
+            size *= 8
+            size += digit - '0'.code.toByte()
         }
 
         if (stream.skip(20L) != 20L) {
@@ -64,24 +63,24 @@ class ZLTarHeader {
         if (linkFlag == (-1).toByte()) {
             return false
         }
-        IsRegularFile = linkFlag == 0.toByte() || linkFlag == '0'.code.toByte()
+        isRegularFile = linkFlag == 0.toByte() || linkFlag == '0'.code.toByte()
 
         stream.skip(355L)
 
         if ((linkFlag == 'L'.code.toByte() || linkFlag == 'K'.code.toByte()) &&
-            "././@LongLink" == Name && Size < 10240
+            "././@LongLink" == name && size < 10240
         ) {
-            val nameBuffer = ByteArray(Size - 1)
+            val nameBuffer = ByteArray(size - 1)
             stream.read(nameBuffer)
-            Name = getStringFromByteArray(nameBuffer)
-            val skip = 512 - (Size and 0x1ff)
+            name = getStringFromByteArray(nameBuffer)
+            val skip = 512 - (size and 0x1ff)
             stream.skip((skip + 1).toLong())
         }
         return true
     }
 
     fun erase() {
-        Name = null
+        name = null
     }
 
     companion object {

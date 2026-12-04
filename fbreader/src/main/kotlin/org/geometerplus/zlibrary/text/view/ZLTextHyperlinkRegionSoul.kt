@@ -21,7 +21,7 @@ package org.geometerplus.zlibrary.text.view
 
 class ZLTextHyperlinkRegionSoul(
     position: ZLTextPosition,
-    @JvmField val Hyperlink: ZLTextHyperlink
+    val Hyperlink: ZLTextHyperlink
 ) : ZLTextRegion.Soul(
     position.paragraphIndex,
     startElementIndex(Hyperlink, position.elementIndex),

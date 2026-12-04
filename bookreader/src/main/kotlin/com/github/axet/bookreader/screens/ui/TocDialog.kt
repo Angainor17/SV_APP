@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -49,7 +50,7 @@ internal fun TocComposeDialog(
     // Собираем TOC элементы с информацией о дочерних элементах
     val tocItems = remember(fbReaderView) {
         val items = mutableListOf<ExpandableTocItem>()
-        fbReaderView?.app?.Model?.TOCTree?.let { tree ->
+        fbReaderView?.app?.model?.tocTree?.let { tree ->
             collectExpandableTocItems(tree, items, 0)
         }
         items
@@ -182,6 +183,7 @@ private fun TocItemRow(
 /**
  * Модель элемента оглавления с поддержкой раскрытия
  */
+@Immutable
 private data class ExpandableTocItem(
     val id: String,
     val title: String,

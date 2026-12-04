@@ -250,7 +250,7 @@ abstract class AnimationProvider protected constructor(
         myBitmapManager.drawBitmap(canvas, x, y, getPageToScrollTo(), paint)
     }
 
-    enum class Mode(@JvmField val Auto: Boolean) {
+    enum class Mode(val Auto: Boolean) {
         NoScrolling(false),
         PreManualScrolling(false),
         ManualScrolling(false),

@@ -21,7 +21,7 @@ package org.geometerplus.fbreader.book
 
 import java.util.UUID
 
-class Label(@JvmField val Uid: String, @JvmField val Name: String) {
+class Label(val Uid: String, val Name: String) {
 
     constructor(name: String) : this(UUID.randomUUID().toString(), name)
 

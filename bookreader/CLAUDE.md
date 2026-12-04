@@ -9,47 +9,19 @@
 
 ## Основные компоненты
 
-### Activities
+Legacy Activity/Fragment из оригинального FBReader удалены — UI полностью на Compose, навигацией
+управляет [Modo](https://github.com/terrakok/Modo) (`Screen`-объекты, `@Parcelize`).
 
-#### BookReaderMainActivity
-
-Главная Activity приложения чтения:
-
-```kotlin
-class BookReaderMainActivity : AppCompatActivity()
-```
-
-#### FullscreenActivity
-
-Полноэкранный режим чтения.
-
-#### SettingsActivity
-
-Настройки приложения чтения.
-
-### Fragments
-
-#### ReaderFragment
-
-Фрагмент для отображения книги:
-
-```kotlin
-class ReaderFragment : Fragment()
-```
-
-Отвечает за:
-
-- Отображение текста книги
-- Навигацию по страницам
-- Управление закладками
-
-#### LibraryFragment
-
-Фрагмент библиотеки книг:
-
-```kotlin
-class LibraryFragment : Fragment()
-```
+- `screens/ReaderScreen.kt` — экран чтения (Modo `Screen`), принимает URI книги и опциональную
+  позицию заметки (`BookmarkPosition`)
+- `screens/ReaderSettingsScreen.kt` — настройки чтения
+- `screens/ReaderContent.kt` — содержимое экрана: View-обвязка вокруг `FBReaderView`
+- `screens/ui/*` — диалоги и панели: оглавление (`TocDialog`), закладки (`BookmarksComposeDialog`,
+  `BookmarkBottomSheet`), поиск (`SearchComposePanel`), выделение (`SelectionComposePanel`)
+- `screens/viewmodel/ReaderViewModel.kt` — MVI-состояние и действия читалки
+- `widgets/FBReaderView.kt` — главный виджет чтения; `PagerWidget`/`ScrollWidget` — режимы листания
+- `app/Storage.kt` — библиотека файлов, recent-позиции, закладки; ошибки — `StorageException`
+- `app/PermissionHelper.kt` — разрешения на доступ к файлам (`object`, версии API 24+)
 
 ### Поддерживаемые форматы
 
@@ -60,25 +32,6 @@ class LibraryFragment : Fragment()
 - RTF
 - И другие
 
-### PermissionHelper
-
-Помощник для работы с разрешениями:
-
-```kotlin
-object PermissionHelper {
-    fun checkStoragePermission(activity: Activity): Boolean
-    fun requestStoragePermission(activity: Activity)
-}
-```
-
-### BookApplication
-
-Application класс для инициализации:
-
-```kotlin
-class BookApplication : Application()
-```
-
 ## Закладки
 
 ### Storage.Bookmark
@@ -87,16 +40,18 @@ Kotlin-класс (вложенный в `Storage`), мигрирован из J
 
 ```kotlin
 open class Bookmark {
-    @JvmField var last: Long = 0
-    @JvmField var name: String? = null
-    @JvmField var text: String? = null   // Текст закладки (с FBReader markers)
-    @JvmField var color: Int = 0
-    @JvmField var start: ZLTextPosition? = null
-    @JvmField var end: ZLTextPosition? = null
-    @JvmField var coverUrl: String? = null
-    @JvmField var bookFileUri: String? = null
+    var last: Long = 0
+    var name: String? = null
+    var text: String? = null   // Текст закладки (с FBReader markers)
+    var color: Int = 0
+    var start: ZLTextPosition? = null
+    var end: ZLTextPosition? = null
+    var coverUrl: String? = null
+    var bookFileUri: String? = null
 }
 ```
+
+Аннотации `@JvmField`/`@JvmStatic` из Java-эпохи удалены — Java-исходников в проекте нет.
 
 ### Функция очистки текста
 
@@ -211,6 +166,11 @@ bookreader/src/main/kotlin/com/github/axet/bookreader/
 
 ## Миграция на Kotlin
 
+> Разделы ниже — исторический журнал миграции с Java (август 2026). Аннотации `@JvmField`/
+> `@JvmStatic`, упомянутые в них, **позже удалены**: Java-исходников в проекте не осталось, и
+> совместимость нужна только JNI (`fbreader`) и XML-инфляции (`@JvmOverloads` у View). Текущее
+> состояние отражено в первом разделе («Основные компоненты»).
+
 ### Статус миграции (обновлено 2026-08-29)
 
 **Мигрированные файлы:**
@@ -251,10 +211,11 @@ bookreader/src/main/kotlin/com/github/axet/bookreader/
   "accidental override" с унаследованными статиками. Java и так резолвит унаследованные статики напрямую.
 - `open class` для наследуемых внутренних классов (`Bookmark` и др.); публичные поля — `@JvmField`
   с nullable-типами (совместимость `@JvmField` и `lateinit` невозможна).
-- `FBView.ImageFitting` — это enum, вложенный в package-private `ZLTextViewBase`. Java резолвит его
-  как `FBView.ImageFitting` (наследование вложенного типа), но Kotlin так не умеет, а `ZLTextViewBase`
-  недоступен извне пакета. Поэтому поле `RecentInfo.scale` хранится как `Enum<*>` и восстанавливается
-  по имени через рефлексию (`imageFittingValueOf`).
+- `FBView.ImageFitting` — это enum, вложенный в package-private `ZLTextViewBase`. Java резолвил его
+  как `FBView.ImageFitting` (наследование вложенного типа), Kotlin так не умеет. После рефакторинга
+  `ZLTextViewBase.ImageFitting` стал доступен из `bookreader`, рефлексия больше не нужна:
+  `RecentInfo.scale` хранит `ZLTextViewBase.ImageFitting?`, JSON-значение восстанавливается прямым
+  перебором `ImageFitting.entries` (без `Class.forName`/`getField`).
 
 ### Миграция ScrollWidget.java (завершена 2026-08-29)
 
@@ -287,25 +248,27 @@ bookreader/src/main/kotlin/com/github/axet/bookreader/
 - Java-геттеры, к которым Kotlin-вызывающие обращались **как к свойствам** (`fb.position`,
   `customview.footer`, `fbv.isReflow`), переведены в Kotlin-свойства (`val position`, `val footer`,
   `val isReflow`) — синтетические свойства работают только для Java-методов, не для Kotlin-функций.
-- `FBView.ImageFitting` — package-private enum из `ZLTextViewBase`: восстановление по имени через
-  рефлексию (`imageFitting()`) и получение `ImageOptions.FitToScreen` через рефлексию (`fitToScreenOption()`).
+- `FBView.ImageFitting` — package-private enum из `ZLTextViewBase`: во время миграции
+  восстанавливался рефлексией; сейчас `ImageOptions.fitToScreen` и `ImageFitting` используются
+  напрямую (см. выше), рефлексия удалена.
 - `SearchCallback`/`CustomAction` объявлены как `fun interface` для SAM-конверсии из лямбд.
 - `ConfigShadow extends Config` — реализованы все абстрактные методы (`getValueInternal`, `listGroups`,
   `isInitialized` и др.).
 - Поля `pluginview`/`book`/`selection`/`footer` стали nullable → в вызывающих (`ScrollWidget`,
-  `PagerWidget`) потребовались `!!`; `widget`/`drawer` — `@JvmField var ... = null`
-  (конфликт с `setWidget`/`setDrawer`); `app`/`config` — `lateinit`.
+  `PagerWidget`) потребовались `!!`; `widget` — свойство с кастомным сеттером (в нём логика бывшего
+  `setWidget`), `drawer` — обычное свойство, подключение — `attachDrawer(...)`; `app`/`config` — `lateinit`.
 - Вложенные `LinksView`/`BookmarksView`/`SearchView` принимают `info: Reflow.Info?` (nullable),
   чтобы соответствовать платформенному типу `Reflow.Info!` из Java.
 
-### Общие правила миграции
+### Правила для Kotlin-кода модуля
 
-- Использовать `lateinit` для свойств, инициализируемых позже
-- Обратите внимание на nullable типы в интерфейсах FBReader
-- Внутренние классы должны быть `inner class` если обращаются к внешнему классу
-- Companion object для static методов и свойств
-- Использовать `@JvmStatic` для совместимости с Java кодом
-- Использовать `@JvmField` для static полей
+- `lateinit` для свойств, инициализируемых позже (`app`, `config` в `FBReaderView`)
+- Обращайте внимание на nullable-типы из API FBReader (`ZLTextPosition?`, `Reflow.Info?`)
+- Внутренние классы — `inner class`, если обращаются к внешнему (`ScrollWidget` и др.)
+- `companion object` — для фабрик/констант; `@JvmStatic`/`@JvmField` **не нужны** (Java-кода нет)
+- `@JvmOverloads` — только на конструкторах `View` для XML-инфляции (`FBReaderView`,
+  `FBFooterView`, `WallpaperLayout`)
+- Рефлексия по строковым именам полей не используется; обращайтесь к свойствам напрямую
 
 ## Примечания
 

@@ -20,10 +20,10 @@
 package org.geometerplus.fbreader.book
 
 class BookmarkQuery(
-    @JvmField val Book: AbstractBook?,
-    @JvmField val Visible: Boolean,
-    @JvmField val Limit: Int,
-    @JvmField val Page: Int
+    val Book: AbstractBook?,
+    val Visible: Boolean,
+    val Limit: Int,
+    val Page: Int
 ) {
     constructor(limit: Int) : this(null, limit)
 

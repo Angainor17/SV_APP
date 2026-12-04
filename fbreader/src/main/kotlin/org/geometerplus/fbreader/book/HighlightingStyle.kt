@@ -22,8 +22,8 @@ package org.geometerplus.fbreader.book
 import org.geometerplus.zlibrary.core.util.ZLColor
 
 class HighlightingStyle(
-    @JvmField val Id: Int,
-    @JvmField val LastUpdateTimestamp: Long,
+    val Id: Int,
+    val LastUpdateTimestamp: Long,
     name: String?,
     bgColor: ZLColor?,
     fgColor: ZLColor?

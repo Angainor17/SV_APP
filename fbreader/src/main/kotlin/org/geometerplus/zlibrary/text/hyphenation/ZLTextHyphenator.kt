@@ -30,12 +30,12 @@ abstract class ZLTextHyphenator protected constructor() {
     abstract fun unload()
 
     fun getInfo(word: ZLTextWord): ZLTextHyphenationInfo {
-        val len = word.Length
+        val len = word.length
         val isLetter = BooleanArray(len)
         val pattern = CharArray(len + 2)
-        val data = word.Data
+        val data = word.data
         pattern[0] = ' '
-        var j = word.Offset
+        var j = word.offset
         for (i in 0 until len) {
             val character = data[j]
             if (character == '\'' || character == '^' || character.isLetter()) {
@@ -51,7 +51,7 @@ abstract class ZLTextHyphenator protected constructor() {
         val info = ZLTextHyphenationInfo(len + 2)
         val mask = info.Mask
         hyphenate(pattern, mask, len + 2)
-        j = word.Offset - 1
+        j = word.offset - 1
         for (i in 0..len) {
             if (i < 2 || i > len - 2) {
                 mask[i] = false
@@ -81,7 +81,6 @@ abstract class ZLTextHyphenator protected constructor() {
     companion object {
         private var ourInstance: ZLTextHyphenator? = null
 
-        @JvmStatic
         fun Instance(): ZLTextHyphenator {
             if (ourInstance == null) {
                 ourInstance = ZLTextTeXHyphenator()
@@ -89,7 +88,6 @@ abstract class ZLTextHyphenator protected constructor() {
             return ourInstance!!
         }
 
-        @JvmStatic
         fun deleteInstance() {
             if (ourInstance != null) {
                 ourInstance!!.unload()

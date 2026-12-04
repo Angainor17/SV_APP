@@ -46,22 +46,18 @@ abstract class ZLXMLReaderAdapter : ZLXMLReader {
             false
         }
 
-    @Throws(IOException::class)
     fun read(file: ZLFile) {
         ZLXMLProcessor.read(this, file)
     }
 
-    @Throws(IOException::class)
     fun read(stream: InputStream) {
         ZLXMLProcessor.read(this, stream, 65536)
     }
 
-    @Throws(IOException::class)
     fun read(string: String) {
         ZLXMLProcessor.read(this, StringReader(string), 65536)
     }
 
-    @Throws(IOException::class)
     fun read(reader: Reader) {
         ZLXMLProcessor.read(this, reader, 65536)
     }

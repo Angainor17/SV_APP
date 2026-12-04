@@ -38,7 +38,6 @@ abstract class ZLFile : InputStreamHolder {
     companion object {
         private val ourCachedFiles = HashMap<String, ZLFile>()
 
-        @JvmStatic
         fun createFile(parent: ZLFile?, name: String): ZLFile? {
             var file: ZLFile? = null
             if (parent == null) {
@@ -69,7 +68,6 @@ abstract class ZLFile : InputStreamHolder {
             return file
         }
 
-        @JvmStatic
         fun createFileByUrl(url: String?): ZLFile? =
             if (url == null || !url.startsWith("file://")) {
                 null
@@ -161,7 +159,6 @@ abstract class ZLFile : InputStreamHolder {
         return if (physicalFile != null) physicalFile.lastModified() else 0L
     }
 
-    @Throws(IOException::class)
     fun getInputStream(encryptionInfo: FileEncryptionInfo?): InputStream? {
         if (encryptionInfo == null) {
             return getInputStream()

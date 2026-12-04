@@ -65,8 +65,8 @@ ReaderScreen (Modo Screen, Parcelable)
 ```
 Plugin (interface)
     ├── PDFPlugin (BuiltinFormatPlugin)
-    │       ├── PdfiumView / NativeView (Plugin.View)
-    │       │       └── PdfiumPage / NativePage (Plugin.Page)
+    │       ├── PdfiumView (Plugin.View)
+    │       │       └── PdfiumPage (Plugin.Page)
     │       ├── Selection (inner class)
     │       └── PdfSearch (inner class)
     ├── DjvuPlugin (BuiltinFormatPlugin)
@@ -96,8 +96,7 @@ GetLastReadBookUseCase
 | Зависимость         | Модуль/Артефакт                | Для чего                                    |
 |---------------------|--------------------------------|---------------------------------------------|
 | FBReader            | `fbreader` (внутренний модуль) | Ядро отображения EPUB/FB2, парсинг текста   |
-| Pdfium              | `com.github.axet.pdfium`       | Рендеринг PDF (смартфоны), выделение текста |
-| Android PdfRenderer | Android API                    | Рендеринг PDF (планшеты, стабильный)        |
+| Pdfium              | `io.legere:pdfiumandroid`      | Рендеринг PDF, выделение текста, поиск      |
 | DjvuLibre           | `com.github.axet.djvulibre`    | Рендеринг DjVu                              |
 | zip4j               | `net.lingala.zip4j`            | Чтение CBZ-архивов                          |
 | junrar              | `de.innosystec.unrar`          | Чтение CBR-архивов                          |
@@ -141,11 +140,19 @@ stackNavigation.forward(
 )
 ```
 
-### Инициализация при старте приложения
+### Инициализация при первом открытии книги
+
+`BookReaderInitializer.init(context)` вызывается лениво из `init {}` у `ReaderViewModel`, а не в
+`Application.onCreate()`. Холодный старт приложения (новости/Wiki) не платит за загрузку ядра
+FBReader, TTF-менеджера и предзагрузку шрифтов.
 
 ```kotlin
-// В Application.onCreate()
-BookReaderInitializer.init(context)
+// ReaderViewModel
+init {
+    BookReaderInitializer.init(context)
+}
+
+private var storage: Storage = Storage(context)
 ```
 
 Инициализирует:
@@ -153,6 +160,9 @@ BookReaderInitializer.init(context)
 - `ZLAndroidApplication` — ядро FBReader
 - `TTFManager` — менеджер шрифтов
 - Загружает папку шрифтов из настроек
+
+`GetLastReadBookUseCase` и `BookmarksRepository` работают без инициализации: им нужен только
+`Storage` и чтение JSON.
 
 ### GetLastReadBookUseCase (snackbar "Продолжить чтение")
 

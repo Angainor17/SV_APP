@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
+
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -18,6 +20,19 @@ subprojects {
 
     detekt {
         config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    }
+}
+
+// Диагностика Compose: ./gradlew -PcomposeMetrics :app:compileDebugKotlin
+// Отчёты о стабильности и метрики рекомпозиции — в build/compose_reports и build/compose_metrics.
+if (providers.gradleProperty("composeMetrics").isPresent) {
+    subprojects {
+        plugins.withId("org.jetbrains.kotlin.plugin.compose") {
+            extensions.configure<ComposeCompilerGradlePluginExtension> {
+                reportsDestination.set(layout.buildDirectory.dir("compose_reports"))
+                metricsDestination.set(layout.buildDirectory.dir("compose_metrics"))
+            }
+        }
     }
 }
 

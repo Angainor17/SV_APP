@@ -24,23 +24,20 @@ import android.graphics.Color
 import org.geometerplus.zlibrary.core.util.ZLColor
 
 object ZLAndroidColorUtil {
-    @JvmStatic
     fun rgba(color: ZLColor?, alpha: Int): Int =
         if (color != null) {
-            Color.argb(alpha, color.Red.toInt(), color.Green.toInt(), color.Blue.toInt())
+            Color.argb(alpha, color.red.toInt(), color.green.toInt(), color.blue.toInt())
         } else {
             Color.argb(alpha, 0, 0, 0)
         }
 
-    @JvmStatic
     fun rgb(color: ZLColor?): Int =
         if (color != null) {
-            Color.rgb(color.Red.toInt(), color.Green.toInt(), color.Blue.toInt())
+            Color.rgb(color.red.toInt(), color.green.toInt(), color.blue.toInt())
         } else {
             0
         }
 
-    @JvmStatic
     fun getAverageColor(bitmap: Bitmap): ZLColor {
         val w = minOf(bitmap.width, 7)
         val h = minOf(bitmap.height, 7)

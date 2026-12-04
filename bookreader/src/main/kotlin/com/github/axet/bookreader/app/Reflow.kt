@@ -25,21 +25,13 @@ class Reflow(
     private val custom: FBReaderView.CustomView,
     private val info: Storage.RecentInfo
 ) {
-    @JvmField
     var k2: K2PdfOpt? = null
-    @JvmField
     var page: Int = 0 // страница документа
-    @JvmField
     var index: Int = 0 // текущая позиция просмотра
-    @JvmField
     var pending: Int = 0 // ожидаемое действие, можно отменить
-    @JvmField
     var w: Int = 0
-    @JvmField
     var h: Int = 0
-    @JvmField
     var rw: Int = 0
-    @JvmField
     var bm: Bitmap? = null // исходный bitmap, утилизируется при ошибках
     private val context: Context
 
@@ -54,7 +46,6 @@ class Reflow(
         /**
          * Инициализирует нативные библиотеки k2pdfopt.
          */
-        @JvmStatic
         fun K2PdfOptInit(context: Context) {
             if (Config.natives) {
                 Natives.loadLibraries(context, "willus", "k2pdfopt", "k2pdfoptjni")
@@ -234,13 +225,9 @@ class Reflow(
      * Информация о регионах reflow.
      */
     class Info(reflower: Reflow, page: Int) {
-        @JvmField
         val bm: Rect // размер исходного bitmap
-        @JvmField
         val margin: Rect // отступы страницы
-        @JvmField
         val src: Map<Rect, Rect>
-        @JvmField
         val dst: Map<Rect, Rect>
 
         init {

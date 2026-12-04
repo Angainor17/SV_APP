@@ -31,7 +31,6 @@ import android.net.Uri
 object PackageUtil {
     private fun marketUri(pkg: String): Uri = Uri.parse("market://details?id=$pkg")
 
-    @JvmStatic
     fun canBeStarted(context: Context, intent: Intent, checkSignature: Boolean): Boolean {
         val manager = context.getApplicationContext().getPackageManager()
         val info: ResolveInfo? = manager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
@@ -49,7 +48,6 @@ object PackageUtil {
             manager.checkSignatures(context.getPackageName(), activityInfo.packageName)
     }
 
-    @JvmStatic
     fun installFromMarket(activity: Activity, pkg: String): Boolean = try {
         activity.startActivity(Intent(Intent.ACTION_VIEW, marketUri(pkg)))
         true

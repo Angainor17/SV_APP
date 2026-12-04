@@ -30,7 +30,6 @@ class ImagesProvider : StorageProvider() {
         /**
          * Возвращает экземпляр провайдера.
          */
-        @JvmStatic
         fun getProvider(): ImagesProvider {
             return infos[ImagesProvider::class.java] as ImagesProvider
         }
@@ -38,7 +37,6 @@ class ImagesProvider : StorageProvider() {
         /**
          * Возвращает размер изображения.
          */
-        @JvmStatic
         fun getImageSize(image: ZLFileImage): Long {
             return try {
                 val aa =

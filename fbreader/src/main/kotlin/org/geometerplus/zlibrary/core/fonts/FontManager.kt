@@ -23,8 +23,7 @@ import java.util.Collections
 import java.util.HashMap
 
 class FontManager {
-    @JvmField
-    val Entries: MutableMap<String, FontEntry> = Collections.synchronizedMap(HashMap<String, FontEntry>())
+    val entries: MutableMap<String, FontEntry> = Collections.synchronizedMap(HashMap<String, FontEntry>())
 
     private val myFamilyLists = ArrayList<MutableList<String>>()
 
@@ -42,12 +41,12 @@ class FontManager {
     @Synchronized
     fun getFamilyEntries(index: Int): List<FontEntry> = try {
         val families = myFamilyLists[index]
-        val entries = ArrayList<FontEntry>(families.size)
+        val result = ArrayList<FontEntry>(families.size)
         for (f in families) {
-            val e = Entries[f]
-            entries.add(e ?: FontEntry.systemEntry(f))
+            val e = entries[f]
+            result.add(e ?: FontEntry.systemEntry(f))
         }
-        entries
+        result
     } catch (e: Exception) {
         emptyList()
     }

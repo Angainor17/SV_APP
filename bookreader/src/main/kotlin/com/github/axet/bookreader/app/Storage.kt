@@ -47,6 +47,7 @@ import org.geometerplus.zlibrary.core.util.SystemInfo
 import org.geometerplus.zlibrary.core.view.ZLPaintContext
 import org.geometerplus.zlibrary.text.view.ZLTextFixedPosition
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
+import org.geometerplus.zlibrary.text.view.ZLTextViewBase
 import org.geometerplus.zlibrary.ui.android.image.ZLBitmapImage
 import org.json.JSONArray
 import org.json.JSONException
@@ -61,6 +62,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.UncheckedIOException
 import java.nio.charset.Charset
 import java.util.ArrayList
 import java.util.HashMap
@@ -76,38 +78,32 @@ class Storage(context: Context) : AxetStorage(context) {
         const val JSON_EXT = "json"
         const val ZIP_EXT = "zip"
 
-        @JvmField
         var TAG: String = Storage::class.java.name
 
-        @JvmField
         val SAF_RW: Int = AxetStorage.SAF_RW
 
         /**
          * Storage permissions for read-write access.
          * Updated for Android 13+ (API 33+) granular media permissions.
          */
-        @JvmField
         val PERMISSIONS_RW: Array<String> = PermissionHelper.STORAGE_PERMISSIONS_RW
 
         /**
          * Storage permissions for read-only access.
          * Updated for Android 13+ (API 33+) granular media permissions.
          */
-        @JvmField
         val PERMISSIONS_RO: Array<String> = PermissionHelper.STORAGE_PERMISSIONS_RO
 
         /**
          * Check if storage permissions are granted.
          * Updated for Android 13+ (API 33+) granular media permissions.
          */
-        // Not @JvmStatic: superclass already declares a static permitted(...) with the same
-        // signature, so @JvmStatic would trigger an "accidental override" error. There are no
-        // current Java callers, so the companion function is sufficient.
+        // Имя совпадает со static-методом родителя (com.github.axet.androidlibrary.app.Storage):
+        // это Kotlin-обёртка, вызывающая PermissionHelper.
         fun permitted(context: Context, permissions: Array<String>): Boolean {
             return PermissionHelper.hasStoragePermissions(context, false)
         }
 
-        @JvmStatic
         fun supported(): Array<FileTypeDetector.Detector> {
             return arrayOf<FileTypeDetector.Detector>(
                 FileTypeDetector.FileFB2(), FileTypeDetector.FileFB2Zip(),
@@ -118,7 +114,6 @@ class Storage(context: Context) : AxetStorage(context) {
             )
         }
 
-        @JvmStatic
         fun getPlugin(info: Info, b: FBook): FormatPlugin {
             val c = PluginCollection.Instance(info)
             val f = BookUtil.fileByBook(b.book!!)
@@ -129,12 +124,11 @@ class Storage(context: Context) : AxetStorage(context) {
                 else -> try {
                     BookUtil.getPlugin(c, b.book!!)
                 } catch (e: BookReadingException) {
-                    throw RuntimeException(e)
+                    throw StorageException("Unable to get format plugin for ${b.book!!.getPath()}", e)
                 }
             }
         }
 
-        @JvmStatic
         fun getAndroidId(context: Context): String {
             var id = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
             if (id == null || id.isEmpty())
@@ -142,7 +136,6 @@ class Storage(context: Context) : AxetStorage(context) {
             return id
         }
 
-        @JvmStatic
         fun renderView(v: View): Bitmap {
             val m = v.context.resources.displayMetrics
             val w = (720 * m.density / 2).toInt()
@@ -157,7 +150,6 @@ class Storage(context: Context) : AxetStorage(context) {
             return bm
         }
 
-        @JvmStatic
         fun getTitle(book: Book, fbook: FBook): String? {
             var t: String? = fbook.book!!.getTitle()
             if (t == book.md5)
@@ -165,7 +157,6 @@ class Storage(context: Context) : AxetStorage(context) {
             return t
         }
 
-        @JvmStatic
         fun getTitle(info: RecentInfo): String {
             var s = ""
             if (info.authors != null && info.authors!!.isNotEmpty())
@@ -178,19 +169,16 @@ class Storage(context: Context) : AxetStorage(context) {
             return s
         }
 
-        @JvmStatic
         fun coverFile(context: Context, book: Book): File {
             return CacheImagesAdapter.cacheUri(context, book.url!!)
         }
 
-        @JvmStatic
         fun recentFile(book: Book): File {
             val f = AxetStorage.getFile(book.url!!)
             val p = f.parentFile
             return File(p, book.md5!! + "." + JSON_EXT)
         }
 
-        @JvmStatic
         fun loadPosition(s: String?): ZLTextPosition? {
             if (s == null || s.isEmpty())
                 return null
@@ -198,18 +186,16 @@ class Storage(context: Context) : AxetStorage(context) {
                 val o = JSONArray(s)
                 loadPosition(o)
             } catch (e: JSONException) {
-                throw RuntimeException(e)
+                throw StorageException("Unable to parse saved position", e)
             }
         }
 
-        @JvmStatic
         fun loadPosition(a: JSONArray?): ZLTextPosition? {
             if (a == null || a.length() == 0)
                 return null
             return ZLTextFixedPosition(a.getInt(0), a.getInt(1), a.getInt(2))
         }
 
-        @JvmStatic
         fun savePosition(position: ZLTextPosition?): JSONArray? {
             if (position == null)
                 return null
@@ -220,9 +206,8 @@ class Storage(context: Context) : AxetStorage(context) {
             return a
         }
 
-        // Wrappers for inherited static methods of com.github.axet.androidlibrary.app.Storage.
-        // Regular companion functions (NOT @JvmStatic): Java resolves the inherited statics
-        // directly, and @JvmStatic would clash with them ("accidental override").
+        // Обёртки над static-функциями родителя com.github.axet.androidlibrary.app.Storage.
+        // Вынесены в companion ради единой точки вызова из Kotlin-кода модуля.
 
         fun getFile(uri: Uri): File = AxetStorage.getFile(uri)
 
@@ -314,13 +299,13 @@ class Storage(context: Context) : AxetStorage(context) {
                 val fd = context.contentResolver.openFileDescriptor(o, "rwt")!!
                 ParcelFileDescriptor.AutoCloseOutputStream(fd).use { it.write(bytes) }
             } catch (e: Exception) {
-                throw RuntimeException(e)
+                throw StorageException("Unable to write recent info to $u", e)
             }
         } else if (s == ContentResolver.SCHEME_FILE) {
             try {
                 writeFileAtomically(AxetStorage.getFile(u), bytes)
             } catch (e: Exception) {
-                throw RuntimeException(e)
+                throw StorageException("Unable to write recent info to $u", e)
             }
         } else {
             throw AxetStorage.UnknownUri()
@@ -397,7 +382,7 @@ class Storage(context: Context) : AxetStorage(context) {
                 book = load(stream, uri)
                 stream.close()
             } catch (e: IOException) {
-                throw RuntimeException(e)
+                throw UncheckedIOException(e)
             }
         } else if (s!!.startsWith(WebViewCustom.SCHEME_HTTP)) {
             try {
@@ -405,7 +390,7 @@ class Storage(context: Context) : AxetStorage(context) {
                 val w = client.getResponse(null, uri.toString())
                 val error = w.error
                 if (error != null)
-                    throw RuntimeException(error + ": " + uri)
+                    throw UncheckedIOException(IOException("Failed to download $uri: $error"))
                 val disposition = w.contentDisposition
                 if (disposition != null) {
                     val cp = Pattern.compile("filename=[\"]*([^\"]*)[\"]*")
@@ -420,7 +405,7 @@ class Storage(context: Context) : AxetStorage(context) {
                     stream = ProgresInputstream(stream, w.contentLength, progress)
                 book = load(stream, uri)
             } catch (e: IOException) {
-                throw RuntimeException(e)
+                throw UncheckedIOException(e)
             }
         } else {
             val f = AxetStorage.getFile(uri)
@@ -432,7 +417,7 @@ class Storage(context: Context) : AxetStorage(context) {
                     stream = ProgresInputstream(stream, fis.channel.size(), progress)
                 book = load(stream, Uri.fromFile(f))
             } catch (e: IOException) {
-                throw RuntimeException(e)
+                throw UncheckedIOException(e)
             }
         }
         val r = recentUri(book)
@@ -521,7 +506,7 @@ class Storage(context: Context) : AxetStorage(context) {
             }
 
             if (book.ext == null)
-                throw RuntimeException("Unsupported format")
+                throw UnsupportedBookFormatException("Unsupported format: $u")
 
             if (book.ext == ComicsPlugin.CBR) { // handling cbz solid archives
                 var cbz: File? = null
@@ -549,7 +534,7 @@ class Storage(context: Context) : AxetStorage(context) {
                     }
                 } catch (e: Exception) {
                     cbz?.delete()
-                    throw RuntimeException("unsupported rar", e)
+                    throw UnsupportedBookFormatException("Unsupported RAR archive: $u", e)
                 }
             }
 
@@ -617,7 +602,7 @@ class Storage(context: Context) : AxetStorage(context) {
         } catch (e: Exception) {
             if (tmp && file != null)
                 file!!.delete()
-            throw RuntimeException(e)
+            throw StorageException("Unable to save book $u", e)
         }
         return book
     }
@@ -630,7 +615,7 @@ class Storage(context: Context) : AxetStorage(context) {
         } catch (e: RuntimeException) {
             throw e
         } catch (e: Exception) {
-            throw RuntimeException(e)
+            throw StorageException("Unable to load cover for ${book.book!!.getPath()}", e)
         }
     }
 
@@ -710,7 +695,7 @@ class Storage(context: Context) : AxetStorage(context) {
                 os.close()
                 bm.recycle()
             } catch (e: IOException) {
-                throw RuntimeException(e)
+                throw UncheckedIOException(e)
             }
         }
     }
@@ -892,7 +877,7 @@ class Storage(context: Context) : AxetStorage(context) {
                     val inputStream = FileInputStream(file)
                     FileTypeDetector.detecting(context, dd, inputStream, null, Uri.fromFile(file))
                 } catch (e: Exception) {
-                    throw RuntimeException(e)
+                    throw StorageException("Unable to detect type of $file", e)
                 }
                 for (d in dd) {
                     if (d.detected) {
@@ -920,12 +905,12 @@ class Storage(context: Context) : AxetStorage(context) {
             try {
                 plugin.readMetainfo(fbook.book!!)
             } catch (e: BookReadingException) {
-                throw RuntimeException(e)
+                throw StorageException("Unable to read metadata of $file", e)
             }
 
             return fbook
         } catch (e: IOException) {
-            throw RuntimeException(e)
+            throw UncheckedIOException(e)
         }
     }
 
@@ -1014,12 +999,11 @@ class Storage(context: Context) : AxetStorage(context) {
             AxetStorage.delete(context, u)
             n
         } catch (e: IOException) {
-            throw RuntimeException(e)
+            throw UncheckedIOException(e)
         }
     }
 
     open class Info : SystemInfo {
-        @JvmField
         var context: Context
 
         constructor(context: Context) {
@@ -1032,10 +1016,8 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     open class Progress {
-        @JvmField
         var info: SpeedInfo = SpeedInfo()
 
-        @JvmField
         var last: Long = 0
 
         init {
@@ -1079,13 +1061,10 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     open class FBook {
-        @JvmField
         var tmp: File? = null
 
-        @JvmField
         var book: FbBook? = null
 
-        @JvmField
         var info: RecentInfo? = null
 
         open fun close() {
@@ -1098,19 +1077,14 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     open class Book {
-        @JvmField
         var url: Uri? = null
 
-        @JvmField
         var ext: String? = null
 
-        @JvmField
         var md5: String? = null // can be filename if user renamed file
 
-        @JvmField
         var info: RecentInfo? = null
 
-        @JvmField
         var cover: File? = null
 
         constructor()
@@ -1124,40 +1098,28 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     open class RecentInfo {
-        @JvmField
         var created: Long = 0 // date added to the my readings
 
-        @JvmField
         var last: Long = 0 // last write time
 
-        @JvmField
         var position: ZLTextPosition? = null
 
-        @JvmField
         var authors: String? = null
 
-        @JvmField
         var title: String? = null
 
-        @JvmField
         var coverUrl: String? = null // путь к обложке книги
 
-        @JvmField
         var bookFileUri: String? = null // URI файла книги для навигации
 
-        @JvmField
         var scales: MutableMap<String, ZLPaintContext.ScalingType> = HashMap() // individual scales
 
-        @JvmField
-        var scale: Enum<*>? = null // all images (FBView.ImageFitting; package-private enum, exposed as Enum<*> for Java interop)
+        var scale: ZLTextViewBase.ImageFitting? = null // all images
 
-        @JvmField
         var fontsize: Int? = null // FBView size or Reflow / 100
 
-        @JvmField
         var fontsizes: MutableMap<String, Int> = TreeMap() // per device fontsize
 
-        @JvmField
         var bookmarks: Bookmarks? = null
 
         constructor()
@@ -1183,7 +1145,7 @@ class Storage(context: Context) : AxetStorage(context) {
                 val inputStream = FileInputStream(f)
                 load(context, inputStream)
             } catch (e: Exception) {
-                throw RuntimeException(e)
+                throw StorageException("Unable to load recent info from $f", e)
             }
         }
 
@@ -1201,7 +1163,7 @@ class Storage(context: Context) : AxetStorage(context) {
                 }
                 load(context, inputStream)
             } catch (e: Exception) {
-                throw RuntimeException(e)
+                throw StorageException("Unable to load recent info from $u", e)
             }
         }
 
@@ -1324,34 +1286,24 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     open class Bookmark {
-        @JvmField
         var last: Long = 0 // last change event
 
-        @JvmField
         var name: String? = null
 
-        @JvmField
         var text: String? = null
 
-        @JvmField
         var color: Int = 0
 
-        @JvmField
         var start: ZLTextPosition? = null
 
-        @JvmField
         var end: ZLTextPosition? = null
 
-        @JvmField
         var coverUrl: String? = null // обложка книги на момент создания закладки
 
-        @JvmField
         var bookFileUri: String? = null // URI файла книги для навигации
 
-        @JvmField
         var sentenceBefore: String? = null // текст предложения до заметки (для контекста)
 
-        @JvmField
         var sentenceAfter: String? = null // текст предложения после заметки (для контекста)
 
         constructor()
@@ -1453,12 +1405,6 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 }
 
-// FBView.ImageFitting — это публичный enum, вложенный в package-private класс ZLTextViewBase.
-// Java ссылается на него как FBView.ImageFitting (наследование вложенного типа), но Kotlin так не умеет,
-// а ZLTextViewBase недоступен извне пакета. Поэтому храним значение как Enum<*>, а восстанавливаем по имени
-// через рефлексию по бинарному имени класса.
-private fun imageFittingValueOf(name: String): Enum<*>? {
-    val clazz = Class.forName("org.geometerplus.zlibrary.text.view.ZLTextViewBase\$ImageFitting")
-    @Suppress("UNCHECKED_CAST")
-    return (clazz as Class<out Enum<*>>).getEnumConstants()?.firstOrNull { it.name == name }
-}
+/** Восстанавливает сохранённый в JSON режим масштабирования; неизвестное имя → null. */
+private fun imageFittingValueOf(name: String): ZLTextViewBase.ImageFitting? =
+    ZLTextViewBase.ImageFitting.entries.firstOrNull { it.name == name }

@@ -176,9 +176,9 @@ class ZLTextRegion(
     }
 
     abstract class Soul protected constructor(
-        @JvmField val ParagraphIndex: Int,
-        @JvmField val StartElementIndex: Int,
-        @JvmField val EndElementIndex: Int,
+        val ParagraphIndex: Int,
+        val StartElementIndex: Int,
+        val EndElementIndex: Int,
     ) : Comparable<Soul> {
         fun accepts(area: ZLTextElementArea): Boolean = compareTo(area) == 0
 
@@ -208,13 +208,13 @@ class ZLTextRegion(
         }
 
         fun compareTo(area: ZLTextElementArea): Int {
-            if (ParagraphIndex != area.ParagraphIndex) {
-                return if (ParagraphIndex < area.ParagraphIndex) -1 else 1
+            if (ParagraphIndex != area.paragraphIndex) {
+                return if (ParagraphIndex < area.paragraphIndex) -1 else 1
             }
-            if (EndElementIndex < area.ElementIndex) {
+            if (EndElementIndex < area.elementIndex) {
                 return -1
             }
-            if (StartElementIndex > area.ElementIndex) {
+            if (StartElementIndex > area.elementIndex) {
                 return 1
             }
             return 0
@@ -237,30 +237,25 @@ class ZLTextRegion(
     }
 
     companion object {
-        @JvmField
         val AnyRegionFilter: Filter = object : Filter {
             override fun accepts(region: ZLTextRegion): Boolean = true
         }
 
-        @JvmField
         val HyperlinkFilter: Filter = object : Filter {
             override fun accepts(region: ZLTextRegion): Boolean =
                 region.soul is ZLTextHyperlinkRegionSoul
         }
 
-        @JvmField
         val VideoFilter: Filter = object : Filter {
             override fun accepts(region: ZLTextRegion): Boolean =
                 region.soul is ZLTextVideoRegionSoul
         }
 
-        @JvmField
         val ExtensionFilter: Filter = object : Filter {
             override fun accepts(region: ZLTextRegion): Boolean =
                 region.soul is ExtensionRegionSoul
         }
 
-        @JvmField
         val ImageOrHyperlinkFilter: Filter = object : Filter {
             override fun accepts(region: ZLTextRegion): Boolean {
                 val soul = region.soul

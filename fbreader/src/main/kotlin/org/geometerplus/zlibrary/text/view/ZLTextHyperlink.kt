@@ -23,8 +23,8 @@ import java.util.Collections
 import java.util.LinkedList
 
 class ZLTextHyperlink(
-    @JvmField val Type: Byte,
-    @JvmField val Id: String?
+    val Type: Byte,
+    val Id: String?
 ) {
     private var myElementIndexes: MutableList<Int>? = null
 
@@ -43,7 +43,6 @@ class ZLTextHyperlink(
     }
 
     companion object {
-        @JvmField
         val NO_LINK: ZLTextHyperlink = ZLTextHyperlink(0.toByte(), null)
     }
 }

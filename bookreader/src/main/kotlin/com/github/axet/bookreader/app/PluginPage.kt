@@ -12,25 +12,15 @@ import timber.log.Timber
  * [Plugin.Page] оставлен как backward-compatible враппер.
  */
 abstract class PluginPage {
-    @JvmField
     var pageNumber: Int = 0
-    @JvmField
     var pageOffset: Int = 0 // размеры pageBox
-    @JvmField
     var pageBox: PluginBox? = null // размеры pageBox
-    @JvmField
     var w: Int = 0 // ширина отображения
-    @JvmField
     var h: Int = 0 // высота отображения
-    @JvmField
     var hh: Double = 0.0 // размеры pageBox, видимая высота
-    @JvmField
     var ratio: Double = 0.0
-    @JvmField
     var pageStep: Int = 0 // размеры pageBox, размер шага страницы
-    @JvmField
     var pageOverlap: Int = 0 // размеры pageBox, размер перекрытия страницы
-    @JvmField
     var dpi: Int = 0 // dpi pageBox, задаётся вручную
 
     constructor()

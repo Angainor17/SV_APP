@@ -21,10 +21,9 @@ package org.geometerplus.zlibrary.core.util
 
 @Suppress("VariableNaming")
 class ZLTTFInfo(
-    @JvmField val FamilyName: String?,
+    val FamilyName: String?,
     subfamily: String?
 ) {
-    @JvmField
     val SubfamilyName: String? = if ("Literata" == FamilyName && "Bold Literata" == subfamily) {
         "Bold Italic"
     } else {

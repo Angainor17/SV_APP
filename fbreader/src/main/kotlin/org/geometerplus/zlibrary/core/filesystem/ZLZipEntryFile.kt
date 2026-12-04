@@ -43,14 +43,12 @@ internal class ZLZipEntryFile internal constructor(
             0L
         }
 
-    @Throws(IOException::class)
     override fun getInputStream(): InputStream =
         getZipFile(myParent).getInputStream(myName)
 
     companion object {
         private val ourZipFileMap = HashMap<ZLFile, ZipFile>()
 
-        @JvmStatic
         fun archiveEntries(archive: ZLFile): List<ZLFile> {
             try {
                 val zf = getZipFile(archive)
@@ -58,7 +56,7 @@ internal class ZLZipEntryFile internal constructor(
                 if (!headers.isEmpty()) {
                     val entries = ArrayList<ZLFile>(headers.size)
                     for (h in headers) {
-                        entries.add(ZLZipEntryFile(archive, h.FileName!!))
+                        entries.add(ZLZipEntryFile(archive, h.fileName!!))
                     }
                     return entries
                 }
@@ -67,7 +65,6 @@ internal class ZLZipEntryFile internal constructor(
             return Collections.emptyList()
         }
 
-        @Throws(IOException::class)
         private fun getZipFile(file: ZLFile): ZipFile =
             synchronized(ourZipFileMap) {
                 val cached = if (file.isCached()) ourZipFileMap[file] else null
@@ -78,7 +75,6 @@ internal class ZLZipEntryFile internal constructor(
                 }
             }
 
-        @JvmStatic
         fun removeFromCache(file: ZLFile) {
             ourZipFileMap.remove(file)
         }

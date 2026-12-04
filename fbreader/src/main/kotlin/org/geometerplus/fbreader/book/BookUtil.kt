@@ -32,7 +32,6 @@ import java.util.Formatter
 import java.util.Locale
 
 object BookUtil {
-    @JvmStatic
     fun getAnnotation(book: AbstractBook, pluginCollection: PluginCollection): String? {
         return try {
             getPlugin(pluginCollection, book).readAnnotation(fileByBook(book))
@@ -41,7 +40,6 @@ object BookUtil {
         }
     }
 
-    @JvmStatic
     fun getHelpFile(): ZLResourceFile {
         val locale = Locale.getDefault()
 
@@ -62,11 +60,9 @@ object BookUtil {
         return ZLResourceFile.createResourceFile("data/intro/intro-en.epub")
     }
 
-    @JvmStatic
     fun createUid(book: AbstractBook, algorithm: String): UID? =
         createUid(fileByBook(book), algorithm)
 
-    @JvmStatic
     fun createUid(file: ZLFile, algorithm: String): UID? {
         var stream: InputStream? = null
 
@@ -102,8 +98,6 @@ object BookUtil {
         }
     }
 
-    @Throws(BookReadingException::class)
-    @JvmStatic
     fun getPlugin(pluginCollection: PluginCollection, book: AbstractBook): FormatPlugin {
         val file = fileByBook(book)
         val plugin = pluginCollection.getPlugin(file)
@@ -113,7 +107,6 @@ object BookUtil {
         return plugin
     }
 
-    @JvmStatic
     fun getEncoding(book: AbstractBook, pluginCollection: PluginCollection): String {
         if (book.getEncodingNoDetection() == null) {
             try {
@@ -127,7 +120,6 @@ object BookUtil {
         return book.getEncodingNoDetection()!!
     }
 
-    @JvmStatic
     fun reloadInfoFromFile(book: AbstractBook, pluginCollection: PluginCollection) {
         try {
             readMetainfo(book, pluginCollection)
@@ -136,14 +128,10 @@ object BookUtil {
         }
     }
 
-    @Throws(BookReadingException::class)
-    @JvmStatic
     fun readMetainfo(book: AbstractBook, pluginCollection: PluginCollection) {
         readMetainfo(book, getPlugin(pluginCollection, book))
     }
 
-    @Throws(BookReadingException::class)
-    @JvmStatic
     fun readMetainfo(book: AbstractBook, plugin: FormatPlugin) {
         book.myEncoding = null
         book.myLanguage = null
@@ -168,7 +156,6 @@ object BookUtil {
         }
     }
 
-    @JvmStatic
     fun fileByBook(book: AbstractBook?): ZLFile =
         ZLFile.createFileByPath(book!!.getPath())!!
 }

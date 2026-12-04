@@ -22,13 +22,12 @@ package org.geometerplus.zlibrary.core.util
 import java.io.IOException
 import java.io.InputStream
 
-class MergedInputStream @Throws(IOException::class) constructor(
+class MergedInputStream constructor(
     private val myStreams: Array<InputStream>,
 ) : InputStream() {
     private var myCurrentStream: InputStream = myStreams[0]
     private var myCurrentStreamNumber: Int = 0
 
-    @Throws(IOException::class)
     override fun read(): Int {
         var readed = -1
         var streamIsAvailable = true
@@ -41,7 +40,6 @@ class MergedInputStream @Throws(IOException::class) constructor(
         return readed
     }
 
-    @Throws(IOException::class)
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         var bytesToRead = len
         var bytesReaded = 0
@@ -61,7 +59,6 @@ class MergedInputStream @Throws(IOException::class) constructor(
         return if (bytesReaded == 0) -1 else bytesReaded
     }
 
-    @Throws(IOException::class)
     override fun skip(n: Long): Long {
         var skipped = myCurrentStream.skip(n)
         var streamIsAvailable = true
@@ -74,7 +71,6 @@ class MergedInputStream @Throws(IOException::class) constructor(
         return skipped
     }
 
-    @Throws(IOException::class)
     override fun available(): Int {
         var total = 0
         for (i in myCurrentStreamNumber until myStreams.size) {

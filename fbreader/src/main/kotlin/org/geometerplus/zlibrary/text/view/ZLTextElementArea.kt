@@ -23,17 +23,17 @@ class ZLTextElementArea(
     paragraphIndex: Int,
     elementIndex: Int,
     charIndex: Int,
-    @JvmField val Length: Int,
+    val Length: Int,
     lastInElement: Boolean,
-    @JvmField val AddHyphenationSign: Boolean,
-    @JvmField val ChangeStyle: Boolean,
-    @JvmField val Style: ZLTextStyle,
-    @JvmField val Element: ZLTextElement,
-    @JvmField val XStart: Int,
-    @JvmField val XEnd: Int,
-    @JvmField val YStart: Int,
-    @JvmField val YEnd: Int,
-    @JvmField val ColumnIndex: Int,
+    val AddHyphenationSign: Boolean,
+    val ChangeStyle: Boolean,
+    val Style: ZLTextStyle,
+    val Element: ZLTextElement,
+    val XStart: Int,
+    val XEnd: Int,
+    val YStart: Int,
+    val YEnd: Int,
+    val ColumnIndex: Int,
 ) : ZLTextFixedPosition(paragraphIndex, elementIndex, charIndex) {
 
     private val myIsLastInElement: Boolean = lastInElement
@@ -41,7 +41,7 @@ class ZLTextElementArea(
     fun contains(x: Int, y: Int): Boolean =
         (y >= YStart) && (y <= YEnd) && (x >= XStart) && (x <= XEnd)
 
-    fun isFirstInElement(): Boolean = CharIndex == 0
+    fun isFirstInElement(): Boolean = charIndex == 0
 
     fun isLastInElement(): Boolean = myIsLastInElement
 }

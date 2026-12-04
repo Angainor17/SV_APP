@@ -400,19 +400,16 @@ class TTFManager(val context: Context) {
         }
 
         // Вспомогательные функции I/O
-        @Throws(IOException::class)
         private fun readByte(): Int {
             return ttfFile!!.read() and 0xFF
         }
 
-        @Throws(IOException::class)
         private fun readWord(): Int {
             val b1 = readByte()
             val b2 = readByte()
             return b1 shl 8 or b2
         }
 
-        @Throws(IOException::class)
         private fun readDword(): Int {
             val b1 = readByte()
             val b2 = readByte()
@@ -421,7 +418,6 @@ class TTFManager(val context: Context) {
             return b1 shl 24 or (b2 shl 16) or (b3 shl 8) or b4
         }
 
-        @Throws(IOException::class)
         private fun read(array: ByteArray) {
             if (ttfFile!!.read(array) != array.size)
                 throw IOException()

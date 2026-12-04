@@ -20,10 +20,10 @@
 package org.geometerplus.zlibrary.text.model
 
 class ZLTextMetrics(
-    @JvmField val DPI: Int,
-    @JvmField val FullWidth: Int,
-    @JvmField val FullHeight: Int,
-    @JvmField val FontSize: Int
+    val DPI: Int,
+    val FullWidth: Int,
+    val FullHeight: Int,
+    val FontSize: Int
 ) {
     override fun equals(other: Any?): Boolean {
         if (other === this) {

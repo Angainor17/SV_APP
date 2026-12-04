@@ -119,24 +119,24 @@ class ZLAndroidPaintContext(
             when (mode) {
                 FillMode.fullscreen -> {
                     val m = Matrix()
-                    m.preScale(1f * g.ScreenSize.Width / w, 1f * g.ScreenSize.Height / h)
+                    m.preScale(1f * g.screenSize.Width / w, 1f * g.screenSize.Height / h)
                     m.postTranslate((-g.LeftMargin).toFloat(), (-g.TopMargin).toFloat())
                     myCanvas.drawBitmap(wallpaper, m, myFillPaint)
                 }
 
                 FillMode.stretch -> {
                     val m = Matrix()
-                    val sw = 1f * g.ScreenSize.Width / w
-                    val sh = 1f * g.ScreenSize.Height / h
+                    val sw = 1f * g.screenSize.Width / w
+                    val sh = 1f * g.screenSize.Height / h
                     val scale: Float
                     var dx = g.LeftMargin.toFloat()
                     var dy = g.TopMargin.toFloat()
                     if (sw < sh) {
                         scale = sh
-                        dx += (scale * w - g.ScreenSize.Width) / 2
+                        dx += (scale * w - g.screenSize.Width) / 2
                     } else {
                         scale = sw
-                        dy += (scale * h - g.ScreenSize.Height) / 2
+                        dy += (scale * h - g.screenSize.Height) / 2
                     }
                     m.preScale(scale, scale)
                     m.postTranslate(-dx, -dy)
@@ -147,9 +147,9 @@ class ZLAndroidPaintContext(
                     val m = Matrix()
                     val dx = g.LeftMargin
                     val dy = g.TopMargin % h
-                    m.preScale(1f * g.ScreenSize.Width / w, 1f)
+                    m.preScale(1f * g.screenSize.Width / w, 1f)
                     m.postTranslate((-dx).toFloat(), (-dy).toFloat())
-                    var ch = g.AreaSize.Height + dy
+                    var ch = g.areaSize.Height + dy
                     while (ch > 0) {
                         myCanvas.drawBitmap(wallpaper, m, myFillPaint)
                         m.postTranslate(0f, h.toFloat())
@@ -161,9 +161,9 @@ class ZLAndroidPaintContext(
                     val m = Matrix()
                     val dx = g.LeftMargin % w
                     val dy = g.TopMargin
-                    m.preScale(1f, 1f * g.ScreenSize.Height / h)
+                    m.preScale(1f, 1f * g.screenSize.Height / h)
                     m.postTranslate((-dx).toFloat(), (-dy).toFloat())
-                    var cw = g.AreaSize.Width + dx
+                    var cw = g.areaSize.Width + dx
                     while (cw > 0) {
                         myCanvas.drawBitmap(wallpaper, m, myFillPaint)
                         m.postTranslate(w.toFloat(), 0f)
@@ -176,8 +176,8 @@ class ZLAndroidPaintContext(
                 -> {
                     val dx = g.LeftMargin % w
                     val dy = g.TopMargin % h
-                    val fullw = g.AreaSize.Width + dx
-                    val fullh = g.AreaSize.Height + dy
+                    val fullw = g.areaSize.Width + dx
+                    val fullh = g.areaSize.Height + dy
                     var cw = 0
                     while (cw < fullw) {
                         var ch = 0
@@ -200,8 +200,8 @@ class ZLAndroidPaintContext(
         myCanvas.drawRect(
             0f,
             0f,
-            myGeometry.AreaSize.Width.toFloat(),
-            myGeometry.AreaSize.Height.toFloat(),
+            myGeometry.areaSize.Width.toFloat(),
+            myGeometry.areaSize.Height.toFloat(),
             myFillPaint,
         )
     }
@@ -299,9 +299,9 @@ class ZLAndroidPaintContext(
         myFillPaint.color = ZLAndroidColorUtil.rgba(color, alpha)
     }
 
-    override fun getWidth(): Int = myGeometry.AreaSize.Width - myScrollbarWidth
+    override fun getWidth(): Int = myGeometry.areaSize.Width - myScrollbarWidth
 
-    override fun getHeight(): Int = myGeometry.AreaSize.Height
+    override fun getHeight(): Int = myGeometry.areaSize.Height
 
     override fun getStringWidth(string: CharArray, offset: Int, length: Int): Int {
         var containsSoftHyphen = false
@@ -433,27 +433,21 @@ class ZLAndroidPaintContext(
         screenHeight: Int,
         width: Int,
         height: Int,
-        @JvmField val LeftMargin: Int,
-        @JvmField val TopMargin: Int,
+        val LeftMargin: Int,
+        val TopMargin: Int,
     ) {
-        @JvmField
-        val ScreenSize: Size = Size(screenWidth, screenHeight)
+        val screenSize: Size = Size(screenWidth, screenHeight)
 
-        @JvmField
-        val AreaSize: Size = Size(width, height)
+        val areaSize: Size = Size(width, height)
     }
 
     companion object {
-        @JvmField
         val AntiAliasOption = ZLBooleanOption("Fonts", "AntiAlias", true)
 
-        @JvmField
         val DeviceKerningOption = ZLBooleanOption("Fonts", "DeviceKerning", false)
 
-        @JvmField
         val DitheringOption = ZLBooleanOption("Fonts", "Dithering", false)
 
-        @JvmField
         val SubpixelOption = ZLBooleanOption("Fonts", "Subpixel", false)
 
         private var ourWallpaperFile: ZLFile? = null

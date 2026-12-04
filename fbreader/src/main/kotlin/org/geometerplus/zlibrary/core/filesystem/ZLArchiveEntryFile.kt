@@ -47,7 +47,6 @@ abstract class ZLArchiveEntryFile protected constructor(
     }
 
     companion object {
-        @JvmStatic
         fun normalizeEntryName(entryName: String): String {
             var entryName = entryName
             while (entryName.startsWith("./")) {
@@ -75,7 +74,6 @@ abstract class ZLArchiveEntryFile protected constructor(
             return entryName
         }
 
-        @JvmStatic
         fun createArchiveEntryFile(archive: ZLFile?, entryName: String): ZLArchiveEntryFile? {
             if (archive == null) {
                 return null
@@ -88,7 +86,6 @@ abstract class ZLArchiveEntryFile protected constructor(
             }
         }
 
-        @JvmStatic
         fun archiveEntries(archive: ZLFile): List<ZLFile> =
             when (archive.myArchiveType and ZLFile.ArchiveType.ARCHIVE) {
                 ZLFile.ArchiveType.ZIP -> ZLZipEntryFile.archiveEntries(archive)

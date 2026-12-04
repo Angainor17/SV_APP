@@ -42,8 +42,8 @@ class TOCTree : ZLTree<TOCTree> {
     }
 
     class Reference(
-        @JvmField val ParagraphIndex: Int,
-        @JvmField val Model: ZLTextModel?,
+        val ParagraphIndex: Int,
+        val Model: ZLTextModel?,
     )
 
     companion object {

@@ -20,11 +20,10 @@
 package org.geometerplus.fbreader.book
 
 class UID(
-    @JvmField val type: String,
+    val type: String,
     id: String
 ) {
 
-    @JvmField
     val id: String = id.trim()
 
     override fun equals(other: Any?): Boolean {

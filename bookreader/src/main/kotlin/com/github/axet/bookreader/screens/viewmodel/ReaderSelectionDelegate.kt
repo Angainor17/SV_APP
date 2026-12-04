@@ -17,7 +17,6 @@ class ReaderSelectionDelegate(
     private val updateState: (ReaderState.Content) -> Unit,
     private val getFBReaderView: () -> FBReaderView?,
 ) {
-    private var lastShowTime: Long = 0L
     private var lastExplicitHideTime: Long = 0L
 
     companion object {
@@ -39,7 +38,6 @@ class ReaderSelectionDelegate(
             Timber.d("showSelection: suppressed (explicitly hidden $timeSinceExplicitHide ms ago)")
             return
         }
-        lastShowTime = System.currentTimeMillis()
         updateState(
             currentState.copy(
                 showSelection = true,
@@ -52,11 +50,6 @@ class ReaderSelectionDelegate(
     fun hide() {
         Timber.d("hideSelection called")
         val currentState = getState() ?: return
-        val timeSinceShow = System.currentTimeMillis() - lastShowTime
-        if (timeSinceShow < DEBOUNCE_MS) {
-            Timber.d("hideSelection: debounced (shown $timeSinceShow ms ago)")
-            return
-        }
         updateState(currentState.copy(showSelection = false))
     }
 

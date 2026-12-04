@@ -271,7 +271,7 @@ val showAtBottom = currentState.selectionEndY > currentState.selectionStartY
 - `startPage.index` / `endPage.index` — индексы символов в документе
 - Координаты в PDF-системе (origin снизу-слева), конвертируются через `ppage.toDevice()`
 - Поддерживает multi-page selection (startPage.page..endPage.page)
-- На планшетах (NativeView) pdfium инициализируется лениво только для текстовых операций
+- Единый pdfium-путь на всех устройствах — отдельной ленивой инициализации для текста нет
 
 ### FB2/EPUB (FBReader mode)
 
@@ -284,20 +284,29 @@ val showAtBottom = currentState.selectionEndY > currentState.selectionStartY
 
 ## Известные проблемы выделения
 
-### 1. Debounce для ShowSelection/HideSelection
+### 1. Debounce для ShowSelection/HideSelection (исправлено 2026-12-04)
 
-Есть race condition: при создании выделения сначала срабатывает SELECTION_HIDE_PANEL (из предыдущего
-состояния), затем SELECTION_SHOW_PANEL. Защита:
+Раньше hide тоже подавлялся, если с момента show прошло < 500 мс — быстрое явное закрытие панели
+не срабатывало. Теперь `hide()` применяется сразу, а debounce остался только на `show()` после
+явного закрытия:
 
 ```kotlin
-// ViewModel
-private val SELECTION_DEBOUNCE_MS = 500L
-private var lastSelectionShowTime = 0L
+// ReaderSelectionDelegate (упрощённо)
+private var lastExplicitHideTime = 0L
 
-fun hideSelection() {
-    val timeSinceShow = System.currentTimeMillis() - lastSelectionShowTime
-    if (timeSinceShow < SELECTION_DEBOUNCE_MS) return  // debounce
-    _state = state.copy(showSelection = false)
+fun show(...) {
+    if (System.currentTimeMillis() - lastExplicitHideTime < DEBOUNCE_MS) return
+    // ...
+}
+
+fun hide() {
+    updateState(currentState.copy(showSelection = false))
+}
+
+fun hidePanel() {
+    lastExplicitHideTime = System.currentTimeMillis()
+    updateState(currentState.copy(showSelection = false))
+    getFBReaderView()?.app?.runAction(ActionCode.SELECTION_CLEAR)
 }
 ```
 

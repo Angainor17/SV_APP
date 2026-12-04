@@ -35,7 +35,6 @@ open class PluginView {
 
         const val RENDER_MIN = 512 // минимальная ширина экрана
 
-        @JvmField
         val NEGATIVE = floatArrayOf(
             -1.0f, 0f, 0f, 0f, 255f, // красный
             0f, -1.0f, 0f, 0f, 255f, // зелёный
@@ -44,19 +43,12 @@ open class PluginView {
         )
     }
 
-    @JvmField
     var wallpaper: Bitmap? = null
-    @JvmField
     var wallpaperColor: Int = 0
-    @JvmField
     var paint: Paint = Paint() // цвет переднего плана / содержимого
-    @JvmField
     var current: PluginPage? = null
-    @JvmField
     var reflow: Boolean = false
-    @JvmField
     var reflowDebug: Boolean = false
-    @JvmField
     var reflower: Reflow? = null
 
     init {
@@ -69,12 +61,12 @@ open class PluginView {
     open fun updateTheme() {
         try {
             val app = FBReaderApp(null, BookCollectionShadow())
-            val wallpaper = app.BookTextView.getWallpaperFile()
+            val wallpaper = app.bookTextView.getWallpaperFile()
             if (wallpaper != null)
                 this.wallpaper = BitmapFactory.decodeStream(wallpaper.getInputStream())
             else
                 this.wallpaper = null
-            wallpaperColor = (0xff shl 24) or app.BookTextView.getBackgroundColor()!!.intValue()
+            wallpaperColor = (0xff shl 24) or app.bookTextView.getBackgroundColor()!!.intValue()
             if (ColorUtils.calculateLuminance(wallpaperColor) < 0.5f && this !is ComicsPlugin.ComicsView)
                 paint.colorFilter = ColorMatrixColorFilter(NEGATIVE)
             else
@@ -661,7 +653,6 @@ open class PluginView {
             /**
              * Вычисляет нечётный индекс.
              */
-            @JvmStatic
             fun odd(i: Int): Int {
                 return ((i + 1) / 2) * ((i + 1) % 2 - i % 2)
             }
@@ -669,7 +660,6 @@ open class PluginView {
             /**
              * Вычисляет нечётную страницу.
              */
-            @JvmStatic
             fun odd(page: Int, i: Int, max: Int): Int {
                 var p = page + odd(i)
                 if (page <= i / 2)
@@ -767,13 +757,9 @@ open class PluginView {
          * Границы выделения.
          */
         class Bounds {
-            @JvmField
             var rr: Array<Rect>? = null
-            @JvmField
             var reverse: Boolean = false
-            @JvmField
             var start: Boolean = false
-            @JvmField
             var end: Boolean = false
         }
 
@@ -781,17 +767,17 @@ open class PluginView {
          * Страница выделения.
          */
         class Page(
-            @JvmField val page: Int,
-            @JvmField val w: Int,
-            @JvmField val h: Int
+            val page: Int,
+            val w: Int,
+            val h: Int
         )
 
         /**
          * Точка выделения.
          */
         class Point(
-            @JvmField var x: Int,
-            @JvmField var y: Int
+            var x: Int,
+            var y: Int
         ) {
             constructor(p: android.graphics.Point) : this(p.x, p.y)
         }
@@ -801,11 +787,8 @@ open class PluginView {
      * Ссылка в документе.
      */
     class Link {
-        @JvmField
         var url: String? = null
-        @JvmField
         var index: Int = 0
-        @JvmField
         var rect: Rect? = null
 
         constructor(url: String?, index: Int, rect: Rect?) {
@@ -859,9 +842,7 @@ open class PluginView {
          * Границы найденного текста.
          */
         class Bounds {
-            @JvmField
             var rr: Array<Rect>? = null
-            @JvmField
             var highlight: Array<Rect>? = null
         }
     }

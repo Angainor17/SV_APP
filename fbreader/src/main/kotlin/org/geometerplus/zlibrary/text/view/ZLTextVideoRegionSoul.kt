@@ -21,7 +21,7 @@ package org.geometerplus.zlibrary.text.view
 
 class ZLTextVideoRegionSoul(
     position: ZLTextPosition,
-    @JvmField val VideoElement: ZLTextVideoElement
+    val VideoElement: ZLTextVideoElement
 ) : ZLTextRegion.Soul(
     position.paragraphIndex,
     position.elementIndex,

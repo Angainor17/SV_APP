@@ -23,10 +23,8 @@ import java.util.LinkedList
 import java.util.Locale
 
 object MiscUtil {
-    @JvmStatic
     fun isEmptyString(s: String?): Boolean = s == null || "" == s
 
-    @JvmStatic
     fun <T> listsEquals(list1: List<T>?, list2: List<T>?): Boolean {
         if (list1 == null) {
             return list2 == null || list2.isEmpty()
@@ -40,7 +38,6 @@ object MiscUtil {
         return list1.containsAll(list2)
     }
 
-    @JvmStatic
     fun <K, V> mapsEquals(map1: Map<K, V>?, map2: Map<K, V>?): Boolean {
         if (map1 == null) {
             return map2 == null || map2.isEmpty()
@@ -51,12 +48,10 @@ object MiscUtil {
         return map1 == map2
     }
 
-    @JvmStatic
     fun matchesIgnoreCase(text: String, lowerCasePattern: String): Boolean =
         text.length >= lowerCasePattern.length &&
             text.lowercase(Locale.ROOT).indexOf(lowerCasePattern) >= 0
 
-    @JvmStatic
     fun join(list: List<String>?, delimiter: String): String {
         if (list == null || list.isEmpty()) {
             return ""
@@ -64,7 +59,6 @@ object MiscUtil {
         return list.joinToString(delimiter)
     }
 
-    @JvmStatic
     fun split(str: String?, delimiter: String): List<String> {
         if (str == null || "" == str) {
             return emptyList()
@@ -73,7 +67,6 @@ object MiscUtil {
     }
 
     // splits str on any space symbols, keeps quoted substrings
-    @JvmStatic
     fun smartSplit(str: String): List<String> {
         val tokens = LinkedList<String>()
         val regex = Regex("""([^"\s:;]+|".+?")""")

@@ -65,7 +65,6 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         // старое поведение.
         private val PDFIUM_CONFIG = Config(alreadyClosedBehavior = AlreadyClosedBehavior.IGNORE)
 
-        @JvmStatic
         fun create(info: Storage.Info): PDFPlugin = PDFPlugin(info)
     }
 
@@ -74,7 +73,6 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         return PdfiumView(file)
     }
 
-    @Throws(BookReadingException::class)
     override fun readMetainfo(book: AbstractBook) {
         val f = BookUtil.fileByBook(book)
         val file = File(f.getPath())
@@ -97,11 +95,9 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
     }
 
-    @Throws(BookReadingException::class)
     override fun readUids(book: AbstractBook) {
     }
 
-    @Throws(BookReadingException::class)
     override fun detectLanguageAndEncoding(book: AbstractBook) {
     }
 
@@ -129,11 +125,10 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
 
     override fun supportedEncodings(): EncodingCollection? = null
 
-    @Throws(BookReadingException::class)
     override fun readModel(model: BookModel) {
-        val m = PDFTextModel(BookUtil.fileByBook(model.Book))
+        val m = PDFTextModel(BookUtil.fileByBook(model.book))
         model.setBookTextModel(m)
-        loadTOC(m.document.getTableOfContents(), model.TOCTree)
+        loadTOC(m.document.getTableOfContents(), model.tocTree)
     }
 
     /**
@@ -602,20 +597,26 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
                 pages.put(i, rr)
                 return rr
             }
-            val text = pg.openTextPage()
-            val pattern = str.lowercase(Locale.US)
-            val count = text.textPageCountChars()
-            if (count > 0) {
-                val txt = (text.textPageGetText(0, count) ?: "").lowercase(Locale.US)
-                var idx = txt.indexOf(pattern)
-                while (idx != -1) {
-                    rr.add(SearchResult(i, idx, pattern.length))
-                    idx = txt.indexOf(pattern, idx + 1)
+            try {
+                val text = pg.openTextPage()
+                try {
+                    val pattern = str.lowercase(Locale.US)
+                    val count = text.textPageCountChars()
+                    if (count > 0) {
+                        val txt = (text.textPageGetText(0, count) ?: "").lowercase(Locale.US)
+                        var idx = txt.indexOf(pattern)
+                        while (idx != -1) {
+                            rr.add(SearchResult(i, idx, pattern.length))
+                            idx = txt.indexOf(pattern, idx + 1)
+                        }
+                    }
+                    pages.put(i, rr)
+                } finally {
+                    text.close()
                 }
+            } finally {
+                pg.close()
             }
-            pages.put(i, rr)
-            text.close()
-            pg.close()
             return rr
         }
 
@@ -623,25 +624,31 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             val bounds = Bounds()
             val list = pages.get(page.page) ?: return null
             val p = document.openPage(page.page) ?: return null
-            val t = p.openTextPage()
-            val rr = ArrayList<Rect>()
-            for (r in list) {
-                val hh = ArrayList<Rect>()
-                val n = t.textPageCountRects(r.start, r.count)
-                for (i in 0 until n) {
-                    val b = t.textPageGetRect(i)!!
-                    val rect = p.mapRectToDevice(0, 0, page.w, page.h, 0, b)
-                    rr.add(rect)
-                    hh.add(rect)
+            try {
+                val t = p.openTextPage()
+                try {
+                    val rr = ArrayList<Rect>()
+                    for (r in list) {
+                        val hh = ArrayList<Rect>()
+                        val n = t.textPageCountRects(r.start, r.count)
+                        for (i in 0 until n) {
+                            val b = t.textPageGetRect(i)!!
+                            val rect = p.mapRectToDevice(0, 0, page.w, page.h, 0, b)
+                            rr.add(rect)
+                            hh.add(rect)
+                        }
+                        if (matchIndex >= 0 && r == all[matchIndex]) {
+                            bounds.highlight = hh.toTypedArray()
+                        }
+                    }
+                    bounds.rr = rr.toTypedArray()
+                    return bounds
+                } finally {
+                    t.close()
                 }
-                if (matchIndex >= 0 && r == all[matchIndex]) {
-                    bounds.highlight = hh.toTypedArray()
-                }
+            } finally {
+                p.close()
             }
-            bounds.rr = rr.toTypedArray()
-            t.close()
-            p.close()
-            return bounds
         }
 
         override fun getCount(): Int = all.size
@@ -770,8 +777,11 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
 
         internal fun load(index: Int) {
             val p = document.requirePage(index)
-            pageBox = Plugin.Box(0, 0, p.getPageWidthPoint(), p.getPageHeightPoint())
-            p.close()
+            try {
+                pageBox = Plugin.Box(0, 0, p.getPageWidthPoint(), p.getPageHeightPoint())
+            } finally {
+                p.close()
+            }
             dpi = POINTS_DPI
         }
     }
@@ -837,10 +847,16 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
                 bm.recycle()
                 return null
             }
-            p.renderPageBitmap(bm, 0, 0, bm.width, bm.height, renderAnnot = false, textMask = false)
-            p.close()
-            bm.density = r.dpi
-            return bm
+            try {
+                p.renderPageBitmap(bm, 0, 0, bm.width, bm.height, renderAnnot = false, textMask = false)
+                bm.density = r.dpi
+                return bm
+            } catch (e: Throwable) {
+                bm.recycle()
+                throw e
+            } finally {
+                p.close()
+            }
         }
 
         override fun draw(
@@ -857,11 +873,14 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             val render = r.renderRect()
             val p = document.openPage(r.pageNumber) ?: return
             val bm = createBitmap(r.pageBox!!.w, r.pageBox!!.h, c)
-            bm.eraseColor(FBReaderView.PAGE_PAPER_COLOR)
-            p.renderPageBitmap(bm, 0, 0, bm.width, bm.height, renderAnnot = false, textMask = false)
-            p.close()
-            bitmap.drawBitmap(bm, render.toRect(bm.width, bm.height), render.dst!!, paint)
-            bm.recycle()
+            try {
+                bm.eraseColor(FBReaderView.PAGE_PAPER_COLOR)
+                p.renderPageBitmap(bm, 0, 0, bm.width, bm.height, renderAnnot = false, textMask = false)
+                bitmap.drawBitmap(bm, render.toRect(bm.width, bm.height), render.dst!!, paint)
+            } finally {
+                p.close()
+                bm.recycle()
+            }
         }
 
         override fun select(
@@ -898,17 +917,19 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
 
         override fun getLinks(page: PluginView.Selection.Page): Array<Link>? {
             val p = document.openPage(page.page) ?: return null
-            val ll = p.getPageLinks()
-            val links = Array(ll.size) { i ->
-                val l = ll[i]
-                Link(
-                    l.uri,
-                    l.destPageIdx ?: -1,
-                    p.mapRectToDevice(0, 0, page.w, page.h, 0, l.bounds)
-                )
+            try {
+                val ll = p.getPageLinks()
+                return Array(ll.size) { i ->
+                    val l = ll[i]
+                    Link(
+                        l.uri,
+                        l.destPageIdx ?: -1,
+                        p.mapRectToDevice(0, 0, page.w, page.h, 0, l.bounds)
+                    )
+                }
+            } finally {
+                p.close()
             }
-            p.close()
-            return links
         }
 
         override fun search(text: String): Search? {
@@ -928,11 +949,16 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         override fun getPageText(pageNum: Int): String? {
             try {
                 val page = document.openPage(pageNum) ?: return null
-                val text = page.openTextPage()
-                val result = text.textPageGetText(0, text.textPageCountChars())
-                text.close()
-                page.close()
-                return result
+                try {
+                    val text = page.openTextPage()
+                    try {
+                        return text.textPageGetText(0, text.textPageCountChars())
+                    } finally {
+                        text.close()
+                    }
+                } finally {
+                    page.close()
+                }
             } catch (e: Throwable) {
                 Timber.tag(TAG).e(e, "PdfiumView.getPageText() error getting text for page $pageNum")
             }

@@ -49,13 +49,13 @@ import kotlin.concurrent.Volatile
 import kotlin.math.abs
 
 open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
-    val PrepareService: ExecutorService = Executors.newSingleThreadExecutor()
+    val prepareService: ExecutorService = Executors.newSingleThreadExecutor()
 
     private val myPaint = Paint()
 
     private val myBitmapManager = BitmapManagerImpl(this)
     private val mySystemInfo: SystemInfo
-    var ZLApplication: ZLApplicationInstance = ZLApplicationInstance()
+    var zlApplication: ZLApplicationInstance = ZLApplicationInstance()
     private var myFooterBitmap: Bitmap? = null
     private var myAnimationProvider: AnimationProvider? = null
     private var myAnimationType: ZLViewEnums.Animation? = null
@@ -321,7 +321,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         drawFooter(canvas, null)
         post(object : Runnable {
             override fun run() {
-                PrepareService.execute(object : Runnable {
+                prepareService.execute(object : Runnable {
                     override fun run() {
                         val view = ZLApplication.Instance().getCurrentView()!!
                         val context = ZLAndroidPaintContext(

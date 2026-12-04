@@ -462,25 +462,37 @@ class FeatureViewModelTest {
 
 ### Конфигурация
 
-Файл `detekt.yml` в корне проекта:
+Конфигурация лежит в `config/detekt/detekt.yml`. Плагин применяется в корневом `build.gradle.kts`
+ко всем подпроектам (типорезолвинг для каждого модуля отдельно), отчёты пишутся в
+`<module>/build/reports/detekt/`.
+
+Ключевые отличия от дефолтов (detekt 2.0: параметры переименованы — `threshold` → `allowedLines` и т.п.):
 
 ```yaml
 complexity:
   LongMethod:
-    threshold: 60
+    allowedLines: 60
+    ignoreAnnotated: [ 'Composable' ]
   LongParameterList:
-    threshold: 6
+    allowedFunctionParameters: 8
+    allowedConstructorParameters: 8
+    ignoreDefaultParameters: true
   CyclomaticComplexMethod:
-    threshold: 15
+    allowedComplexity: 20
+    ignoreAnnotated: [ 'Composable' ]
 
 style:
   MaxLineLength:
     maxLineLength: 120
+    ignoreAnnotated: [ 'Composable' ]
 
-formatting:
-  ImportOrdering:
-    active: true
+exceptions:
+  TooGenericExceptionThrown:
+    active: true   # RuntimeException, Exception, Throwable, Error запрещены
 ```
+
+Composable-функции исключены из лимитов длины/сложности/длины строки: декомпозиция Compose-дерева
+по вспомогательным функциям ухудшает читаемость сильнее, чем длинный `Column { ... }`.
 
 ### Запуск
 
@@ -489,11 +501,15 @@ formatting:
 ./gradlew detekt
 
 # Проверка конкретного модуля
-./gradlew :feature:detekt
+./gradlew :app:detekt
 
-# Автоматическое исправление
-./gradlew detekt --auto-correct
+# Ktlint-проверка форматирования
+./gradlew ktlintCheck
 ```
+
+Detekt не поддерживает auto-correct для большинства правил; исправления вносятся рефакторингом.
+Подавления (`@Suppress`, `// detekt:...`) используем только для ложных срабатываний, но не для
+устранения замечаний.
 
 ---
 

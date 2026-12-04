@@ -21,7 +21,7 @@ package org.geometerplus.fbreader.fbreader
 
 internal class ExitAction(fbreader: FBReaderApp) : FBAction(fbreader) {
     override fun run(vararg params: Any?) {
-        if (Reader.getCurrentView() !== Reader.BookTextView) {
+        if (Reader.getCurrentView() !== Reader.bookTextView) {
             Reader.showBookTextView()
         } else {
             Reader.closeWindow()

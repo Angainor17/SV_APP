@@ -5,85 +5,72 @@ package org.amse.ys.zip
  * constructor, all fields are final.
  */
 class LocalFileHeader {
-    @JvmField
-    var FileName: String? = null
-    @JvmField
-    var Signature: Int = 0
-    @JvmField
-    var Version: Int = 0
-    @JvmField
-    var Flags: Int = 0
-    @JvmField
-    var CompressionMethod: Int = 0
-    @JvmField
-    var ModificationTime: Int = 0
-    @JvmField
-    var ModificationDate: Int = 0
-    @JvmField
-    var CRC32: Int = 0
-    @JvmField
-    var CompressedSize: Int = 0
-    @JvmField
-    var UncompressedSize: Int = 0
-    @JvmField
-    var NameLength: Int = 0
-    @JvmField
-    var ExtraLength: Int = 0
-    @JvmField
-    var DataOffset: Int = 0
+    var fileName: String? = null
+    var signature: Int = 0
+    var version: Int = 0
+    var flags: Int = 0
+    var compressionMethod: Int = 0
+    var modificationTime: Int = 0
+    var modificationDate: Int = 0
+    var crc32: Int = 0
+    var compressedSize: Int = 0
+    var uncompressedSize: Int = 0
+    var nameLength: Int = 0
+    var extraLength: Int = 0
+    var dataOffset: Int = 0
 
     fun readFrom(stream: MyBufferedInputStream) {
-        Signature = stream.read4Bytes()
-        when (Signature) {
+        signature = stream.read4Bytes()
+        when (signature) {
             END_OF_CENTRAL_DIRECTORY_SIGNATURE -> {
                 stream.skip(16L)
                 val comment = stream.read2Bytes()
                 stream.skip(comment.toLong())
             }
             FOLDER_HEADER_SIGNATURE -> {
-                Version = stream.read4Bytes()
-                Flags = stream.read2Bytes()
-                CompressionMethod = stream.read2Bytes()
-                ModificationTime = stream.read2Bytes()
-                ModificationDate = stream.read2Bytes()
-                CRC32 = stream.read4Bytes()
-                CompressedSize = stream.read4Bytes()
-                UncompressedSize = stream.read4Bytes()
-                if (CompressionMethod == 0 && CompressedSize != UncompressedSize) {
-                    CompressedSize = UncompressedSize
+                version = stream.read4Bytes()
+                flags = stream.read2Bytes()
+                compressionMethod = stream.read2Bytes()
+                modificationTime = stream.read2Bytes()
+                modificationDate = stream.read2Bytes()
+                crc32 = stream.read4Bytes()
+                compressedSize = stream.read4Bytes()
+                uncompressedSize = stream.read4Bytes()
+                if (compressionMethod == 0 && compressedSize != uncompressedSize) {
+                    compressedSize = uncompressedSize
                 }
-                NameLength = stream.read2Bytes()
-                ExtraLength = stream.read2Bytes()
+                nameLength = stream.read2Bytes()
+                extraLength = stream.read2Bytes()
                 val comment = stream.read2Bytes()
                 stream.skip(12L)
-                FileName = stream.readString(NameLength)
-                stream.skip(ExtraLength.toLong())
+                fileName = stream.readString(nameLength)
+                stream.skip(extraLength.toLong())
                 stream.skip(comment.toLong())
             }
             FILE_HEADER_SIGNATURE -> {
-                Version = stream.read2Bytes()
-                Flags = stream.read2Bytes()
-                CompressionMethod = stream.read2Bytes()
-                ModificationTime = stream.read2Bytes()
-                ModificationDate = stream.read2Bytes()
-                CRC32 = stream.read4Bytes()
-                CompressedSize = stream.read4Bytes()
-                UncompressedSize = stream.read4Bytes()
-                if (CompressionMethod == 0 && CompressedSize != UncompressedSize) {
-                    CompressedSize = UncompressedSize
+                version = stream.read2Bytes()
+                flags = stream.read2Bytes()
+                compressionMethod = stream.read2Bytes()
+                modificationTime = stream.read2Bytes()
+                modificationDate = stream.read2Bytes()
+                crc32 = stream.read4Bytes()
+                compressedSize = stream.read4Bytes()
+                uncompressedSize = stream.read4Bytes()
+                if (compressionMethod == 0 && compressedSize != uncompressedSize) {
+                    compressedSize = uncompressedSize
                 }
-                NameLength = stream.read2Bytes()
-                ExtraLength = stream.read2Bytes()
-                FileName = stream.readString(NameLength)
-                stream.skip(ExtraLength.toLong())
+                nameLength = stream.read2Bytes()
+                extraLength = stream.read2Bytes()
+                fileName = stream.readString(nameLength)
+                stream.skip(extraLength.toLong())
             }
             DATA_DESCRIPTOR_SIGNATURE -> {
-                CRC32 = stream.read4Bytes()
-                CompressedSize = stream.read4Bytes()
-                UncompressedSize = stream.read4Bytes()
+                crc32 = stream.read4Bytes()
+                compressedSize = stream.read4Bytes()
+                uncompressedSize = stream.read4Bytes()
             }
         }
-        DataOffset = stream.offset()
+        dataOffset = stream.offset()
     }
 
     companion object {

@@ -82,7 +82,7 @@ class BitmapManagerImpl(private val myWidget: ZLAndroidWidget) : BitmapManager {
                 return i
             }
         }
-        throw RuntimeException("That's impossible")
+        throw IllegalStateException("No bitmap slot available: all $SIZE indexes are current")
     }
 
     fun reset() {

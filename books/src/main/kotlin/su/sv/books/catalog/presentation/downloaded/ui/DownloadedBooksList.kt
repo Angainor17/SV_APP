@@ -64,7 +64,7 @@ fun DownloadedBooksList(
     modifier: Modifier = Modifier,
     showSwipeHint: Boolean = false,
     onSwipeHintShown: () -> Unit = {},
-    resetKey: Any? = null,
+    resetKey: Int = 0,
     deletingBookId: String? = null,
 ) {
     val formFactor = LocalDeviceFormFactor.current
@@ -183,7 +183,7 @@ private fun DownloadedBooksListCompact(
     onDeleteRequest: (UiDownloadedBook) -> Unit,
     showSwipeHint: Boolean,
     onSwipeHintShown: () -> Unit,
-    resetKey: Any?,
+    resetKey: Int,
     deletingBookId: String?,
     modifier: Modifier,
 ) {
@@ -231,7 +231,7 @@ private fun SwipeableBookItem(
     onDeleteRequest: () -> Unit,
     showHint: Boolean,
     onHintShown: () -> Unit,
-    resetKey: Any?,
+    resetKey: Int,
     isDeleting: Boolean,
 ) {
     val windowInfo = LocalWindowInfo.current

@@ -60,24 +60,19 @@ AnimatedVisibility)
 
 ---
 
-### BUG-004: Выделение текста в PDF на планшетах
+### BUG-004: Выделение текста в PDF на планшетах (устранено миграцией pdfium)
 
-**Статус**: В процессе (задокументирован в `memory/tablet-pdf-selection-fix.md`)
+**Статус**: Устранено — планшетного `NativeView` больше нет, все устройства рендерят через
+`io.legere:pdfiumandroid`, отдельной ленивой инициализации `initTextDoc()` не требуется.
 
-**Симптом**: На планшетах (NativeView) выделение текста требует инициализации pdfium (
-`initTextDoc()`), что занимает время. При первом long press pdfium может быть не инициализирован,
-выделение не создаётся.
-
-**Причина**: На планшетах используется Android PdfRenderer для рендеринга, но pdfium
-инициализируется лениво при первом запросе выделения.
-
-**Файлы**: `app/PDFPlugin.kt` (NativeView.initTextDoc, NativeView.select)
+**История**: на планшетах рендер шёл через Android PdfRenderer, а pdfium поднимался лениво при
+первом long press; первый запрос мог не создать выделение, пока pdfium инициализировался.
 
 ---
 
 ## Решённые проблемы (для истории)
 
-### BUG-100: Краш PDF на планшетах (FIXED)
+### BUG-100: Краш PDF на планшетах (FIXED, решение заменено)
 
 Задокументирован в `memory/tablet-pdf-renderer-fix.md`.
 
@@ -92,6 +87,9 @@ private fun isTabletDevice(info: Storage.Info): Boolean {
     return screenSize >= 7.0
 }
 ```
+
+**Позже**: развилка удалена. Текущий pdfium (`io.legere:pdfiumandroid`, 16KB alignment) не падает
+на планшетах, поэтому все устройства используют единый `PdfiumView`.
 
 ---
 
@@ -130,20 +128,14 @@ var fbReaderView: FBReaderView? = null  // ОПАСНО! View reference в ViewM
 
 ---
 
-### TD-003: SELECTION_DEBOUNCE hack
+### TD-003: SELECTION_DEBOUNCE hack (исправлено 2026-12-04)
 
-В ViewModel задан debounce 500мс для скрытия панели выделения:
+Debounce удалён из `hide()`: раннее явное закрытие панели больше не подавляется. Подавление
+осталось только на `show()` — в течение 500 мс после `hidePanel()` (защита от асинхронного
+`SELECTION_SHOW_PANEL`). Подробности — `SELECTION.md`, раздел «Известные проблемы выделения».
 
-```kotlin
-private val SELECTION_DEBOUNCE_MS = 500L
-```
-
-**Причина**: Race condition между `SELECTION_HIDE_PANEL` (когда выделение завершается) и
-`SELECTION_SHOW_PANEL` (когда новое выделение создано). FBReader посылает события асинхронно,
-порядок не гарантирован.
-
-**Риск**: Если пользователь очень быстро скрывает выделение после создания (<500мс), панель не
-закроется.
+**Что осталось рискованным:** новый вызов `show()` в первые 500 мс после `hidePanel()` будет
+проигнорирован; это осознанный компромисс против мигания панели.
 
 ---
 
@@ -197,23 +189,26 @@ inner class ReflowMap<V> : HashMap<ZLTextPosition, V>() {
 
 ---
 
-### NativeView (планшет): не закрываем страницу после draw
+### NativeView (планшет): не закрываем страницу после draw (устранено, код удалён)
+
+Раньше на планшетах использовался отдельный путь на Android `PdfRenderer` (`NativeView`), где
+страница жила между `draw()` и закрывалась только при следующем `loadPage()`. Сейчас весь PDF
+работает через pdfium (`io.legere:pdfiumandroid`), страница открывается на время операции и
+закрывается в `finally`:
 
 ```kotlin
-// PDFPlugin.kt, NativeView.draw()
-// НЕ закрываем страницу здесь - она нужна для PagerWidget.getPageRect()
-// Страница будет закрыта при следующем вызове loadPage() или в close()
+// PDFPlugin.kt, PdfiumView.render()/draw()
+val p = document.openPage(index) ?: return
+try {
+    // renderPageBitmap / draw
+} finally {
+    p.close()
+    bm.recycle()
+}
 ```
 
-PdfRenderer.Page должна быть закрыта перед открытием следующей. Если не закрыть сейчас,
-`getPageRect()` в PagerWidget может использовать страницу после вызова. Поэтому закрываем в начале
-следующего `draw()`:
-
-```kotlin
-curr.page?.close()
-curr.page = null
-val r = NativePage(curr, index, w, h)
-```
+`PagerWidget.getPageRect()` страницу не открывает, поэтому сценария «закрыта раньше, чем её
+использовали» больше нет.
 
 ---
 
@@ -276,9 +271,8 @@ boolean scrollCentered;
 
 ### PDFPlugin.kt
 
-- `// Ограничиваем масштаб на больших экранах, чтобы избежать краша pdfium` — magic number 2000px
-- `// На планшетах используем PdfRenderer (стабильный), pdfium крашится при открытии` — временное
-  решение
+- `// Ограничиваем масштаб на больших экранах, чтобы избежать чрезмерного потребления памяти` —
+  magic number 2000px (актуальный комментарий в коде)
 
 ### ReaderContent.kt
 

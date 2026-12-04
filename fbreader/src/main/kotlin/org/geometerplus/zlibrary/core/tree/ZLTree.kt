@@ -26,11 +26,9 @@ import kotlin.jvm.Volatile
 
 @Suppress("UNCHECKED_CAST")
 abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
-    @JvmField
-    val Parent: T?
+    val parent: T?
 
-    @JvmField
-    val Level: Int
+    val level: Int
 
     private var mySize: Int = 1
 
@@ -51,12 +49,12 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
                 "`position` value equals $pos but must be in range [0; ${parent.subtrees().size}]"
             )
         }
-        Parent = parent
+        this.parent = parent
         if (parent != null) {
-            Level = parent.Level + 1
+            this.level = parent.level + 1
             parent.addSubtree(this as T, pos)
         } else {
-            Level = 0
+            this.level = 0
         }
     }
 
@@ -96,7 +94,7 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
                 }
             }
         }
-        throw RuntimeException("That's impossible!!!")
+        throw IllegalStateException("Tree paragraph index out of bounds: $i")
     }
 
     @Synchronized
@@ -116,7 +114,7 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
             var parent: ZLTree<*>? = this
             while (parent != null) {
                 parent.mySize += subtreeSize
-                parent = parent.Parent
+                parent = parent.parent
             }
         }
     }
@@ -136,12 +134,12 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
 
     fun removeSelf() {
         val subtreeSize = getSize()
-        var parent: ZLTree<*>? = Parent
+        var parent: ZLTree<*>? = parent
         if (parent != null) {
             (parent.mySubtrees!! as MutableList<Any?>).remove(this)
             while (parent != null) {
                 parent.mySize -= subtreeSize
-                parent = parent.Parent
+                parent = parent.parent
             }
         }
     }
@@ -151,10 +149,10 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
         mySubtrees?.clear()
         mySize = 1
         if (subtreesSize > 0) {
-            var parent: ZLTree<*>? = Parent
+            var parent: ZLTree<*>? = parent
             while (parent != null) {
                 parent.mySize -= subtreesSize
-                parent = parent.Parent
+                parent = parent.parent
             }
         }
     }
@@ -179,14 +177,14 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
 
         override fun next(): T {
             val element = myCurrentElement!!
-            if (element.hasChildren() && element.Level < myMaxLevel) {
+            if (element.hasChildren() && element.level < myMaxLevel) {
                 myCurrentElement = element.mySubtrees!![0]
                 myIndexStack.add(0)
             } else {
                 var parent = element
                 while (myIndexStack.isNotEmpty()) {
                     val index = myIndexStack.removeLast() + 1
-                    parent = parent.Parent!!
+                    parent = parent.parent!!
                     synchronized(parent.mySubtrees!!) {
                         if (parent.mySubtrees!!.size > index) {
                             myCurrentElement = parent.mySubtrees!![index]

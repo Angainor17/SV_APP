@@ -38,7 +38,7 @@ interface ZLViewEnums {
     }
 
     @Suppress("EnumEntryName")
-    enum class Direction(@JvmField val IsHorizontal: Boolean) {
+    enum class Direction(val IsHorizontal: Boolean) {
         leftToRight(true), rightToLeft(true), up(false), down(false)
     }
 

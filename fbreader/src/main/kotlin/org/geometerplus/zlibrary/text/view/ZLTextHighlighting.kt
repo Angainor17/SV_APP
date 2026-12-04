@@ -41,9 +41,9 @@ abstract class ZLTextHighlighting : Comparable<ZLTextHighlighting> {
 
     fun intersects(page: ZLTextPage): Boolean =
         !isEmpty() &&
-            !page.StartCursor.isNull() && !page.EndCursor.isNull() &&
-            page.StartCursor.compareTo(getEndPosition()!!) < 0 &&
-            page.EndCursor.compareTo(getStartPosition()!!) > 0
+            !page.startCursor.isNull() && !page.endCursor.isNull() &&
+            page.startCursor.compareTo(getEndPosition()!!) < 0 &&
+            page.endCursor.compareTo(getStartPosition()!!) > 0
 
     fun intersects(region: ZLTextRegion): Boolean {
         val soul = region.soul
@@ -55,7 +55,7 @@ abstract class ZLTextHighlighting : Comparable<ZLTextHighlighting> {
     fun hull(page: ZLTextPage): Hull {
         val startPosition = getStartPosition()!!
         val endPosition = getEndPosition()!!
-        val areas = page.TextElementMap.areas()
+        val areas = page.textElementMap.areas()
         var startIndex = 0
         var endIndex = 0
         for (i in areas.indices) {

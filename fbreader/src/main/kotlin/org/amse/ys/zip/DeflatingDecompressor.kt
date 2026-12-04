@@ -28,11 +28,11 @@ internal class DeflatingDecompressor(
             myInflatorId = -1
         }
         myStream = inputStream
-        myCompressedAvailable = header.CompressedSize
+        myCompressedAvailable = header.compressedSize
         if (myCompressedAvailable <= 0) {
             myCompressedAvailable = Integer.MAX_VALUE
         }
-        myAvailable = header.UncompressedSize
+        myAvailable = header.uncompressedSize
         if (myAvailable <= 0) {
             myAvailable = Integer.MAX_VALUE
         }

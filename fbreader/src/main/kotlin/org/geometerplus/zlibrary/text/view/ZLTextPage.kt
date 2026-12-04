@@ -22,26 +22,19 @@ package org.geometerplus.zlibrary.text.view
 import java.util.ArrayList
 
 class ZLTextPage {
-    @JvmField
-    val StartCursor = ZLTextWordCursor()
+    val startCursor = ZLTextWordCursor()
 
-    @JvmField
-    val EndCursor = ZLTextWordCursor()
+    val endCursor = ZLTextWordCursor()
 
-    @JvmField
-    val LineInfos = ArrayList<ZLTextLineInfo>()
+    val lineInfos = ArrayList<ZLTextLineInfo>()
 
-    @JvmField
-    var TextElementMap = ZLTextElementAreaVector()
+    var textElementMap = ZLTextElementAreaVector()
 
-    @JvmField
     var topMargin: Int = 0
 
-    @JvmField
-    var Column0Height: Int = 0
+    var column0Height: Int = 0
 
-    @JvmField
-    var PaintState: Int = PaintStateEnum.NOTHING_TO_PAINT
+    var paintState: Int = PaintStateEnum.NOTHING_TO_PAINT
 
     private var myColumnWidth: Int = 0
     private var myHeight: Int = 0
@@ -55,67 +48,67 @@ class ZLTextPage {
         myHeight = height
         myTwoColumnView = twoColumnView
 
-        if (PaintState != PaintStateEnum.NOTHING_TO_PAINT) {
-            LineInfos.clear()
+        if (paintState != PaintStateEnum.NOTHING_TO_PAINT) {
+            lineInfos.clear()
             if (keepEndNotStart) {
-                if (!EndCursor.isNull()) {
-                    StartCursor.reset()
-                    PaintState = PaintStateEnum.END_IS_KNOWN
-                } else if (!StartCursor.isNull()) {
-                    EndCursor.reset()
-                    PaintState = PaintStateEnum.START_IS_KNOWN
+                if (!endCursor.isNull()) {
+                    startCursor.reset()
+                    paintState = PaintStateEnum.END_IS_KNOWN
+                } else if (!startCursor.isNull()) {
+                    endCursor.reset()
+                    paintState = PaintStateEnum.START_IS_KNOWN
                 }
             } else {
-                if (!StartCursor.isNull()) {
-                    EndCursor.reset()
-                    PaintState = PaintStateEnum.START_IS_KNOWN
-                } else if (!EndCursor.isNull()) {
-                    StartCursor.reset()
-                    PaintState = PaintStateEnum.END_IS_KNOWN
+                if (!startCursor.isNull()) {
+                    endCursor.reset()
+                    paintState = PaintStateEnum.START_IS_KNOWN
+                } else if (!endCursor.isNull()) {
+                    startCursor.reset()
+                    paintState = PaintStateEnum.END_IS_KNOWN
                 }
             }
         }
     }
 
     fun reset() {
-        StartCursor.reset()
-        EndCursor.reset()
-        LineInfos.clear()
-        PaintState = PaintStateEnum.NOTHING_TO_PAINT
+        startCursor.reset()
+        endCursor.reset()
+        lineInfos.clear()
+        paintState = PaintStateEnum.NOTHING_TO_PAINT
     }
 
     fun moveStartCursor(cursor: ZLTextParagraphCursor) {
-        StartCursor.setCursor(cursor)
-        EndCursor.reset()
-        LineInfos.clear()
-        PaintState = PaintStateEnum.START_IS_KNOWN
+        startCursor.setCursor(cursor)
+        endCursor.reset()
+        lineInfos.clear()
+        paintState = PaintStateEnum.START_IS_KNOWN
     }
 
     fun moveStartCursor(paragraphIndex: Int, wordIndex: Int, charIndex: Int) {
-        if (StartCursor.isNull()) {
-            StartCursor.setCursor(EndCursor)
+        if (startCursor.isNull()) {
+            startCursor.setCursor(endCursor)
         }
-        StartCursor.moveToParagraph(paragraphIndex)
-        StartCursor.moveTo(wordIndex, charIndex)
-        EndCursor.reset()
-        LineInfos.clear()
-        PaintState = PaintStateEnum.START_IS_KNOWN
+        startCursor.moveToParagraph(paragraphIndex)
+        startCursor.moveTo(wordIndex, charIndex)
+        endCursor.reset()
+        lineInfos.clear()
+        paintState = PaintStateEnum.START_IS_KNOWN
     }
 
     fun moveEndCursor(paragraphIndex: Int, wordIndex: Int, charIndex: Int) {
-        if (EndCursor.isNull()) {
-            EndCursor.setCursor(StartCursor)
+        if (endCursor.isNull()) {
+            endCursor.setCursor(startCursor)
         }
-        EndCursor.moveToParagraph(paragraphIndex)
+        endCursor.moveToParagraph(paragraphIndex)
         if (paragraphIndex > 0 && wordIndex == 0 && charIndex == 0) {
-            EndCursor.previousParagraph()
-            EndCursor.moveToParagraphEnd()
+            endCursor.previousParagraph()
+            endCursor.moveToParagraphEnd()
         } else {
-            EndCursor.moveTo(wordIndex, charIndex)
+            endCursor.moveTo(wordIndex, charIndex)
         }
-        StartCursor.reset()
-        LineInfos.clear()
-        PaintState = PaintStateEnum.END_IS_KNOWN
+        startCursor.reset()
+        lineInfos.clear()
+        paintState = PaintStateEnum.END_IS_KNOWN
     }
 
     fun getTextWidth(): Int = myColumnWidth
@@ -125,8 +118,8 @@ class ZLTextPage {
     fun twoColumnView(): Boolean = myTwoColumnView
 
     fun isEmptyPage(): Boolean {
-        for (info in LineInfos) {
-            if (info.IsVisible) {
+        for (info in lineInfos) {
+            if (info.isVisible) {
                 return false
             }
         }
@@ -134,15 +127,15 @@ class ZLTextPage {
     }
 
     fun findLineFromStart(cursor: ZLTextWordCursor, overlappingValue: Int) {
-        if (LineInfos.isEmpty() || overlappingValue == 0) {
+        if (lineInfos.isEmpty() || overlappingValue == 0) {
             cursor.reset()
             return
         }
         var info: ZLTextLineInfo? = null
         var value = overlappingValue
-        for (i in LineInfos) {
+        for (i in lineInfos) {
             info = i
-            if (info.IsVisible) {
+            if (info.isVisible) {
                 --value
                 if (value == 0) {
                     break
@@ -150,21 +143,21 @@ class ZLTextPage {
             }
         }
         cursor.setCursor(info!!.ParagraphCursor)
-        cursor.moveTo(info!!.EndElementIndex, info!!.EndCharIndex)
+        cursor.moveTo(info!!.endElementIndex, info!!.endCharIndex)
     }
 
     fun findLineFromEnd(cursor: ZLTextWordCursor, overlappingValue: Int) {
-        if (LineInfos.isEmpty() || overlappingValue == 0) {
+        if (lineInfos.isEmpty() || overlappingValue == 0) {
             cursor.reset()
             return
         }
-        val infos = LineInfos
+        val infos = lineInfos
         val size = infos.size
         var info: ZLTextLineInfo? = null
         var value = overlappingValue
         for (i in size - 1 downTo 0) {
             info = infos[i]
-            if (info.IsVisible) {
+            if (info.isVisible) {
                 --value
                 if (value == 0) {
                     break
@@ -172,28 +165,28 @@ class ZLTextPage {
             }
         }
         cursor.setCursor(info!!.ParagraphCursor)
-        cursor.moveTo(info!!.StartElementIndex, info!!.StartCharIndex)
+        cursor.moveTo(info!!.startElementIndex, info!!.startCharIndex)
     }
 
     fun findPercentFromStart(cursor: ZLTextWordCursor, percent: Int) {
-        if (LineInfos.isEmpty()) {
+        if (lineInfos.isEmpty()) {
             cursor.reset()
             return
         }
         var height = myHeight * percent / 100
         var visibleLineOccured = false
         var info: ZLTextLineInfo? = null
-        for (i in LineInfos) {
+        for (i in lineInfos) {
             info = i
-            if (info.IsVisible) {
+            if (info.isVisible) {
                 visibleLineOccured = true
             }
-            height -= info.Height + info.Descent + info.VSpaceAfter
+            height -= info.height + info.descent + info.vSpaceAfter
             if (visibleLineOccured && height <= 0) {
                 break
             }
         }
         cursor.setCursor(info!!.ParagraphCursor)
-        cursor.moveTo(info!!.EndElementIndex, info!!.EndCharIndex)
+        cursor.moveTo(info!!.endElementIndex, info!!.endCharIndex)
     }
 }

@@ -21,7 +21,7 @@ package org.geometerplus.zlibrary.text.view
 
 class ZLTextWordRegionSoul(
     position: ZLTextPosition,
-    @JvmField val Word: ZLTextWord
+    val Word: ZLTextWord
 ) : ZLTextRegion.Soul(
     position.paragraphIndex,
     position.elementIndex,

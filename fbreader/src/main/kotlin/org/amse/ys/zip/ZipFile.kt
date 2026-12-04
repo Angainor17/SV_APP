@@ -33,18 +33,18 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
     private fun readFileHeader(baseStream: MyBufferedInputStream, fileToFind: String?): Boolean {
         val header = LocalFileHeader()
         header.readFrom(baseStream)
-        if (header.Signature != LocalFileHeader.FILE_HEADER_SIGNATURE) {
+        if (header.signature != LocalFileHeader.FILE_HEADER_SIGNATURE) {
             return false
         }
-        val fileName = header.FileName
+        val fileName = header.fileName
         if (fileName != null) {
             myFileHeaders[fileName] = header
             if (fileName.equals(fileToFind, ignoreCase = true)) {
                 return true
             }
         }
-        if ((header.Flags and 0x08) == 0) {
-            baseStream.skip(header.CompressedSize.toLong())
+        if ((header.flags and 0x08) == 0) {
+            baseStream.skip(header.compressedSize.toLong())
         } else {
             findAndReadDescriptor(baseStream, header)
         }
@@ -78,7 +78,7 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
             }
             uncompressedSize += blockSize
         }
-        header.UncompressedSize = uncompressedSize
+        header.uncompressedSize = uncompressedSize
         Decompressor.storeDecompressor(decompressor)
     }
 
@@ -107,7 +107,7 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
             false
         }
 
-    fun getEntrySize(entryName: String): Int = getHeader(entryName).UncompressedSize
+    fun getEntrySize(entryName: String): Int = getHeader(entryName).uncompressedSize
 
     fun getInputStream(entryName: String): InputStream = createZipInputStream(getHeader(entryName))
 

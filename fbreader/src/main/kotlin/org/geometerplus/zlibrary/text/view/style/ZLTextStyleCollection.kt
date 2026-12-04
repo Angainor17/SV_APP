@@ -27,8 +27,7 @@ import java.util.ArrayList
 import java.util.Collections
 
 class ZLTextStyleCollection(screen: String) {
-    @JvmField
-    val Screen: String = screen
+    val screen: String = screen
 
     private val myDescriptionList: List<ZLTextNGStyleDescription>
     private val myDescriptionMap = arrayOfNulls<ZLTextNGStyleDescription>(256)
@@ -73,9 +72,9 @@ class ZLTextStyleCollection(screen: String) {
             qName: String?,
             attributes: Attributes,
         ) {
-            if ("base" == localName && Screen == attributes.getValue("screen")) {
+            if ("base" == localName && screen == attributes.getValue("screen")) {
                 myBaseStyle = ZLTextBaseStyle(
-                    Screen,
+                    screen,
                     attributes.getValue("family"),
                     intValue(attributes, "fontSize", 0),
                 )

@@ -25,8 +25,8 @@ import java.nio.charset.Charset
 import java.nio.charset.CharsetDecoder
 import java.nio.charset.CodingErrorAction
 
-class EncodingConverter(@JvmField val Name: String) {
-    private val myDecoder: CharsetDecoder = Charset.forName(Name).newDecoder()
+class EncodingConverter(@JvmField val name: String) {
+    private val myDecoder: CharsetDecoder = Charset.forName(name).newDecoder()
         .onMalformedInput(CodingErrorAction.REPLACE)
         .onUnmappableCharacter(CodingErrorAction.REPLACE)
 

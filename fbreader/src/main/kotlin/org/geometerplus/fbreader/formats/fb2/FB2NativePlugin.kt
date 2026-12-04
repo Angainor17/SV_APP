@@ -33,7 +33,6 @@ import java.util.Locale
 
 class FB2NativePlugin(systemInfo: SystemInfo) : NativeFormatPlugin(systemInfo, "fb2") {
 
-    @Throws(BookReadingException::class)
     override fun readModel(model: BookModel) {
         super.readModel(model)
         model.setLabelResolver(object : BookModel.LabelResolver {
@@ -60,7 +59,6 @@ class FB2NativePlugin(systemInfo: SystemInfo) : NativeFormatPlugin(systemInfo, "
         })
     }
 
-    @Throws(BookReadingException::class)
     override fun realBookFile(file: ZLFile): ZLFile {
         val realFile = getRealFB2File(file)
         if (realFile == null) {

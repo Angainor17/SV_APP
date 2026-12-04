@@ -39,7 +39,6 @@ abstract class ZLResourceFile protected constructor(private val myPath: String) 
         private val ourCache =
             Collections.synchronizedMap(HashMap<String, ZLResourceFile>())
 
-        @JvmStatic
         fun createResourceFile(path: String): ZLResourceFile {
             var file = ourCache[path]
             if (file == null) {
@@ -49,7 +48,6 @@ abstract class ZLResourceFile protected constructor(private val myPath: String) 
             return file
         }
 
-        @JvmStatic
         fun createResourceFile(parent: ZLResourceFile, name: String): ZLResourceFile =
             ZLibrary.Instance().createResourceFile(parent, name)
     }

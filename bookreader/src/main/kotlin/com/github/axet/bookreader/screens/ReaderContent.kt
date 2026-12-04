@@ -47,6 +47,7 @@ import com.github.axet.bookreader.screens.viewmodel.ReaderActions
 import com.github.axet.bookreader.screens.viewmodel.ReaderState
 import com.github.axet.bookreader.screens.viewmodel.ReaderViewModel
 import com.github.axet.bookreader.widgets.FBReaderView
+import kotlinx.coroutines.delay
 import org.geometerplus.zlibrary.core.view.ZLViewEnums
 import org.geometerplus.zlibrary.text.view.ZLTextFixedPosition
 import timber.log.Timber
@@ -131,6 +132,15 @@ fun ReaderContent(
         }
 
         is ReaderState.Content -> {
+            // После анимации topBar (200 ms) принудительно пересчитываем layout читалки:
+            // ScrollWidget иначе сохраняет mainAreaHeight с учётом тулбара, и в fullscreen
+            // остаётся полоса фона, совпадающего с цветом тулбара (мерцание).
+            LaunchedEffect(currentState.isFullscreen) {
+                delay(220)
+                fbReaderView?.requestLayout()
+                fbReaderView?.invalidate()
+            }
+
             // Позиция страницы для индикатора в тулбаре.
             // Доступ к app.textView безопасен только после завершения loadBook (isLoaded).
             val pagePosition = if (isLoaded && pageTick >= 0) fbReaderView?.app?.textView?.pagePosition() else null

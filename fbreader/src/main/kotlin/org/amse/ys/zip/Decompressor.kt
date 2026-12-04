@@ -9,10 +9,8 @@ abstract class Decompressor {
 
     protected constructor()
 
-    @Throws(IOException::class)
     abstract fun read(b: ByteArray?, off: Int, len: Int): Int
 
-    @Throws(IOException::class)
     abstract fun read(): Int
 
     open fun available(): Int = -1
@@ -20,7 +18,6 @@ abstract class Decompressor {
     companion object {
         private val ourDeflators: Queue<DeflatingDecompressor> = LinkedList()
 
-        @JvmStatic
         fun storeDecompressor(decompressor: Decompressor) {
             if (decompressor is DeflatingDecompressor) {
                 synchronized(ourDeflators) {
@@ -29,10 +26,8 @@ abstract class Decompressor {
             }
         }
 
-        @JvmStatic
-        @Throws(IOException::class)
         fun init(inputStream: MyBufferedInputStream, header: LocalFileHeader): Decompressor {
-            when (header.CompressionMethod) {
+            when (header.compressionMethod) {
                 0 -> return NoCompressionDecompressor(inputStream, header)
                 8 -> {
                     synchronized(ourDeflators) {

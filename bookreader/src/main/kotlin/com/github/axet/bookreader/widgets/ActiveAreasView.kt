@@ -40,7 +40,7 @@ class ActiveAreasView(context: Context) : RelativeLayout(context) {
      * Возвращает карту зон касания.
      */
     fun getZoneMap(app: FBReaderView.FBReaderApp): TapZoneMap {
-        val prefs: PageTurningOptions = app.PageTurningOptions
+        val prefs: PageTurningOptions = app.pageTurningOptions
         var id = prefs.tapZoneMap.getValue()
         if ("" == id)
             id = if (prefs.horizontal.getValue()) "right_to_left" else "up"
@@ -110,7 +110,7 @@ class ActiveAreasView(context: Context) : RelativeLayout(context) {
             for (y in 0 until zz.height) {
                 val z = zz.getActionByZone(
                     x, y,
-                    if (app.MiscOptions.EnableDoubleTap.getValue()) TapZoneMap.Tap.singleNotDoubleTap else TapZoneMap.Tap.singleTap
+                    if (app.miscOptions.enableDoubleTap.getValue()) TapZoneMap.Tap.singleNotDoubleTap else TapZoneMap.Tap.singleTap
                 )
                 if (!app.isActionEnabled(z))
                     continue
@@ -124,7 +124,7 @@ class ActiveAreasView(context: Context) : RelativeLayout(context) {
                     r.union(c)
             }
         }
-        if (app.MiscOptions.AllowScreenBrightnessAdjustment.getValue()) {
+        if (app.miscOptions.allowScreenBrightnessAdjustment.getValue()) {
             val bw = if (app.getViewWidget() is ScrollWidget)
                 (app.getViewWidget() as ScrollWidget).gesturesListener.brightness.areaWidth * PERC / ww
             else

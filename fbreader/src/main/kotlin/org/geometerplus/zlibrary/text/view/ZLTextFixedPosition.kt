@@ -20,9 +20,9 @@
 package org.geometerplus.zlibrary.text.view
 
 open class ZLTextFixedPosition(
-    @JvmField val ParagraphIndex: Int,
-    @JvmField val ElementIndex: Int,
-    @JvmField val CharIndex: Int,
+    override val paragraphIndex: Int,
+    override val elementIndex: Int,
+    override val charIndex: Int,
 ) : ZLTextPosition() {
 
     constructor(position: ZLTextPosition) : this(
@@ -31,24 +31,14 @@ open class ZLTextFixedPosition(
         position.charIndex,
     )
 
-    override val paragraphIndex: Int
-        get() = ParagraphIndex
-
-    override val elementIndex: Int
-        get() = ElementIndex
-
-    override val charIndex: Int
-        get() = CharIndex
-
     class WithTimestamp(
         paragraphIndex: Int,
         elementIndex: Int,
         charIndex: Int,
         stamp: Long?,
     ) : ZLTextFixedPosition(paragraphIndex, elementIndex, charIndex) {
-        @JvmField
-        val Timestamp: Long = stamp ?: -1L
+        val timestamp: Long = stamp ?: -1L
 
-        override fun toString(): String = "${super.toString()}; timestamp = $Timestamp"
+        override fun toString(): String = "${super.toString()}; timestamp = $timestamp"
     }
 }

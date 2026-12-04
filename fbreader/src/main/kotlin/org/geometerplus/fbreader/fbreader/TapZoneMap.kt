@@ -31,8 +31,7 @@ import java.util.LinkedList
 import java.util.Locale
 
 class TapZoneMap private constructor(name: String) {
-    @JvmField
-    val Name: String = name
+    val name: String = name
 
     private val myOptionGroupName: String = "TapZones:" + name
     private val myZoneMap = HashMap<Zone, ZLStringOption>()
@@ -55,7 +54,7 @@ class TapZoneMap private constructor(name: String) {
     val height: Int
         get() = myHeight.getValue()
 
-    fun isCustom(): Boolean = !ourPredefinedMaps.contains(Name)
+    fun isCustom(): Boolean = !ourPredefinedMaps.contains(name)
 
     fun getActionByCoordinates(x: Int, y: Int, width: Int, height: Int, tap: Tap): String? {
         if (width == 0 || height == 0) {
@@ -141,10 +140,8 @@ class TapZoneMap private constructor(name: String) {
         private val ourMapsOption = ZLStringListOption("TapZones", "List", ourPredefinedMaps, "\u0000")
         private val ourMaps = HashMap<String, TapZoneMap>()
 
-        @JvmStatic
         fun zoneMapNames(): List<String> = ourMapsOption.getValue()
 
-        @JvmStatic
         fun zoneMap(name: String): TapZoneMap {
             var map = ourMaps[name]
             if (map == null) {
@@ -154,7 +151,6 @@ class TapZoneMap private constructor(name: String) {
             return map
         }
 
-        @JvmStatic
         fun createZoneMap(name: String, width: Int, height: Int): TapZoneMap? {
             if (ourMapsOption.getValue().contains(name)) {
                 return null
@@ -168,7 +164,6 @@ class TapZoneMap private constructor(name: String) {
             return map
         }
 
-        @JvmStatic
         fun deleteZoneMap(name: String) {
             if (ourPredefinedMaps.contains(name)) {
                 return

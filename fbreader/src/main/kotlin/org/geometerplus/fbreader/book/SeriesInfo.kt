@@ -24,11 +24,9 @@ import java.math.BigDecimal
 
 class SeriesInfo(title: String, index: BigDecimal?) : Comparable<SeriesInfo> {
 
-    @JvmField
-    val Series: Series = Series(title)
+    val series: Series = Series(title)
 
-    @JvmField
-    val Index: BigDecimal? = index
+    val index: BigDecimal? = index
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {
@@ -37,20 +35,19 @@ class SeriesInfo(title: String, index: BigDecimal?) : Comparable<SeriesInfo> {
         if (other !is SeriesInfo) {
             return false
         }
-        return ComparisonUtil.equal(Series, other.Series) && ComparisonUtil.equal(Index, other.Index)
+        return ComparisonUtil.equal(series, other.series) && ComparisonUtil.equal(index, other.index)
     }
 
     override fun hashCode(): Int =
-        23 * ComparisonUtil.hashCode(Series) + 31 * ComparisonUtil.hashCode(Index)
+        23 * ComparisonUtil.hashCode(series) + 31 * ComparisonUtil.hashCode(index)
 
     override fun compareTo(other: SeriesInfo): Int {
-        val i0 = Index ?: BigDecimal.ZERO
-        val i1 = other.Index ?: BigDecimal.ZERO
+        val i0 = index ?: BigDecimal.ZERO
+        val i1 = other.index ?: BigDecimal.ZERO
         return i0.compareTo(i1)
     }
 
     companion object {
-        @JvmStatic
         fun createSeriesInfo(title: String?, index: String?): SeriesInfo? {
             if (title == null) {
                 return null
@@ -58,7 +55,6 @@ class SeriesInfo(title: String, index: BigDecimal?) : Comparable<SeriesInfo> {
             return SeriesInfo(title, createIndex(index))
         }
 
-        @JvmStatic
         fun createIndex(index: String?): BigDecimal? {
             return try {
                 if (index != null) BigDecimal(index).stripTrailingZeros() else null

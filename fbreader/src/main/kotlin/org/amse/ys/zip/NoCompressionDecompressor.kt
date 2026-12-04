@@ -19,7 +19,7 @@ class NoCompressionDecompressor(
     }
 
     override fun read(): Int {
-        return if (myCurrentPosition < myHeader.CompressedSize) {
+        return if (myCurrentPosition < myHeader.compressedSize) {
             myCurrentPosition++
             myStream.read()
         } else {
@@ -27,5 +27,5 @@ class NoCompressionDecompressor(
         }
     }
 
-    override fun available(): Int = myHeader.UncompressedSize - myCurrentPosition
+    override fun available(): Int = myHeader.uncompressedSize - myCurrentPosition
 }

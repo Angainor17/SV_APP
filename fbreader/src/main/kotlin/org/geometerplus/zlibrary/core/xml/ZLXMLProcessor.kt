@@ -25,7 +25,6 @@ import java.io.InputStream
 import java.io.Reader
 
 object ZLXMLProcessor {
-    @JvmStatic
     fun getEntityMap(dtdList: List<String>): Map<String, CharArray> {
         return try {
             ZLXMLParser.getDTDMap(dtdList)
@@ -34,8 +33,6 @@ object ZLXMLProcessor {
         }
     }
 
-    @Throws(IOException::class)
-    @JvmStatic
     fun read(xmlReader: ZLXMLReader, stream: InputStream, bufferSize: Int) {
         val parser = ZLXMLParser(xmlReader, stream, bufferSize)
         try {
@@ -47,8 +44,6 @@ object ZLXMLProcessor {
         }
     }
 
-    @Throws(IOException::class)
-    @JvmStatic
     fun read(xmlReader: ZLXMLReader, reader: Reader, bufferSize: Int) {
         val parser = ZLXMLParser(xmlReader, reader, bufferSize)
         try {
@@ -60,14 +55,10 @@ object ZLXMLProcessor {
         }
     }
 
-    @Throws(IOException::class)
-    @JvmStatic
     fun read(xmlReader: ZLXMLReader, file: ZLFile) {
         read(xmlReader, file, 65536)
     }
 
-    @Throws(IOException::class)
-    @JvmStatic
     fun read(xmlReader: ZLXMLReader, file: ZLFile, bufferSize: Int) {
         val stream = file.getInputStream()!!
         try {

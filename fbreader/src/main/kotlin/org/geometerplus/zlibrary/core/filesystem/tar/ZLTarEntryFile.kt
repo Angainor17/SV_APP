@@ -34,14 +34,12 @@ class ZLTarEntryFile(
         myParent.exists() && ZLTarEntryFile.archiveEntries(myParent).contains(this)
 
     override fun size(): Long =
-        throw RuntimeException("Not implemented yet.")
+        throw UnsupportedOperationException("Tar entry size is not implemented")
 
-    @Throws(IOException::class)
     override fun getInputStream(): InputStream =
         ZLTarInputStream(myParent.getInputStream()!!, myName)
 
     companion object {
-        @JvmStatic
         fun archiveEntries(archive: ZLFile): List<ZLFile> {
             try {
                 val stream = archive.getInputStream()
@@ -49,10 +47,10 @@ class ZLTarEntryFile(
                     val entries = LinkedList<ZLFile>()
                     val header = ZLTarHeader()
                     while (header.read(stream)) {
-                        if (header.IsRegularFile) {
-                            entries.add(ZLTarEntryFile(archive, header.Name!!))
+                        if (header.isRegularFile) {
+                            entries.add(ZLTarEntryFile(archive, header.name!!))
                         }
-                        val lenToSkip = (header.Size + 0x1ff) and -0x200
+                        val lenToSkip = (header.size + 0x1ff) and -0x200
                         if (lenToSkip < 0) {
                             break
                         }

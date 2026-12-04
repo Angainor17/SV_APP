@@ -32,17 +32,15 @@ class BookmarkHighlighting internal constructor(
     collection: IBookCollection<*>,
     bookmark: Bookmark
 ) : ZLTextSimpleHighlighting(view, startPosition(bookmark), endPosition(bookmark)) {
-    @JvmField
-    val Collection: IBookCollection<*> = collection
+    val collection: IBookCollection<*> = collection
 
-    @JvmField
-    val Bookmark: Bookmark = bookmark
+    val bookmark: Bookmark = bookmark
 
     override fun getBackgroundColor(): ZLColor? =
-        Collection.getHighlightingStyle(Bookmark.getStyleId())?.getBackgroundColor()
+        collection.getHighlightingStyle(bookmark.getStyleId())?.getBackgroundColor()
 
     override fun getForegroundColor(): ZLColor? =
-        Collection.getHighlightingStyle(Bookmark.getStyleId())?.getForegroundColor()
+        collection.getHighlightingStyle(bookmark.getStyleId())?.getForegroundColor()
 
     override fun getOutlineColor(): ZLColor? = null
 

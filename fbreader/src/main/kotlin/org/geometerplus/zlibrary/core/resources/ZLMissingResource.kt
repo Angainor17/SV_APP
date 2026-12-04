@@ -31,7 +31,6 @@ class ZLMissingResource private constructor() : ZLResource(Value) {
     companion object {
         const val Value = "????????"
 
-        @JvmField
         val Instance: ZLMissingResource = ZLMissingResource()
     }
 }

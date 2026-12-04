@@ -21,11 +21,9 @@ package org.geometerplus.zlibrary.core.options
 
 class StringPair(group: String, name: String) {
 
-    @JvmField
-    val Group: String = group.intern()
+    val group: String = group.intern()
 
-    @JvmField
-    val Name: String = name.intern()
+    val name: String = name.intern()
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {
@@ -35,8 +33,8 @@ class StringPair(group: String, name: String) {
             return false
         }
         // yes, I'm sure Group & Name are not nulls
-        return Group == other.Group && Name == other.Name
+        return group == other.group && name == other.name
     }
 
-    override fun hashCode(): Int = Group.hashCode() + 37 * Name.hashCode()
+    override fun hashCode(): Int = group.hashCode() + 37 * name.hashCode()
 }

@@ -38,7 +38,6 @@ class BitmapImageData private constructor(private val myBitmap: Bitmap) : ZLAndr
     }
 
     companion object {
-        @JvmStatic
         fun get(image: ZLBitmapImage): BitmapImageData = BitmapImageData(image.getBitmap())
     }
 }

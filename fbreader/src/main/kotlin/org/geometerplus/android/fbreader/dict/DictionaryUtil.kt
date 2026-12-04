@@ -42,16 +42,13 @@ import java.util.LinkedHashMap
 import java.util.LinkedList
 
 object DictionaryUtil {
-    @JvmField
     val TranslationToastDurationOption: ZLEnumOption<DurationEnum> =
         ZLEnumOption("Dictionary", "TranslationToastDuration", DurationEnum.duration40)
 
-    @JvmField
     val ErrorToastDurationOption: ZLEnumOption<DurationEnum> =
         ZLEnumOption("Dictionary", "ErrorToastDuration", DurationEnum.duration5)
 
     // TODO: use StringListOption instead
-    @JvmField
     val TargetLanguageOption: ZLStringOption =
         ZLStringOption("Dictionary", "TargetLanguage", Language.ANY_CODE)
 
@@ -66,7 +63,6 @@ object DictionaryUtil {
     private val ourInfos =
         Collections.synchronizedMap(LinkedHashMap<PackageInfo, Int>())
 
-    @JvmStatic
     fun init(activity: Activity, postAction: Runnable?) {
         if (ourInfos.isEmpty()) {
             val initThread = Thread(Initializer(activity, postAction))
@@ -77,7 +73,6 @@ object DictionaryUtil {
         }
     }
 
-    @JvmStatic
     fun dictionaryInfos(context: Context, dictionaryNotTranslator: Boolean): List<PackageInfo> {
         val list = LinkedList<PackageInfo>()
         val installedPackages = HashSet<String?>()
@@ -122,10 +117,9 @@ object DictionaryUtil {
                 }
             }
         }
-        throw RuntimeException("There are no available dictionary infos")
+        throw IllegalStateException("There are no available dictionary infos")
     }
 
-    @JvmStatic
     fun singleWordTranslatorOption(): ZLStringOption {
         if (ourSingleWordTranslatorOption == null) {
             ourSingleWordTranslatorOption = ZLStringOption("Dictionary", "Id", firstInfo().getId())
@@ -133,7 +127,6 @@ object DictionaryUtil {
         return ourSingleWordTranslatorOption!!
     }
 
-    @JvmStatic
     fun multiWordTranslatorOption(): ZLStringOption {
         if (ourMultiWordTranslatorOption == null) {
             ourMultiWordTranslatorOption = ZLStringOption("Translator", "Id", firstInfo().getId())
@@ -156,13 +149,11 @@ object DictionaryUtil {
         return firstInfo()
     }
 
-    @JvmStatic
     fun getCurrentDictionaryInfo(singleWord: Boolean): PackageInfo {
         val option = if (singleWord) singleWordTranslatorOption() else multiWordTranslatorOption()
         return getDictionaryInfo(option.getValue())
     }
 
-    @JvmStatic
     fun openTextInDictionary(
         fbreader: Activity,
         text: String,
@@ -199,13 +190,11 @@ object DictionaryUtil {
         }
     }
 
-    @JvmStatic
     fun onActivityResult(fbreader: Activity, resultCode: Int, data: Intent) {
         getDictionaryInfo("dictan").onActivityResult(fbreader, resultCode, data)
     }
 
     abstract class PackageInfo : HashMap<String, String?> {
-        @JvmField
         val SupportsTargetLanguageSetting: Boolean
 
         constructor(id: String?, title: String?) : this(id, title, false)
@@ -265,7 +254,6 @@ object DictionaryUtil {
     }
 
     private class InfoReader : DefaultHandler() {
-        @Throws(SAXException::class)
         override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
             if ("dictionary" != localName) {
                 return
@@ -300,7 +288,6 @@ object DictionaryUtil {
     private class BitKnightsInfoReader(private val myContext: Context) : DefaultHandler() {
         private var myCounter = 0
 
-        @Throws(SAXException::class)
         override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
             if ("dictionary" != localName) {
                 return
@@ -348,9 +335,7 @@ object DictionaryUtil {
     }
 
     class PopupFrameMetric(metrics: DisplayMetrics, selectionTop: Int, selectionBottom: Int) {
-        @JvmField
         val Height: Int
-        @JvmField
         val Gravity: Int
 
         init {

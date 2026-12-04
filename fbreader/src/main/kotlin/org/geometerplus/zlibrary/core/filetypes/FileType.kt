@@ -22,7 +22,7 @@ package org.geometerplus.zlibrary.core.filetypes
 import org.geometerplus.zlibrary.core.filesystem.ZLFile
 import org.geometerplus.zlibrary.core.util.MimeType
 
-abstract class FileType protected constructor(@JvmField val Id: String) {
+abstract class FileType protected constructor(val Id: String) {
 
     abstract fun acceptsFile(file: ZLFile): Boolean
 

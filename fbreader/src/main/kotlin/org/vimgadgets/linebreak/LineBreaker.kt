@@ -9,10 +9,8 @@ class LineBreaker(private val myLanguage: String) {
             init()
         }
 
-        @JvmStatic
         private external fun init()
 
-        @JvmStatic
         private external fun setLineBreaksForCharArray(
             data: CharArray,
             offset: Int,

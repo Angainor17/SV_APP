@@ -20,8 +20,8 @@
 package org.geometerplus.zlibrary.text.model
 
 class ExtensionEntry(
-    @JvmField val Type: String,
-    @JvmField val Data: Map<String, String>
+    val Type: String,
+    val Data: Map<String, String>
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) {

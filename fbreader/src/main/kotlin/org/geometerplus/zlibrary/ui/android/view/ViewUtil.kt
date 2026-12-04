@@ -25,7 +25,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 
 object ViewUtil {
-    @JvmStatic
     fun setColorLevel(paint: Paint, level: Int?) {
         if (level != null) {
             paint.colorFilter = PorterDuffColorFilter(

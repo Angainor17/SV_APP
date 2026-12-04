@@ -178,9 +178,9 @@ class ZLTextElementAreaVector {
             for (region in myElementRegions) {
                 if (filter.accepts(region)) {
                     if (region.isBefore(x, y, columnIndex)) {
-                        pair.Before = region
+                        pair.before = region
                     } else {
-                        pair.After = region
+                        pair.after = region
                         break
                     }
                 }
@@ -312,7 +312,7 @@ class ZLTextElementAreaVector {
                         val xWidth = e.XEnd - e.XStart
                         val xEnd = xStart + xWidth
                         e = ZLTextElementArea(
-                            e.ParagraphIndex, e.ElementIndex, e.CharIndex, e.Length,
+                            e.paragraphIndex, e.elementIndex, e.charIndex, e.Length,
                             e.isLastInElement(), e.AddHyphenationSign, e.ChangeStyle,
                             e.Style, e.Element, xStart, xEnd, e.YStart, e.YEnd, e.ColumnIndex,
                         )
@@ -329,10 +329,8 @@ class ZLTextElementAreaVector {
     }
 
     class RegionPair {
-        @JvmField
-        var Before: ZLTextRegion? = null
+        var before: ZLTextRegion? = null
 
-        @JvmField
-        var After: ZLTextRegion? = null
+        var after: ZLTextRegion? = null
     }
 }

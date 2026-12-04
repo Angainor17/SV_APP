@@ -215,7 +215,7 @@ abstract class ZLPaintContext protected constructor(private val mySystemInfo: Sy
         LIGHTEN_TO_BACKGROUND,
     }
 
-    class Size(@JvmField val Width: Int, @JvmField val Height: Int) {
+    class Size(val Width: Int, val Height: Int) {
         override fun equals(other: Any?): Boolean {
             if (other === this) {
                 return true

@@ -28,8 +28,7 @@ import org.geometerplus.zlibrary.text.view.ZLTextWordCursor
 
 abstract class PopupPanel(fbReader: FBReaderApp) : ZLApplication.PopupPanel(fbReader) {
 
-    @JvmField
-    var StartPosition: ZLTextWordCursor? = null
+    var startPosition: ZLTextWordCursor? = null
 
     @Volatile
     protected var myWindow: SimplePopupWindow? = null
@@ -71,13 +70,13 @@ abstract class PopupPanel(fbReader: FBReaderApp) : ZLApplication.PopupPanel(fbRe
     }
 
     fun initPosition() {
-        if (StartPosition == null) {
-            StartPosition = ZLTextWordCursor(getReader().textView.startCursor)
+        if (startPosition == null) {
+            startPosition = ZLTextWordCursor(getReader().textView.startCursor)
         }
     }
 
     fun storePosition() {
-        val start = StartPosition ?: return
+        val start = startPosition ?: return
         val reader = getReader()
         if (!start.equals(reader.textView.startCursor)) {
             reader.addInvisibleBookmark(start)
@@ -93,7 +92,6 @@ abstract class PopupPanel(fbReader: FBReaderApp) : ZLApplication.PopupPanel(fbRe
     abstract fun createControlPanel(activity: Activity, root: RelativeLayout?)
 
     companion object {
-        @JvmStatic
         fun removeAllWindows(application: ZLApplication, activity: Activity) {
             for (popup in application.popupPanels()) {
                 if (popup is PopupPanel) {
@@ -102,7 +100,6 @@ abstract class PopupPanel(fbReader: FBReaderApp) : ZLApplication.PopupPanel(fbRe
             }
         }
 
-        @JvmStatic
         fun restoreVisibilities(application: ZLApplication) {
             val popup = application.getActivePopup()
             if (popup is PopupPanel) {

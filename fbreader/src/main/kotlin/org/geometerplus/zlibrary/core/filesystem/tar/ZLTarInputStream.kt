@@ -22,7 +22,7 @@ package org.geometerplus.zlibrary.core.filesystem.tar
 import java.io.IOException
 import java.io.InputStream
 
-class ZLTarInputStream @Throws(IOException::class) constructor(
+class ZLTarInputStream constructor(
     private val myBase: InputStream,
     fileName: String,
 ) : InputStream() {
@@ -30,10 +30,10 @@ class ZLTarInputStream @Throws(IOException::class) constructor(
         val header = ZLTarHeader()
         var found = false
         while (!found && header.read(myBase)) {
-            if (header.IsRegularFile && fileName == header.Name) {
+            if (header.isRegularFile && fileName == header.name) {
                 found = true
             } else {
-                val sizeToSkip = (header.Size + 0x1ff) and -0x200
+                val sizeToSkip = (header.size + 0x1ff) and -0x200
                 if (sizeToSkip < 0) {
                     throw IOException("Bad tar archive")
                 }
@@ -48,18 +48,13 @@ class ZLTarInputStream @Throws(IOException::class) constructor(
         }
     }
 
-    @Throws(IOException::class)
     override fun read(): Int = myBase.read()
 
-    @Throws(IOException::class)
     override fun read(b: ByteArray): Int = myBase.read(b)
 
-    @Throws(IOException::class)
     override fun read(b: ByteArray, off: Int, len: Int): Int = myBase.read(b, off, len)
 
-    @Throws(IOException::class)
     override fun skip(n: Long): Long = myBase.skip(n)
 
-    @Throws(IOException::class)
     override fun available(): Int = myBase.available()
 }

@@ -27,32 +27,23 @@ import org.geometerplus.zlibrary.core.options.ZLStringOption
 import org.geometerplus.zlibrary.text.view.style.ZLTextStyleCollection
 
 class ViewOptions {
-    @JvmField
-    val TwoColumnView: ZLBooleanOption
+    val twoColumnView: ZLBooleanOption
 
-    @JvmField
-    val LeftMargin: ZLIntegerRangeOption
+    val leftMargin: ZLIntegerRangeOption
 
-    @JvmField
-    val RightMargin: ZLIntegerRangeOption
+    val rightMargin: ZLIntegerRangeOption
 
-    @JvmField
-    val TopMargin: ZLIntegerRangeOption
+    val topMargin: ZLIntegerRangeOption
 
-    @JvmField
-    val BottomMargin: ZLIntegerRangeOption
+    val bottomMargin: ZLIntegerRangeOption
 
-    @JvmField
-    val SpaceBetweenColumns: ZLIntegerRangeOption
+    val spaceBetweenColumns: ZLIntegerRangeOption
 
-    @JvmField
-    val FooterHeight: ZLIntegerRangeOption
+    val footerHeight: ZLIntegerRangeOption
 
-    @JvmField
-    val ColorProfileName: ZLStringOption
+    val colorProfileName: ZLStringOption
 
-    @JvmField
-    val ScrollbarType: ZLIntegerRangeOption
+    val scrollbarType: ZLIntegerRangeOption
 
     private var myColorProfile: ColorProfile? = null
     private var myTextStyleCollection: ZLTextStyleCollection? = null
@@ -66,32 +57,32 @@ class ViewOptions {
         val y = zlibrary.getHeightInPixels()
         val horMargin = minOf(dpi / 5, minOf(x, y) / 30)
 
-        TwoColumnView =
+        twoColumnView =
             ZLBooleanOption("Options", "TwoColumnView", x * x + y * y >= 42 * dpi * dpi)
-        LeftMargin =
+        leftMargin =
             ZLIntegerRangeOption("Options", "LeftMargin", 0, 100, horMargin)
-        RightMargin =
+        rightMargin =
             ZLIntegerRangeOption("Options", "RightMargin", 0, 100, horMargin)
-        TopMargin =
+        topMargin =
             ZLIntegerRangeOption("Options", "TopMargin", 0, 100, 0)
-        BottomMargin =
+        bottomMargin =
             ZLIntegerRangeOption("Options", "BottomMargin", 0, 100, 4)
-        SpaceBetweenColumns =
+        spaceBetweenColumns =
             ZLIntegerRangeOption("Options", "SpaceBetweenColumns", 0, 300, 3 * horMargin)
-        ScrollbarType =
+        scrollbarType =
             ZLIntegerRangeOption("Options", "ScrollbarType", 0, 4, FBView.SCROLLBAR_SHOW_AS_FOOTER)
-        FooterHeight =
+        footerHeight =
             ZLIntegerRangeOption("Options", "FooterHeight", 8, dpi / 8, dpi / 20)
-        ColorProfileName =
+        colorProfileName =
             ZLStringOption("Options", "ColorProfile", ColorProfile.DAY)
-        ColorProfileName.setSpecialName("colorProfile")
+        colorProfileName.setSpecialName("colorProfile")
     }
 
     val colorProfile: ColorProfile
         get() {
-            val name = ColorProfileName.getValue()
+            val name = colorProfileName.getValue()
             var profile = myColorProfile
-            if (profile == null || name != profile.Name) {
+            if (profile == null || name != profile.name) {
                 profile = ColorProfile.get(name)
                 myColorProfile = profile
             }

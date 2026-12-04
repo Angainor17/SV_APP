@@ -64,7 +64,6 @@ class ConfigShadow(private val myContext: Context) : Config() {
             .edit().putString(name, value).apply()
     }
 
-    @Throws(NotAvailableException::class)
     protected override fun getValueInternal(group: String, name: String): String? =
         throw NotAvailableException("Config is not initialized for $group:$name")
 
@@ -76,7 +75,6 @@ class ConfigShadow(private val myContext: Context) : Config() {
         // no persistent storage
     }
 
-    @Throws(NotAvailableException::class)
     protected override fun requestAllValuesForGroupInternal(group: String): Map<String, String>? =
         throw NotAvailableException("Config is not initialized for $group")
 }

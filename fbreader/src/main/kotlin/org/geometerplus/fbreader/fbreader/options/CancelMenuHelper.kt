@@ -30,14 +30,11 @@ import java.util.ArrayList
 import java.util.Collections
 
 class CancelMenuHelper {
-    @JvmField
-    val ShowLibraryItemOption = ZLBooleanOption(GROUP_NAME, "library", true)
+    val showLibraryItemOption = ZLBooleanOption(GROUP_NAME, "library", true)
 
-    @JvmField
-    val ShowPreviousBookItemOption = ZLBooleanOption(GROUP_NAME, "previousBook", false)
+    val showPreviousBookItemOption = ZLBooleanOption(GROUP_NAME, "previousBook", false)
 
-    @JvmField
-    val ShowPositionItemsOption = ZLBooleanOption(GROUP_NAME, "positions", true)
+    val showPositionItemsOption = ZLBooleanOption(GROUP_NAME, "positions", true)
 
     init {
         Config.Instance().requestAllValuesForGroup(GROUP_NAME)
@@ -46,16 +43,16 @@ class CancelMenuHelper {
     fun getActionsList(collection: IBookCollection<Book>): List<ActionDescription> {
         val list = ArrayList<ActionDescription>()
 
-        if (ShowLibraryItemOption.getValue()) {
+        if (showLibraryItemOption.getValue()) {
             list.add(ActionDescription(ActionType.library, null))
         }
-        if (ShowPreviousBookItemOption.getValue()) {
+        if (showPreviousBookItemOption.getValue()) {
             val previousBook = collection.getRecentBook(1)
             if (previousBook != null) {
                 list.add(ActionDescription(ActionType.previousBook, previousBook.getTitle()))
             }
         }
-        if (ShowPositionItemsOption.getValue()) {
+        if (showPositionItemsOption.getValue()) {
             val currentBook = collection.getRecentBook(0)
             if (currentBook != null) {
                 val bookmarks = collection.bookmarks(BookmarkQuery(currentBook, false, 3))
@@ -76,26 +73,22 @@ class CancelMenuHelper {
     }
 
     open class ActionDescription(type: ActionType, summary: String?) {
-        @JvmField
-        val Type: ActionType
+        val type: ActionType
 
-        @JvmField
-        val Title: String
+        val title: String
 
-        @JvmField
-        val Summary: String?
+        val summary: String?
 
         init {
             val resource = ZLResource.resource("cancelMenu")
-            Type = type
-            Title = resource.getResource(type.toString()).getValue()
-            Summary = summary
+            this.type = type
+            this.title = resource.getResource(type.toString()).getValue()
+            this.summary = summary
         }
     }
 
     class BookmarkDescription(b: Bookmark) : ActionDescription(ActionType.returnTo, b.getText()) {
-        @JvmField
-        val Bookmark: Bookmark = b
+        val bookmark: Bookmark = b
     }
 
     companion object {

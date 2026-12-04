@@ -30,83 +30,68 @@ import java.util.Collections
 import java.util.HashMap
 
 class ColorProfile private constructor(name: String) {
-    @JvmField
-    val Name: String = name
+    val name: String = name
 
-    @JvmField
-    val WallpaperOption: ZLStringOption
+    val wallpaperOption: ZLStringOption
 
-    @JvmField
-    val FillModeOption: ZLEnumOption<ZLPaintContext.FillMode>
+    val fillModeOption: ZLEnumOption<ZLPaintContext.FillMode>
 
-    @JvmField
-    val BackgroundOption: ZLColorOption
+    val backgroundOption: ZLColorOption
 
-    @JvmField
-    val SelectionBackgroundOption: ZLColorOption
+    val selectionBackgroundOption: ZLColorOption
 
-    @JvmField
-    val SelectionForegroundOption: ZLColorOption
+    val selectionForegroundOption: ZLColorOption
 
-    @JvmField
-    val HighlightingForegroundOption: ZLColorOption
+    val highlightingForegroundOption: ZLColorOption
 
-    @JvmField
-    val HighlightingBackgroundOption: ZLColorOption
+    val highlightingBackgroundOption: ZLColorOption
 
-    @JvmField
-    val RegularTextOption: ZLColorOption
+    val regularTextOption: ZLColorOption
 
-    @JvmField
-    val HyperlinkTextOption: ZLColorOption
+    val hyperlinkTextOption: ZLColorOption
 
-    @JvmField
-    val VisitedHyperlinkTextOption: ZLColorOption
+    val visitedHyperlinkTextOption: ZLColorOption
 
-    @JvmField
-    val FooterFillOption: ZLColorOption
+    val footerFillOption: ZLColorOption
 
-    @JvmField
-    val FooterNGBackgroundOption: ZLColorOption
+    val footerNgBackgroundOption: ZLColorOption
 
-    @JvmField
-    val FooterNGForegroundOption: ZLColorOption
+    val footerNgForegroundOption: ZLColorOption
 
-    @JvmField
-    val FooterNGForegroundUnreadOption: ZLColorOption
+    val footerNgForegroundUnreadOption: ZLColorOption
 
     init {
         if (NIGHT == name) {
-            WallpaperOption = ZLStringOption("Colors", "$name:Wallpaper", "")
-            FillModeOption = ZLEnumOption("Colors", "$name:FillMode", ZLPaintContext.FillMode.tile)
-            BackgroundOption = createOption(name, "Background", 0, 0, 0)
-            SelectionBackgroundOption = createOption(name, "SelectionBackground", 82, 131, 194)
-            SelectionForegroundOption = createNullOption(name, "SelectionForeground")
-            HighlightingBackgroundOption = createOption(name, "Highlighting", 96, 96, 128)
-            HighlightingForegroundOption = createNullOption(name, "HighlightingForeground")
-            RegularTextOption = createOption(name, "Text", 192, 192, 192)
-            HyperlinkTextOption = createOption(name, "Hyperlink", 60, 142, 224)
-            VisitedHyperlinkTextOption = createOption(name, "VisitedHyperlink", 200, 139, 255)
-            FooterFillOption = createOption(name, "FooterFillOption", 85, 85, 85)
-            FooterNGBackgroundOption = createOption(name, "FooterNGBackgroundOption", 68, 68, 68)
-            FooterNGForegroundOption = createOption(name, "FooterNGForegroundOption", 187, 187, 187)
-            FooterNGForegroundUnreadOption =
+            wallpaperOption = ZLStringOption("Colors", "$name:Wallpaper", "")
+            fillModeOption = ZLEnumOption("Colors", "$name:FillMode", ZLPaintContext.FillMode.tile)
+            backgroundOption = createOption(name, "Background", 0, 0, 0)
+            selectionBackgroundOption = createOption(name, "SelectionBackground", 82, 131, 194)
+            selectionForegroundOption = createNullOption(name, "SelectionForeground")
+            highlightingBackgroundOption = createOption(name, "Highlighting", 96, 96, 128)
+            highlightingForegroundOption = createNullOption(name, "HighlightingForeground")
+            regularTextOption = createOption(name, "Text", 192, 192, 192)
+            hyperlinkTextOption = createOption(name, "Hyperlink", 60, 142, 224)
+            visitedHyperlinkTextOption = createOption(name, "VisitedHyperlink", 200, 139, 255)
+            footerFillOption = createOption(name, "FooterFillOption", 85, 85, 85)
+            footerNgBackgroundOption = createOption(name, "FooterNGBackgroundOption", 68, 68, 68)
+            footerNgForegroundOption = createOption(name, "FooterNGForegroundOption", 187, 187, 187)
+            footerNgForegroundUnreadOption =
                 createOption(name, "FooterNGForegroundUnreadOption", 119, 119, 119)
         } else {
-            WallpaperOption = ZLStringOption("Colors", "$name:Wallpaper", "wallpapers/sepia.jpg")
-            FillModeOption = ZLEnumOption("Colors", "$name:FillMode", ZLPaintContext.FillMode.tile)
-            BackgroundOption = createOption(name, "Background", 255, 255, 255)
-            SelectionBackgroundOption = createOption(name, "SelectionBackground", 82, 131, 194)
-            SelectionForegroundOption = createNullOption(name, "SelectionForeground")
-            HighlightingBackgroundOption = createOption(name, "Highlighting", 255, 192, 128)
-            HighlightingForegroundOption = createNullOption(name, "HighlightingForeground")
-            RegularTextOption = createOption(name, "Text", 0, 0, 0)
-            HyperlinkTextOption = createOption(name, "Hyperlink", 60, 139, 255)
-            VisitedHyperlinkTextOption = createOption(name, "VisitedHyperlink", 200, 139, 255)
-            FooterFillOption = createOption(name, "FooterFillOption", 170, 170, 170)
-            FooterNGBackgroundOption = createOption(name, "FooterNGBackgroundOption", 68, 68, 68)
-            FooterNGForegroundOption = createOption(name, "FooterNGForegroundOption", 187, 187, 187)
-            FooterNGForegroundUnreadOption =
+            wallpaperOption = ZLStringOption("Colors", "$name:Wallpaper", "wallpapers/sepia.jpg")
+            fillModeOption = ZLEnumOption("Colors", "$name:FillMode", ZLPaintContext.FillMode.tile)
+            backgroundOption = createOption(name, "Background", 255, 255, 255)
+            selectionBackgroundOption = createOption(name, "SelectionBackground", 82, 131, 194)
+            selectionForegroundOption = createNullOption(name, "SelectionForeground")
+            highlightingBackgroundOption = createOption(name, "Highlighting", 255, 192, 128)
+            highlightingForegroundOption = createNullOption(name, "HighlightingForeground")
+            regularTextOption = createOption(name, "Text", 0, 0, 0)
+            hyperlinkTextOption = createOption(name, "Hyperlink", 60, 139, 255)
+            visitedHyperlinkTextOption = createOption(name, "VisitedHyperlink", 200, 139, 255)
+            footerFillOption = createOption(name, "FooterFillOption", 170, 170, 170)
+            footerNgBackgroundOption = createOption(name, "FooterNGBackgroundOption", 68, 68, 68)
+            footerNgForegroundOption = createOption(name, "FooterNGForegroundOption", 187, 187, 187)
+            footerNgForegroundUnreadOption =
                 createOption(name, "FooterNGForegroundUnreadOption", 119, 119, 119)
         }
     }
@@ -118,7 +103,6 @@ class ColorProfile private constructor(name: String) {
         private val ourNames = ArrayList<String>()
         private val ourProfiles = HashMap<String, ColorProfile>()
 
-        @JvmStatic
         fun names(): List<String> {
             if (ourNames.isEmpty()) {
                 val size = ZLIntegerOption("Colors", "NumberOfSchemes", 0).getValue()
@@ -134,7 +118,6 @@ class ColorProfile private constructor(name: String) {
             return Collections.unmodifiableList(ourNames)
         }
 
-        @JvmStatic
         fun get(name: String): ColorProfile {
             var profile = ourProfiles[name]
             if (profile == null) {

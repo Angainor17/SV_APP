@@ -19,7 +19,7 @@
 
 package org.geometerplus.fbreader.book
 
-class Tag private constructor(@JvmField val Parent: Tag?, @JvmField val Name: String) {
+class Tag private constructor(val Parent: Tag?, val Name: String) {
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {
@@ -46,7 +46,6 @@ class Tag private constructor(@JvmField val Parent: Tag?, @JvmField val Name: St
     }
 
     companion object {
-        @JvmField
         val NULL: Tag = Tag(null, "")
 
         private val ourTagSet = HashMap<Tag, Tag>()

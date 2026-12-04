@@ -23,7 +23,6 @@ import timber.log.Timber
 class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
     ZoomGestureHandler.ZoomListener {
 
-    @JvmField
     val brightness: FBReaderView.BrightnessGesture
     private val zoomHandler: ZoomGestureHandler
 
@@ -39,13 +38,13 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
     private val searchs = ReflowMap<FBReaderView.SearchView>()
 
     init {
-        ZLApplication = object : ZLApplicationInstance() {
+        zlApplication = object : ZLApplicationInstance() {
             override fun Instance(): ZLApplication = fb.app
         }
         isFocusable = true
 
         fb.config.setValue(
-            fb.app.PageTurningOptions.fingerScrolling,
+            fb.app.pageTurningOptions.fingerScrolling,
             PageTurningOptions.FingerScrollingType.byTapAndFlick
         )
 
@@ -137,7 +136,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                 width,
                 mainAreaHeight,
                 index,
-                fb.app.BookTextView as FBReaderView.CustomView,
+                fb.app.bookTextView as FBReaderView.CustomView,
                 fb.book!!.info!!
             )
             var info: Reflow.Info? = null
@@ -293,7 +292,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                     w,
                     h,
                     page,
-                    fb.app.BookTextView as FBReaderView.CustomView,
+                    fb.app.bookTextView as FBReaderView.CustomView,
                     fb.book!!.info!!
                 )
                 val bm = fb.pluginview!!.render(
@@ -465,7 +464,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                 }
                 val view = SelectionView.PageView(
                     context,
-                    fb.app.BookTextView as FBReaderView.CustomView,
+                    fb.app.bookTextView as FBReaderView.CustomView,
                     setter
                 )
                 fb.selection!!.add(view)

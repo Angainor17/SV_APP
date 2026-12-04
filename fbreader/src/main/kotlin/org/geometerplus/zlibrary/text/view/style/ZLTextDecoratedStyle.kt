@@ -29,9 +29,8 @@ abstract class ZLTextDecoratedStyle(
     hyperlink: ZLTextHyperlink?,
 ) : ZLTextStyle(base, hyperlink ?: base.Hyperlink) {
 
-    @JvmField
-    protected val BaseStyle: ZLTextBaseStyle =
-        if (base is ZLTextBaseStyle) base else (base as ZLTextDecoratedStyle).BaseStyle
+    protected val baseStyle: ZLTextBaseStyle =
+        if (base is ZLTextBaseStyle) base else (base as ZLTextDecoratedStyle).baseStyle
 
     private var myFontEntries: List<FontEntry>? = null
     private var myIsItalic = false
@@ -161,7 +160,7 @@ abstract class ZLTextDecoratedStyle(
 
     override fun isVerticallyAligned(): Boolean {
         if (myIsVerticallyAligned == null) {
-            myIsVerticallyAligned = Parent.isVerticallyAligned() || isVerticallyAlignedInternal()
+            myIsVerticallyAligned = parent.isVerticallyAligned() || isVerticallyAlignedInternal()
         }
         return myIsVerticallyAligned!!
     }

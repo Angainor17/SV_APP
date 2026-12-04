@@ -11,7 +11,7 @@ internal class ZipInputStream(
     private var myIsClosed = false
 
     init {
-        myBaseStream.setPosition(header.DataOffset)
+        myBaseStream.setPosition(header.dataOffset)
         myDecompressor = Decompressor.init(myBaseStream, header)
     }
 
@@ -40,7 +40,6 @@ internal class ZipInputStream(
     }
 
     @Suppress("DEPRECATION")
-    @Throws(Throwable::class)
     protected fun finalize() {
         close()
     }

@@ -61,10 +61,8 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
     lateinit var lm: LinearLayoutManager
 
-    @JvmField
     val adapter: ScrollAdapter
 
-    @JvmField
     val gesturesListener: Gestures
 
     init {
@@ -150,7 +148,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
         itemAnimator = null
 
-        fb.config.setValue(fb.app.PageTurningOptions.fingerScrolling, PageTurningOptions.FingerScrollingType.byFlick)
+        fb.config.setValue(fb.app.pageTurningOptions.fingerScrolling, PageTurningOptions.FingerScrollingType.byFlick)
     }
 
     override fun onAttachedToWindow() {
@@ -412,8 +410,8 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     fun drawFooter(c: Canvas) {
-        if (fb.app.Model != null) {
-            val footer = fb.app.BookTextView.footerArea
+        if (fb.app.model != null) {
+            val footer = fb.app.bookTextView.footerArea
             if (footer == null)
                 return
             val context = ZLAndroidPaintContext(
@@ -438,7 +436,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     fun getMainAreaHeight(): Int {
-        val footer = fb.app.BookTextView.footerArea
+        val footer = fb.app.bookTextView.footerArea
         return if (footer != null) height - footer.height else height
     }
 
@@ -877,7 +875,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                             return bounds
                         }
                     }
-                    view.selection = SelectionView.PageView(context, fb.app.BookTextView as FBReaderView.CustomView, setter)
+                    view.selection = SelectionView.PageView(context, fb.app.bookTextView as FBReaderView.CustomView, setter)
                     fb.selection!!.add(view.selection!!)
                 }
                 var x = view.left
@@ -892,12 +890,10 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     inner class ScrollAdapter : RecyclerView.Adapter<ScrollAdapter.PageHolder>() {
-        @JvmField
         val pages = ArrayList<PageCursor>() // adapter items
         var reflowJob: Job? = null
         val size = Plugin.Box() // ScrollView size, after reset
         val invalidates = HashSet<PageHolder>() // pending invalidates
-        @JvmField
         val holders = ArrayList<PageHolder>() // keep all active holders, including Recycler.mCachedViews
         var oldTurn: ZLTextPosition? = null // last page shown
 
@@ -909,8 +905,8 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                     fb.pluginview!!.current!!.pageOffset = 0 // widget instanceof ScrollView
                     c.update(getCurrent())
                 } else {
-                    fb.app.BookTextView.gotoPosition(c.end)
-                    fb.app.BookTextView.onScrollingFinished(ZLViewEnums.PageIndex.previous)
+                    fb.app.bookTextView.gotoPosition(c.end)
+                    fb.app.bookTextView.onScrollingFinished(ZLViewEnums.PageIndex.previous)
                     c.update(getCurrent())
                 }
             } else {
@@ -919,7 +915,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                 else {
                     val cc = getCurrent()
                     if (!cc.equals(c)) {
-                        fb.app.BookTextView.gotoPosition(c.start!!, c.end)
+                        fb.app.bookTextView.gotoPosition(c.start!!, c.end)
                     }
                 }
             }
@@ -1037,7 +1033,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                 }
                 i++
             }
-            throw RuntimeException("unable to load reflower")
+            throw IllegalStateException("Unable to build reflow pages for the book")
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageHolder {
@@ -1069,8 +1065,8 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             }
             recycledViewPool.clear()
             pages.clear()
-            if (fb.app.Model != null) {
-                fb.app.BookTextView.preparePage((fb.app.BookTextView as FBReaderView.CustomView).createContext(Canvas()), ZLViewEnums.PageIndex.current)
+            if (fb.app.model != null) {
+                fb.app.bookTextView.preparePage((fb.app.bookTextView as FBReaderView.CustomView).createContext(Canvas()), ZLViewEnums.PageIndex.current)
                 val c = getCurrent()
                 pages.add(c)
                 oldTurn = c.start
@@ -1100,12 +1096,12 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                     return PageCursor(fb.pluginview!!.getPosition(), fb.pluginview!!.getNextPosition())
                 }
             } else {
-                return PageCursor(fb.app.BookTextView.startCursor, fb.app.BookTextView.endCursor)
+                return PageCursor(fb.app.bookTextView.startCursor, fb.app.bookTextView.endCursor)
             }
         }
 
         fun update() {
-            if (fb.app.Model == null)
+            if (fb.app.model == null)
                 return
             val c = getCurrent()
             var page = 0
@@ -1121,14 +1117,14 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                 pages.add(c)
                 notifyItemInserted(page)
             }
-            if (fb.app.BookTextView.canScroll(ZLViewEnums.PageIndex.previous)) {
+            if (fb.app.bookTextView.canScroll(ZLViewEnums.PageIndex.previous)) {
                 if (page == 0) {
                     pages.add(page, PageCursor(null, c.start))
                     notifyItemInserted(page)
                     page++ // 'c' page moved to + 1
                 }
             }
-            if (fb.app.BookTextView.canScroll(ZLViewEnums.PageIndex.next)) {
+            if (fb.app.bookTextView.canScroll(ZLViewEnums.PageIndex.next)) {
                 if (page == pages.size - 1) {
                     page++
                     pages.add(page, PageCursor(c.end, null))
@@ -1152,7 +1148,6 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
          * @Воронин Отображает текст на странице
          */
         inner class PageView(parent: ViewGroup) : View(parent.context) {
-            @JvmField
             var holder: PageHolder? = null
             var time: TimeAnimator? = null
             lateinit var progress: FrameLayout
@@ -1161,9 +1156,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             var bm: Bitmap? = null // cache bitmap
             var cache: PageCursor? = null // cache cursor
 
-            @JvmField
             var text: ZLTextElementAreaVector? = null
-            @JvmField
             var info: Reflow.Info? = null
             var selection: SelectionView.PageView? = null
             var links: FBReaderView.LinksView? = null
@@ -1264,7 +1257,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                         if (fb.pluginview!!.reflower == null) {
                             if (reflowJob == null) {
                                 val pluginview = fb.pluginview
-                                val customView = fb.app.BookTextView as FBReaderView.CustomView
+                                val customView = fb.app.bookTextView as FBReaderView.CustomView
                                 val bookInfo = fb.book!!.info!!
                                 val needsStartFix = index < 0
                                 reflowJob = scope.launch(Dispatchers.Default) {
@@ -1318,7 +1311,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                         if (fb.pluginview!!.reflower!!.count() > 0) {
                             val bm = fb.pluginview!!.reflower!!.render(c.start!!.elementIndex)
                             val src = Rect(0, 0, bm.width, bm.height)
-                            val dst = Rect(fb.app.BookTextView.getLeftMargin(), 0, fb.app.BookTextView.getLeftMargin() + fb.pluginview!!.reflower!!.rw, fb.pluginview!!.reflower!!.h)
+                            val dst = Rect(fb.app.bookTextView.getLeftMargin(), 0, fb.app.bookTextView.getLeftMargin() + fb.pluginview!!.reflower!!.rw, fb.pluginview!!.reflower!!.h)
                             canvas.drawColor(Color.WHITE) // cache color always white
                             canvas.drawBitmap(bm, src, dst, null) // cache paint always clean
                             info = Reflow.Info(fb.pluginview!!.reflower!!, c.start!!.elementIndex)
@@ -1332,7 +1325,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                         return
                     }
                     open(c)
-                    fb.pluginview!!.drawOnCanvas(context, draw, width, height, ZLViewEnums.PageIndex.current, fb.app.BookTextView as FBReaderView.CustomView, fb.book!!.info!!)
+                    fb.pluginview!!.drawOnCanvas(context, draw, width, height, ZLViewEnums.PageIndex.current, fb.app.bookTextView as FBReaderView.CustomView, fb.book!!.info!!)
                     update()
                 } else {
                     open(c)
@@ -1349,9 +1342,9 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                         ),
                         verticalScrollbarWidth
                     )
-                    fb.app.BookTextView.paint(context, ZLViewEnums.PageIndex.current)
-                    text = fb.app.BookTextView.myCurrentPage.TextElementMap
-                    fb.app.BookTextView.myCurrentPage.TextElementMap = ZLTextElementAreaVector()
+                    fb.app.bookTextView.paint(context, ZLViewEnums.PageIndex.current)
+                    text = fb.app.bookTextView.myCurrentPage.textElementMap
+                    fb.app.bookTextView.myCurrentPage.textElementMap = ZLTextElementAreaVector()
                     update()
                 }
             }
@@ -1419,12 +1412,10 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             }
         }
 
-        inner class PageHolder(@JvmField val page: PageView) : RecyclerView.ViewHolder(page)
+        inner class PageHolder(val page: PageView) : RecyclerView.ViewHolder(page)
 
         inner class PageCursor {
-            @JvmField
             var start: ZLTextPosition? = null
-            @JvmField
             var end: ZLTextPosition? = null
 
             constructor(s: ZLTextPosition?, e: ZLTextPosition?) {
@@ -1477,7 +1468,6 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     inner class Gestures : GestureDetector.OnGestureListener, ZoomGestureHandler.ZoomListener {
-        @JvmField
         var e: MotionEvent? = null
         var x: Int = 0
         var y: Int = 0
@@ -1565,22 +1555,22 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         fun openText(e: MotionEvent): Boolean {
             if (v!!.text == null)
                 return false
-            if (!fb.app.BookTextView.startCursor.samePositionAs(c!!.start!!))
-                fb.app.BookTextView.gotoPosition(c!!.start)
-            fb.app.BookTextView.myCurrentPage.TextElementMap = v!!.text!!
+            if (!fb.app.bookTextView.startCursor.samePositionAs(c!!.start!!))
+                fb.app.bookTextView.gotoPosition(c!!.start)
+            fb.app.bookTextView.myCurrentPage.textElementMap = v!!.text!!
             return true
         }
 
         fun closeText() {
-            fb.app.BookTextView.myCurrentPage.TextElementMap = ZLTextElementAreaVector()
+            fb.app.bookTextView.myCurrentPage.textElementMap = ZLTextElementAreaVector()
         }
 
         override fun onDown(e: MotionEvent): Boolean {
-            if (fb.app.BookTextView.mySelection.isEmpty())
+            if (fb.app.bookTextView.mySelection.isEmpty())
                 return false
             if (!open(e))
                 return false
-            fb.app.BookTextView.onFingerPress(x, y)
+            fb.app.bookTextView.onFingerPress(x, y)
             v!!.invalidate()
             closeText()
             return true
@@ -1591,10 +1581,10 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             if (!open(e)) { // pluginview or reflow
-                (fb.app.BookTextView as FBReaderView.CustomView).onFingerSingleTapLastResort(e)
+                (fb.app.bookTextView as FBReaderView.CustomView).onFingerSingleTapLastResort(e)
                 return true
             }
-            fb.app.BookTextView.onFingerSingleTap(x, y)
+            fb.app.bookTextView.onFingerSingleTap(x, y)
             v!!.invalidate()
             adapter.invalidates.add(v!!.holder!!)
             closeText()
@@ -1602,11 +1592,11 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         }
 
         override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
-            if (fb.app.BookTextView.mySelection.isEmpty())
+            if (fb.app.bookTextView.mySelection.isEmpty())
                 return false
             if (!open(e!!))
                 return false
-            fb.app.BookTextView.onFingerMove(x, y)
+            fb.app.bookTextView.onFingerMove(x, y)
             v!!.invalidate()
             adapter.invalidates.add(v!!.holder!!)
             closeText()
@@ -1627,7 +1617,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             if (!openText(e))
                 return
             // onFingerReleaseAfterLongPress будет вызван при ACTION_UP через onReleaseCheck
-            fb.app.BookTextView.onFingerLongPress(x, y)
+            fb.app.bookTextView.onFingerLongPress(x, y)
             v!!.invalidate()
             adapter.invalidates.add(v!!.holder!!)
             closeText()
@@ -1638,12 +1628,12 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         }
 
         fun onReleaseCheck(e: MotionEvent): Boolean {
-            if (fb.app.BookTextView.mySelection.isEmpty())
+            if (fb.app.bookTextView.mySelection.isEmpty())
                 return false
             if (e.action == MotionEvent.ACTION_UP) {
                 if (!open(e))
                     return false
-                fb.app.BookTextView.onFingerRelease(x, y)
+                fb.app.bookTextView.onFingerRelease(x, y)
                 v!!.invalidate()
                 closeText()
                 return true
@@ -1652,10 +1642,10 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         }
 
         fun onCancelCheck(e: MotionEvent): Boolean {
-            if (fb.app.BookTextView.mySelection.isEmpty())
+            if (fb.app.bookTextView.mySelection.isEmpty())
                 return false
             if (e.action == MotionEvent.ACTION_CANCEL) {
-                fb.app.BookTextView.onFingerEventCancelled()
+                fb.app.bookTextView.onFingerEventCancelled()
                 v!!.invalidate()
                 return true
             }
@@ -1663,7 +1653,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         }
 
         fun onFilter(e: MotionEvent): Boolean {
-            return !fb.app.BookTextView.mySelection.isEmpty()
+            return !fb.app.bookTextView.mySelection.isEmpty()
         }
 
         fun onTouchEvent(e: MotionEvent): Boolean {

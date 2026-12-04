@@ -24,8 +24,8 @@ import org.geometerplus.zlibrary.core.image.ZLImage
 import org.geometerplus.zlibrary.core.image.ZLImageProxy
 
 class PluginImage(
-    @JvmField val File: ZLFile,
-    @JvmField val Plugin: ExternalFormatPlugin,
+    val File: ZLFile,
+    val Plugin: ExternalFormatPlugin,
 ) : ZLImageProxy() {
 
     @Volatile

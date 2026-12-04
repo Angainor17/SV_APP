@@ -63,7 +63,7 @@ class ZLTextWordCursor : ZLTextPosition {
     fun isEndOfText(): Boolean = isEndOfParagraph && myParagraphCursor!!.isLast()
 
     override val paragraphIndex: Int
-        get() = myParagraphCursor?.Index ?: 0
+        get() = myParagraphCursor?.index ?: 0
 
     override val elementIndex: Int
         get() = myElementIndex
@@ -77,7 +77,7 @@ class ZLTextWordCursor : ZLTextPosition {
         if (ci > 0) {
             val element = myParagraphCursor!!.getElement(myElementIndex)
             if (element is ZLTextWord) {
-                if (ci <= element.Length) {
+                if (ci <= element.length) {
                     myCharIndex = ci
                 }
             }
@@ -98,12 +98,12 @@ class ZLTextWordCursor : ZLTextPosition {
         }
         if (wordIndex < paragraphLength) {
             return ZLTextMark(
-                paragraph.Index,
+                paragraph.index,
                 (paragraph.getElement(wordIndex) as ZLTextWord).getParagraphOffset(),
                 0,
             )
         }
-        return ZLTextMark(paragraph.Index + 1, 0, 0)
+        return ZLTextMark(paragraph.index + 1, 0, 0)
     }
 
     fun nextWord() {
@@ -157,10 +157,10 @@ class ZLTextWordCursor : ZLTextPosition {
 
     fun moveToParagraph(paragraphIndex: Int) {
         val cursor = myParagraphCursor
-        if (cursor != null && paragraphIndex != cursor.Index) {
+        if (cursor != null && paragraphIndex != cursor.index) {
             val model = cursor.Model
             val clamped = maxOf(0, minOf(paragraphIndex, model.getParagraphsNumber() - 1))
-            myParagraphCursor = cursor.CursorManager.get(clamped)
+            myParagraphCursor = cursor.cursorManager.get(clamped)
             moveToParagraphStart()
         }
     }

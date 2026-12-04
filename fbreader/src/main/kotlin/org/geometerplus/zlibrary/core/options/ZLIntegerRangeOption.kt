@@ -27,11 +27,9 @@ class ZLIntegerRangeOption(
     defaultValue: Int,
 ) : ZLOption(group, optionName, valueInRange(defaultValue, minValue, maxValue).toString()) {
 
-    @JvmField
-    val MinValue: Int = minValue
+    val minValue: Int = minValue
 
-    @JvmField
-    val MaxValue: Int = maxValue
+    val maxValue: Int = maxValue
 
     private var myValue: Int = 0
     private var myStringValue: String? = null
@@ -42,14 +40,14 @@ class ZLIntegerRangeOption(
             myStringValue = stringValue
             val parsed = stringValue.toIntOrNull()
             if (parsed != null) {
-                myValue = valueInRange(parsed, MinValue, MaxValue)
+                myValue = valueInRange(parsed, minValue, maxValue)
             }
         }
         return myValue
     }
 
     fun setValue(value: Int) {
-        val clamped = valueInRange(value, MinValue, MaxValue)
+        val clamped = valueInRange(value, minValue, maxValue)
         myValue = clamped
         myStringValue = clamped.toString()
         setConfigValue(clamped.toString())

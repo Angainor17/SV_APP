@@ -24,14 +24,12 @@ import android.widget.Toast
 import org.geometerplus.zlibrary.core.resources.ZLResource
 
 object UIMessageUtil {
-    @JvmStatic
     fun showMessageText(activity: Activity, text: String) {
         activity.runOnUiThread {
             Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
         }
     }
 
-    @JvmStatic
     fun showErrorMessage(activity: Activity, resourceKey: String) {
         showMessageText(
             activity,
@@ -39,7 +37,6 @@ object UIMessageUtil {
         )
     }
 
-    @JvmStatic
     fun showErrorMessage(activity: Activity, resourceKey: String, parameter: String) {
         showMessageText(
             activity,

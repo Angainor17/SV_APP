@@ -64,20 +64,20 @@ import kotlin.concurrent.Volatile
 
 open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<Book>) :
     ZLApplication(systemInfo) {
-    val MiscOptions: MiscOptions = MiscOptions()
-    val ImageOptions: ImageOptions = ImageOptions()
-    val ViewOptions: ViewOptions = ViewOptions()
-    val PageTurningOptions: PageTurningOptions = PageTurningOptions()
+    val miscOptions: MiscOptions = MiscOptions()
+    val imageOptions: ImageOptions = ImageOptions()
+    val viewOptions: ViewOptions = ViewOptions()
+    val pageTurningOptions: PageTurningOptions = PageTurningOptions()
     private val myBindings = ZLKeyBindings()
     private val mySaverThread = SaverThread()
-    var BookTextView: FBView
-    var FootnoteView: FBView
+    var bookTextView: FBView
+    var footnoteView: FBView
 
     @Volatile
-    var Model: BookModel? = null
+    var model: BookModel? = null
 
     @Volatile
-    var ExternalBook: Book? = null
+    var externalBook: Book? = null
     private var myExternalFileOpener: ExternalFileOpener? = null
     private var myFootnoteModelId: String? = null
     private var myJumpEndPosition: ZLTextPosition? = null
@@ -93,16 +93,16 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
         Collection.addListener(object : IBookCollection.Listener<Book> {
             override fun onBookEvent(event: BookEvent, book: Book) {
                 when (event) {
-                    BookEvent.BookmarkStyleChanged, BookEvent.BookmarksUpdated -> if (Model != null && Collection.sameBook(
+                    BookEvent.BookmarkStyleChanged, BookEvent.BookmarksUpdated -> if (model != null && Collection.sameBook(
                             book,
-                            Model!!.Book
+                            model!!.book
                         )
                     ) {
-                        if (BookTextView!!.model != null) {
-                            setBookmarkHighlightings(BookTextView!!, null)
+                        if (bookTextView!!.model != null) {
+                            setBookmarkHighlightings(bookTextView!!, null)
                         }
-                        if (FootnoteView.model != null && myFootnoteModelId != null) {
-                            setBookmarkHighlightings(FootnoteView, myFootnoteModelId)
+                        if (footnoteView.model != null && myFootnoteModelId != null) {
+                            setBookmarkHighlightings(footnoteView, myFootnoteModelId)
                         }
                     }
 
@@ -141,10 +141,10 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
         addAction(ActionCode.EXIT, ExitAction(this))
 
-        BookTextView = FBView(this)
-        FootnoteView = FBView(this)
+        bookTextView = FBView(this)
+        footnoteView = FBView(this)
 
-        setView(BookTextView)
+        setView(bookTextView)
     }
 
     fun setExternalFileOpener(o: ExternalFileOpener) {
@@ -153,8 +153,8 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
     val currentBook: Book?
         get() {
-            val m = Model
-            return if (m != null) m.Book else ExternalBook
+            val m = model
+            return if (m != null) m.book else externalBook
         }
 
     fun openHelpBook() {
@@ -167,8 +167,8 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
     fun openBook(book: Book?, bookmark: Bookmark?, postAction: Runnable?, notifier: Notifier?) {
         var book = book
-        if (Model != null) {
-            if (book == null || bookmark == null && Collection.sameBook(book, Model!!.Book)) {
+        if (model != null) {
+            if (book == null || bookmark == null && Collection.sameBook(book, model!!.book)) {
                 return
             }
         }
@@ -217,26 +217,26 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
         get() = getCurrentView() as FBView
 
     fun getFootnoteData(id: String): AutoTextSnippet? {
-        if (Model == null) {
-            return null
-        }
-        val label = Model!!.getLabel(id)
-        if (label == null) {
-            return null
-        }
-        val model: ZLTextModel?
-        if (label.ModelId != null) {
-            model = Model!!.getFootnoteModel(label.ModelId)
-        } else {
-            model = Model!!.textModel
-        }
         if (model == null) {
             return null
         }
+        val label = model!!.getLabel(id)
+        if (label == null) {
+            return null
+        }
+        val textModel: ZLTextModel?
+        if (label.modelId != null) {
+            textModel = this.model!!.getFootnoteModel(label.modelId)
+        } else {
+            textModel = this.model!!.textModel
+        }
+        if (textModel == null) {
+            return null
+        }
         val cursor =
-            ZLTextWordCursor(ZLTextParagraphCursor(model, label.ParagraphIndex))
+            ZLTextWordCursor(ZLTextParagraphCursor(textModel, label.paragraphIndex))
         val longSnippet = AutoTextSnippet(cursor, 140)
-        if (longSnippet.IsEndOfText) {
+        if (longSnippet.isEndOfText) {
             return longSnippet
         } else {
             return AutoTextSnippet(cursor, 100)
@@ -244,23 +244,23 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
     }
 
     fun tryOpenFootnote(id: String) {
-        if (Model != null) {
+        if (model != null) {
             myJumpEndPosition = null
             myJumpTimeStamp = null
-            val label = Model!!.getLabel(id)
+            val label = model!!.getLabel(id)
             if (label != null) {
-                if (label.ModelId == null) {
-                    if (this.textView === BookTextView) {
+                if (label.modelId == null) {
+                    if (this.textView === bookTextView) {
                         addInvisibleBookmark()
-                        myJumpEndPosition = ZLTextFixedPosition(label.ParagraphIndex, 0, 0)
+                        myJumpEndPosition = ZLTextFixedPosition(label.paragraphIndex, 0, 0)
                         myJumpTimeStamp = Date()
                     }
-                    BookTextView!!.gotoPosition(label.ParagraphIndex, 0, 0)
-                    setView(BookTextView)
+                    bookTextView!!.gotoPosition(label.paragraphIndex, 0, 0)
+                    setView(bookTextView)
                 } else {
-                    setFootnoteModel(label.ModelId)
-                    setView(FootnoteView)
-                    FootnoteView.gotoPosition(label.ParagraphIndex, 0, 0)
+                    setFootnoteModel(label.modelId)
+                    setView(footnoteView)
+                    footnoteView.gotoPosition(label.paragraphIndex, 0, 0)
                 }
                 getViewWidget()!!.repaint()
                 storePosition()
@@ -269,8 +269,8 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
     }
 
     fun clearTextCaches() {
-        BookTextView!!.clearCaches()
-        FootnoteView.clearCaches()
+        bookTextView!!.clearCaches()
+        footnoteView.clearCaches()
     }
 
     fun addSelectionBookmark(): Bookmark? {
@@ -282,7 +282,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
         val bookmark = Bookmark(
             Collection,
-            Model!!.Book,
+            model!!.book,
             fbView.model!!.getId(),
             snippet,
             true
@@ -295,7 +295,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
     private fun setBookmarkHighlightings(view: ZLTextView, modelId: String?) {
         view.removeHighlightings(BookmarkHighlighting::class.java)
-        var query = BookmarkQuery(Model!!.Book, 20)
+        var query = BookmarkQuery(model!!.book, 20)
         while (true) {
             val bookmarks: List<Bookmark> = Collection.bookmarks(query)
             if (bookmarks.isEmpty()) {
@@ -305,7 +305,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
                 if (b.getEnd() == null) {
                     findEnd(b, view)
                 }
-                if (equal(modelId, b.ModelId)) {
+                if (equal(modelId, b.modelId)) {
                     view.addHighlighting(BookmarkHighlighting(view, Collection, b))
                 }
             }
@@ -314,17 +314,17 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
     }
 
     private fun setFootnoteModel(modelId: String) {
-        val model = Model!!.getFootnoteModel(modelId)
-        FootnoteView.model = model
-        if (model != null) {
+        val footnoteModel = this.model!!.getFootnoteModel(modelId)
+        footnoteView.model = footnoteModel
+        if (footnoteModel != null) {
             myFootnoteModelId = modelId
-            setBookmarkHighlightings(FootnoteView, modelId)
+            setBookmarkHighlightings(footnoteView, modelId)
         }
     }
 
     @Synchronized
     private fun openBookInternal(book: Book, bookmark: Bookmark?, force: Boolean) {
-        if (!force && Model != null && Collection.sameBook(book, Model!!.Book)) {
+        if (!force && model != null && Collection.sameBook(book, model!!.book)) {
             if (bookmark != null) {
                 gotoBookmark(bookmark, false)
             }
@@ -334,11 +334,11 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
         hideActivePopup()
         storePosition()
 
-        BookTextView!!.model = null
-        FootnoteView.model = null
+        bookTextView!!.model = null
+        footnoteView.model = null
         clearTextCaches()
-        Model = null
-        ExternalBook = null
+        model = null
+        externalBook = null
         System.gc()
         System.gc()
 
@@ -352,7 +352,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
         }
 
         if (plugin is ExternalFormatPlugin) {
-            ExternalBook = book
+            externalBook = book
             val bm: Bookmark?
             if (bookmark != null) {
                 bm = bookmark
@@ -368,14 +368,14 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
         }
 
         try {
-            Model = createModel(book, plugin)
+            model = createModel(book, plugin)
             Collection.saveBook(book)
             ZLTextHyphenator.Instance().load(book.getLanguage())
-            BookTextView!!.model = Model!!.textModel
-            setBookmarkHighlightings(BookTextView!!, null)
+            bookTextView!!.model = model!!.textModel
+            setBookmarkHighlightings(bookTextView!!, null)
             gotoStoredPosition()
             if (bookmark == null) {
-                setView(BookTextView)
+                setView(bookTextView)
             } else {
                 gotoBookmark(bookmark, false)
             }
@@ -408,7 +408,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
     private fun invisibleBookmarks(): MutableList<Bookmark> {
         val bookmarks = Collection.bookmarks(
-            BookmarkQuery(Model!!.Book, false, 10)
+            BookmarkQuery(model!!.book, false, 10)
         ).toMutableList()
         Collections.sort(bookmarks, ByTimeComparator())
         return bookmarks
@@ -416,7 +416,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
     fun jumpBack(): Boolean {
         try {
-            if (this.textView !== BookTextView) {
+            if (this.textView !== bookTextView) {
                 showBookTextView()
                 return true
             }
@@ -428,7 +428,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
             if (myJumpTimeStamp!!.getTime() + 2 * 60 * 1000 < Date().getTime()) {
                 return false
             }
-            if (!myJumpEndPosition!!.equals(BookTextView!!.startCursor)) {
+            if (!myJumpEndPosition!!.equals(bookTextView!!.startCursor)) {
                 return false
             }
 
@@ -447,34 +447,34 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
     }
 
     private fun gotoBookmark(bookmark: Bookmark, exactly: Boolean) {
-        val modelId = bookmark.ModelId
+        val modelId = bookmark.modelId
         if (modelId == null) {
             addInvisibleBookmark()
             if (exactly) {
-                BookTextView!!.gotoPosition(bookmark)
+                bookTextView!!.gotoPosition(bookmark)
             } else {
-                BookTextView!!.gotoHighlighting(
-                    BookmarkHighlighting(BookTextView!!, Collection, bookmark)
+                bookTextView!!.gotoHighlighting(
+                    BookmarkHighlighting(bookTextView!!, Collection, bookmark)
                 )
             }
-            setView(BookTextView)
+            setView(bookTextView)
         } else {
             setFootnoteModel(modelId)
             if (exactly) {
-                FootnoteView.gotoPosition(bookmark)
+                footnoteView.gotoPosition(bookmark)
             } else {
-                FootnoteView.gotoHighlighting(
-                    BookmarkHighlighting(FootnoteView, Collection, bookmark)
+                footnoteView.gotoHighlighting(
+                    BookmarkHighlighting(footnoteView, Collection, bookmark)
                 )
             }
-            setView(FootnoteView)
+            setView(footnoteView)
         }
         getViewWidget()!!.repaint()
         storePosition()
     }
 
     fun showBookTextView() {
-        setView(BookTextView)
+        setView(bookTextView)
     }
 
     override fun onWindowClosing() {
@@ -496,19 +496,19 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
     }
 
     private fun gotoStoredPosition() {
-        myStoredPositionBook = if (Model != null) Model!!.Book else null
+        myStoredPositionBook = if (model != null) model!!.book else null
         if (myStoredPositionBook == null) {
             return
         }
         myStoredPosition = getStoredPosition(myStoredPositionBook!!)
-        BookTextView!!.gotoPosition(myStoredPosition)
+        bookTextView!!.gotoPosition(myStoredPosition)
         savePosition()
     }
 
     fun storePosition() {
-        val bk = if (Model != null) Model!!.Book else null
-        if (bk != null && bk === myStoredPositionBook && myStoredPosition != null && BookTextView != null) {
-            val position: ZLTextPosition = ZLTextFixedPosition(BookTextView!!.startCursor)
+        val bk = if (model != null) model!!.book else null
+        if (bk != null && bk === myStoredPositionBook && myStoredPosition != null && bookTextView != null) {
+            val position: ZLTextPosition = ZLTextFixedPosition(bookTextView!!.startCursor)
             if (!myStoredPosition!!.equals(position)) {
                 myStoredPosition = position
                 savePosition()
@@ -517,7 +517,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
     }
 
     private fun savePosition() {
-        val progress = BookTextView!!.progress
+        val progress = bookTextView!!.progress
         synchronized(mySaverThread) {
             if (!mySaverThread.isAlive()) {
                 mySaverThread.start()
@@ -551,7 +551,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
     @Synchronized
     private fun updateInvisibleBookmarksList(b: Bookmark?) {
-        if (Model != null && Model!!.Book != null && b != null) {
+        if (model != null && model!!.book != null && b != null) {
             for (bm in invisibleBookmarks()) {
                 if (b.equals(bm)) {
                     Collection.deleteBookmark(bm)
@@ -583,9 +583,9 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
         // textView.model will not be changed inside synchronised block
         synchronized(textView) {
             textModel = textView.model
-            val model = Model
-            book = if (model != null) model.Book else null
-            if (book == null || textView !== BookTextView || textModel == null) {
+            val currentModel = this.model
+            book = currentModel?.book
+            if (book == null || textView !== bookTextView || textModel == null) {
                 return
             }
             snippet = AutoTextSnippet(cursor, 30)
@@ -599,7 +599,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
     }
 
     fun addInvisibleBookmark() {
-        if (Model!!.Book != null && this.textView === BookTextView) {
+        if (model!!.book != null && this.textView === bookTextView) {
             updateInvisibleBookmarksList(createBookmark(30, false))
         }
     }
@@ -614,7 +614,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
         return Bookmark(
             Collection,
-            Model!!.Book,
+            model!!.book,
             view.model!!.getId(),
             AutoTextSnippet(cursor, maxChars),
             visible
@@ -623,8 +623,8 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
 
     open val currentTOCElement: TOCTree?
         get() {
-            val cursor = BookTextView!!.startCursor
-            if (Model == null || cursor == null) {
+            val cursor = bookTextView!!.startCursor
+            if (model == null || cursor == null) {
                 return null
             }
 
@@ -633,7 +633,7 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
                 ++index
             }
             var treeToSelect: TOCTree? = null
-            for (tree in Model!!.TOCTree) {
+            for (tree in model!!.tocTree) {
                 val reference =
                     tree.reference
                 if (reference == null) {
@@ -648,19 +648,19 @@ open class FBReaderApp(systemInfo: SystemInfo?, val Collection: IBookCollection<
         }
 
     fun onBookUpdated(book: Book) {
-        if (Model == null || Model!!.Book == null || !Collection.sameBook(Model!!.Book, book)) {
+        if (model == null || model!!.book == null || !Collection.sameBook(model!!.book, book)) {
             return
         }
 
         val newEncoding = book.getEncodingNoDetection()
-        val oldEncoding = Model!!.Book.getEncodingNoDetection()
+        val oldEncoding = model!!.book.getEncodingNoDetection()
 
-        Model!!.Book.updateFrom(book)
+        model!!.book.updateFrom(book)
 
         if (newEncoding != null && newEncoding != oldEncoding) {
             reloadBook()
         } else {
-            ZLTextHyphenator.Instance().load(Model!!.Book.getLanguage())
+            ZLTextHyphenator.Instance().load(model!!.book.getLanguage())
             clearTextCaches()
             getViewWidget()!!.repaint()
         }

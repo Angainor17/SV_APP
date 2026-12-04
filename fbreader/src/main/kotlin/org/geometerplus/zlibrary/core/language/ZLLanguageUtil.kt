@@ -30,10 +30,8 @@ object ZLLanguageUtil {
 
     private val ourLanguageCodes = ArrayList<String>()
 
-    @JvmStatic
     fun defaultLanguageCode(): String = Locale.getDefault().getLanguage()
 
-    @JvmStatic
     fun languageCodes(): List<String> {
         if (ourLanguageCodes.isEmpty()) {
             val codes = TreeSet<String>()
@@ -56,6 +54,5 @@ object ZLLanguageUtil {
         return Collections.unmodifiableList(ourLanguageCodes)
     }
 
-    @JvmStatic
     fun patternsFile(): ZLFile = ZLResourceFile.createResourceFile("languagePatterns")
 }

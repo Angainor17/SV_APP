@@ -29,11 +29,9 @@ class HexInputStream(
     private var myBufferOffset: Int = 0
     private var myBufferLength: Int = 0
 
-    @Throws(IOException::class)
     override fun available(): Int =
         (myBufferLength + myBaseStream.available()) / 2
 
-    @Throws(IOException::class)
     override fun skip(n: Long): Long {
         var offset = myBufferOffset
         var available = myBufferLength
@@ -59,7 +57,6 @@ class HexInputStream(
         return n
     }
 
-    @Throws(IOException::class)
     override fun read(): Int {
         var first = -1
         while (myBufferLength >= 0) {
@@ -79,12 +76,10 @@ class HexInputStream(
         return -1
     }
 
-    @Throws(IOException::class)
     override fun close() {
         myBaseStream.close()
     }
 
-    @Throws(IOException::class)
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         var offset = myBufferOffset
         var available = myBufferLength
@@ -117,7 +112,6 @@ class HexInputStream(
         return len
     }
 
-    @Throws(IOException::class)
     private fun fillBuffer() {
         myBufferLength = myBaseStream.read(myBuffer)
         myBufferOffset = 0

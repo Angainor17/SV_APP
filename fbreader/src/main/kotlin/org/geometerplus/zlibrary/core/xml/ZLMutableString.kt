@@ -22,8 +22,8 @@ package org.geometerplus.zlibrary.core.xml
 import org.geometerplus.zlibrary.core.util.ZLArrayUtils
 
 class ZLMutableString(
-    @JvmField var myData: CharArray,
-    @JvmField var myLength: Int,
+    var myData: CharArray,
+    var myLength: Int,
 ) {
     constructor() : this(CharArray(20), 0)
 

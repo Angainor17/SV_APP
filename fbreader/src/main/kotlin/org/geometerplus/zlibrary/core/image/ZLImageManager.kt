@@ -97,38 +97,31 @@ abstract class ZLImageManager protected constructor() {
     abstract fun getImageData(image: ZLImage): ZLImageData?
 
     protected class PalmImageHeader(byteData: ByteArray) {
-        @JvmField
-        val Width: Int
+        val width: Int
 
-        @JvmField
-        val Height: Int
+        val height: Int
 
-        @JvmField
-        val BytesPerRow: Int
+        val bytesPerRow: Int
 
-        @JvmField
-        val Flags: Int
+        val flags: Int
 
-        @JvmField
-        val BitsPerPixel: Byte
+        val bitsPerPixel: Byte
 
-        @JvmField
-        val CompressionType: Byte
+        val compressionType: Byte
 
         init {
-            Width = uShort(byteData, 0)
-            Height = uShort(byteData, 2)
-            BytesPerRow = uShort(byteData, 4)
-            Flags = uShort(byteData, 6)
-            BitsPerPixel = byteData[8]
-            CompressionType = if ((Flags and 0x8000) != 0) byteData[13] else 0xFF.toByte()
+            width = uShort(byteData, 0)
+            height = uShort(byteData, 2)
+            bytesPerRow = uShort(byteData, 4)
+            flags = uShort(byteData, 6)
+            bitsPerPixel = byteData[8]
+            compressionType = if ((flags and 0x8000) != 0) byteData[13] else 0xFF.toByte()
         }
     }
 
     companion object {
         private var ourInstance: ZLImageManager? = null
 
-        @JvmStatic
         fun Instance(): ZLImageManager = ourInstance!!
     }
 }

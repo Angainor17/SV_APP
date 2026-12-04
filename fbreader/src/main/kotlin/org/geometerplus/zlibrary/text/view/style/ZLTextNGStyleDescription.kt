@@ -30,25 +30,25 @@ class ZLTextNGStyleDescription internal constructor(
     selector: String,
     valueMap: Map<String, String>,
 ) {
-    val Name: String? = valueMap["fbreader-name"]
+    val name: String? = valueMap["fbreader-name"]
 
-    val FontFamilyOption: ZLStringOption = createOption(selector, "font-family", valueMap)
-    val FontSizeOption: ZLStringOption = createOption(selector, "font-size", valueMap)
-    val FontWeightOption: ZLStringOption = createOption(selector, "font-weight", valueMap)
-    val FontStyleOption: ZLStringOption = createOption(selector, "font-style", valueMap)
-    val TextDecorationOption: ZLStringOption = createOption(selector, "text-decoration", valueMap)
-    val HyphenationOption: ZLStringOption = createOption(selector, "hyphens", valueMap)
-    val MarginTopOption: ZLStringOption = createOption(selector, "margin-top", valueMap)
-    val MarginBottomOption: ZLStringOption = createOption(selector, "margin-bottom", valueMap)
-    val MarginLeftOption: ZLStringOption = createOption(selector, "margin-left", valueMap)
-    val MarginRightOption: ZLStringOption = createOption(selector, "margin-right", valueMap)
-    val TextIndentOption: ZLStringOption = createOption(selector, "text-indent", valueMap)
-    val AlignmentOption: ZLStringOption = createOption(selector, "text-align", valueMap)
-    val VerticalAlignOption: ZLStringOption = createOption(selector, "vertical-align", valueMap)
-    val LineHeightOption: ZLStringOption = createOption(selector, "line-height", valueMap)
+    val fontFamilyOption: ZLStringOption = createOption(selector, "font-family", valueMap)
+    val fontSizeOption: ZLStringOption = createOption(selector, "font-size", valueMap)
+    val fontWeightOption: ZLStringOption = createOption(selector, "font-weight", valueMap)
+    val fontStyleOption: ZLStringOption = createOption(selector, "font-style", valueMap)
+    val textDecorationOption: ZLStringOption = createOption(selector, "text-decoration", valueMap)
+    val hyphenationOption: ZLStringOption = createOption(selector, "hyphens", valueMap)
+    val marginTopOption: ZLStringOption = createOption(selector, "margin-top", valueMap)
+    val marginBottomOption: ZLStringOption = createOption(selector, "margin-bottom", valueMap)
+    val marginLeftOption: ZLStringOption = createOption(selector, "margin-left", valueMap)
+    val marginRightOption: ZLStringOption = createOption(selector, "margin-right", valueMap)
+    val textIndentOption: ZLStringOption = createOption(selector, "text-indent", valueMap)
+    val alignmentOption: ZLStringOption = createOption(selector, "text-align", valueMap)
+    val verticalAlignOption: ZLStringOption = createOption(selector, "vertical-align", valueMap)
+    val lineHeightOption: ZLStringOption = createOption(selector, "line-height", valueMap)
 
     fun getFontSize(metrics: ZLTextMetrics, parentFontSize: Int): Int {
-        val length = parseLength(FontSizeOption.getValue())
+        val length = parseLength(fontSizeOption.getValue())
         if (length == null) {
             return parentFontSize
         }
@@ -58,7 +58,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun getVerticalAlign(metrics: ZLTextMetrics, base: Int, fontSize: Int): Int {
-        val length = parseLength(VerticalAlignOption.getValue())
+        val length = parseLength(verticalAlignOption.getValue())
         if (length == null) {
             return base
         }
@@ -68,12 +68,12 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun hasNonZeroVerticalAlign(): Boolean {
-        val length = parseLength(VerticalAlignOption.getValue())
+        val length = parseLength(verticalAlignOption.getValue())
         return length != null && length.Size.toInt() != 0
     }
 
     fun getLeftMargin(metrics: ZLTextMetrics, base: Int, fontSize: Int): Int {
-        val length = parseLength(MarginLeftOption.getValue())
+        val length = parseLength(marginLeftOption.getValue())
         if (length == null) {
             return base
         }
@@ -83,7 +83,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun getRightMargin(metrics: ZLTextMetrics, base: Int, fontSize: Int): Int {
-        val length = parseLength(MarginRightOption.getValue())
+        val length = parseLength(marginRightOption.getValue())
         if (length == null) {
             return base
         }
@@ -97,7 +97,7 @@ class ZLTextNGStyleDescription internal constructor(
     fun getRightPadding(metrics: ZLTextMetrics, base: Int, fontSize: Int): Int = base
 
     fun getFirstLineIndent(metrics: ZLTextMetrics, base: Int, fontSize: Int): Int {
-        val length = parseLength(TextIndentOption.getValue())
+        val length = parseLength(textIndentOption.getValue())
         if (length == null) {
             return base
         }
@@ -107,7 +107,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun getSpaceBefore(metrics: ZLTextMetrics, base: Int, fontSize: Int): Int {
-        val length = parseLength(MarginTopOption.getValue())
+        val length = parseLength(marginTopOption.getValue())
         if (length == null) {
             return base
         }
@@ -117,7 +117,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun getSpaceAfter(metrics: ZLTextMetrics, base: Int, fontSize: Int): Int {
-        val length = parseLength(MarginBottomOption.getValue())
+        val length = parseLength(marginBottomOption.getValue())
         if (length == null) {
             return base
         }
@@ -127,7 +127,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun isBold(): Boolean3 {
-        val fontWeight = FontWeightOption.getValue()
+        val fontWeight = fontWeightOption.getValue()
         if ("bold" == fontWeight) {
             return Boolean3.TRUE
         } else if ("normal" == fontWeight) {
@@ -138,7 +138,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun isItalic(): Boolean3 {
-        val fontStyle = FontStyleOption.getValue()
+        val fontStyle = fontStyleOption.getValue()
         if ("italic" == fontStyle || "oblique" == fontStyle) {
             return Boolean3.TRUE
         } else if ("normal" == fontStyle) {
@@ -149,7 +149,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun isUnderlined(): Boolean3 {
-        val textDecoration = TextDecorationOption.getValue()
+        val textDecoration = textDecorationOption.getValue()
         if ("underline" == textDecoration) {
             return Boolean3.TRUE
         } else if ("" == textDecoration || "inherit" == textDecoration) {
@@ -160,7 +160,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun isStrikedThrough(): Boolean3 {
-        val textDecoration = TextDecorationOption.getValue()
+        val textDecoration = textDecorationOption.getValue()
         if ("line-through" == textDecoration) {
             return Boolean3.TRUE
         } else if ("" == textDecoration || "inherit" == textDecoration) {
@@ -171,7 +171,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun getAlignment(): Byte {
-        val alignment = AlignmentOption.getValue()
+        val alignment = alignmentOption.getValue()
         if (alignment.length == 0) {
             return ZLTextAlignmentType.ALIGN_UNDEFINED
         } else if ("center" == alignment) {
@@ -188,7 +188,7 @@ class ZLTextNGStyleDescription internal constructor(
     }
 
     fun allowHyphenations(): Boolean3 {
-        val hyphen = HyphenationOption.getValue()
+        val hyphen = hyphenationOption.getValue()
         if ("auto" == hyphen) {
             return Boolean3.TRUE
         } else if ("none" == hyphen) {

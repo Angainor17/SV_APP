@@ -37,8 +37,8 @@ class ZLTextExplicitlyDecoratedStyle(
     private var myTreeParent: ZLTextStyle? = null
 
     override fun getFontEntriesInternal(): List<FontEntry> {
-        val parentEntries = Parent.getFontEntries()
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSFontFamilyOption.getValue()) {
+        val parentEntries = parent.getFontEntries()
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssFontFamilyOption.getValue()) {
             return parentEntries
         }
 
@@ -64,14 +64,14 @@ class ZLTextExplicitlyDecoratedStyle(
     }
 
     private fun computeTreeParent(): ZLTextStyle {
-        if (myEntry.Depth.toInt() == 0) {
-            return Parent.Parent
+        if (myEntry.depth.toInt() == 0) {
+            return parent.parent
         }
         var count = 0
-        var p = Parent
-        while (p !== p.Parent) {
+        var p = parent
+        while (p !== p.parent) {
             if (p is ZLTextExplicitlyDecoratedStyle) {
-                if (p.myEntry.Depth != myEntry.Depth) {
+                if (p.myEntry.depth != myEntry.depth) {
                     return p
                 }
             } else {
@@ -79,7 +79,7 @@ class ZLTextExplicitlyDecoratedStyle(
                     return p
                 }
             }
-            p = p.Parent
+            p = p.parent
         }
         return p
     }
@@ -95,8 +95,8 @@ class ZLTextExplicitlyDecoratedStyle(
     }
 
     override fun getFontSizeInternal(metrics: ZLTextMetrics): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSFontSizeOption.getValue()) {
-            return Parent.getFontSize(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssFontSizeOption.getValue()) {
+            return parent.getFontSize(metrics)
         }
 
         val baseFontSize = getTreeParent().getFontSize(metrics)
@@ -114,94 +114,94 @@ class ZLTextExplicitlyDecoratedStyle(
         if (myEntry.isFeatureSupported(Feature.LENGTH_FONT_SIZE)) {
             return myEntry.getLength(Feature.LENGTH_FONT_SIZE, metrics, baseFontSize)
         }
-        return Parent.getFontSize(metrics)
+        return parent.getFontSize(metrics)
     }
 
     override fun isBoldInternal(): Boolean =
         when (myEntry.getFontModifier(FontModifier.FONT_MODIFIER_BOLD)) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isBold()
+            else -> parent.isBold()
         }
 
     override fun isItalicInternal(): Boolean =
         when (myEntry.getFontModifier(FontModifier.FONT_MODIFIER_ITALIC)) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isItalic()
+            else -> parent.isItalic()
         }
 
     override fun isUnderlineInternal(): Boolean =
         when (myEntry.getFontModifier(FontModifier.FONT_MODIFIER_UNDERLINED)) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isUnderline()
+            else -> parent.isUnderline()
         }
 
     override fun isStrikeThroughInternal(): Boolean =
         when (myEntry.getFontModifier(FontModifier.FONT_MODIFIER_STRIKEDTHROUGH)) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isStrikeThrough()
+            else -> parent.isStrikeThrough()
         }
 
     override fun getLeftMarginInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSMarginsOption.getValue()) {
-            return Parent.getLeftMargin(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssMarginsOption.getValue()) {
+            return parent.getLeftMargin(metrics)
         }
 
         if (!myEntry.isFeatureSupported(Feature.LENGTH_MARGIN_LEFT)) {
-            return Parent.getLeftMargin(metrics)
+            return parent.getLeftMargin(metrics)
         }
         return getTreeParent().getLeftMargin(metrics) + myEntry.getLength(Feature.LENGTH_MARGIN_LEFT, metrics, fontSize)
     }
 
     override fun getRightMarginInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSMarginsOption.getValue()) {
-            return Parent.getRightMargin(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssMarginsOption.getValue()) {
+            return parent.getRightMargin(metrics)
         }
 
         if (!myEntry.isFeatureSupported(Feature.LENGTH_MARGIN_RIGHT)) {
-            return Parent.getRightMargin(metrics)
+            return parent.getRightMargin(metrics)
         }
         return getTreeParent().getRightMargin(metrics) + myEntry.getLength(Feature.LENGTH_MARGIN_RIGHT, metrics, fontSize)
     }
 
     override fun getLeftPaddingInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSMarginsOption.getValue()) {
-            return Parent.getLeftPadding(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssMarginsOption.getValue()) {
+            return parent.getLeftPadding(metrics)
         }
 
         if (!myEntry.isFeatureSupported(Feature.LENGTH_PADDING_LEFT)) {
-            return Parent.getLeftPadding(metrics)
+            return parent.getLeftPadding(metrics)
         }
         return getTreeParent().getLeftPadding(metrics) + myEntry.getLength(Feature.LENGTH_PADDING_LEFT, metrics, fontSize)
     }
 
     override fun getRightPaddingInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSMarginsOption.getValue()) {
-            return Parent.getRightPadding(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssMarginsOption.getValue()) {
+            return parent.getRightPadding(metrics)
         }
 
         if (!myEntry.isFeatureSupported(Feature.LENGTH_PADDING_RIGHT)) {
-            return Parent.getRightPadding(metrics)
+            return parent.getRightPadding(metrics)
         }
         return getTreeParent().getRightPadding(metrics) + myEntry.getLength(Feature.LENGTH_PADDING_RIGHT, metrics, fontSize)
     }
 
     override fun getFirstLineIndentInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSMarginsOption.getValue()) {
-            return Parent.getFirstLineIndent(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssMarginsOption.getValue()) {
+            return parent.getFirstLineIndent(metrics)
         }
 
         if (!myEntry.isFeatureSupported(Feature.LENGTH_FIRST_LINE_INDENT)) {
-            return Parent.getFirstLineIndent(metrics)
+            return parent.getFirstLineIndent(metrics)
         }
         return myEntry.getLength(Feature.LENGTH_FIRST_LINE_INDENT, metrics, fontSize)
     }
 
     override fun getLineSpacePercentInternal(): Int =
-        Parent.getLineSpacePercent()
+        parent.getLineSpacePercent()
 
     override fun getVerticalAlignInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
         if (myEntry.isFeatureSupported(Feature.LENGTH_VERTICAL_ALIGN)) {
@@ -216,10 +216,10 @@ class ZLTextExplicitlyDecoratedStyle(
                     ZLTextStyleEntry.Length(50.toShort(), ZLTextStyleEntry.SizeUnit.EM_100),
                     metrics, fontSize, Feature.LENGTH_VERTICAL_ALIGN,
                 )
-                else -> Parent.getVerticalAlign(metrics)
+                else -> parent.getVerticalAlign(metrics)
             }
         } else {
-            return Parent.getVerticalAlign(metrics)
+            return parent.getVerticalAlign(metrics)
         }
     }
 
@@ -237,34 +237,34 @@ class ZLTextExplicitlyDecoratedStyle(
     }
 
     override fun getSpaceBeforeInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSMarginsOption.getValue()) {
-            return Parent.getSpaceBefore(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssMarginsOption.getValue()) {
+            return parent.getSpaceBefore(metrics)
         }
 
         if (!myEntry.isFeatureSupported(Feature.LENGTH_SPACE_BEFORE)) {
-            return Parent.getSpaceBefore(metrics)
+            return parent.getSpaceBefore(metrics)
         }
         return myEntry.getLength(Feature.LENGTH_SPACE_BEFORE, metrics, fontSize)
     }
 
     override fun getSpaceAfterInternal(metrics: ZLTextMetrics, fontSize: Int): Int {
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSMarginsOption.getValue()) {
-            return Parent.getSpaceAfter(metrics)
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssMarginsOption.getValue()) {
+            return parent.getSpaceAfter(metrics)
         }
 
         if (!myEntry.isFeatureSupported(Feature.LENGTH_SPACE_AFTER)) {
-            return Parent.getSpaceAfter(metrics)
+            return parent.getSpaceAfter(metrics)
         }
         return myEntry.getLength(Feature.LENGTH_SPACE_AFTER, metrics, fontSize)
     }
 
     override fun getAlignment(): Byte =
-        if (myEntry is ZLTextCSSStyleEntry && !BaseStyle.UseCSSTextAlignmentOption.getValue()) {
-            Parent.getAlignment()
+        if (myEntry is ZLTextCSSStyleEntry && !baseStyle.useCssTextAlignmentOption.getValue()) {
+            parent.getAlignment()
         } else {
-            if (myEntry.isFeatureSupported(Feature.ALIGNMENT_TYPE)) myEntry.getAlignmentType() else Parent.getAlignment()
+            if (myEntry.isFeatureSupported(Feature.ALIGNMENT_TYPE)) myEntry.getAlignmentType() else parent.getAlignment()
         }
 
     override fun allowHyphenations(): Boolean =
-        Parent.allowHyphenations()
+        parent.allowHyphenations()
 }

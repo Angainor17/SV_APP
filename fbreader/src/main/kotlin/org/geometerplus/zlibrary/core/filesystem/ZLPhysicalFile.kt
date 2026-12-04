@@ -76,7 +76,6 @@ class ZLPhysicalFile(private val myFile: File) : ZLFile() {
 
     override fun getPhysicalFile(): ZLPhysicalFile = this
 
-    @Throws(IOException::class)
     override fun getInputStream(): InputStream = FileInputStream(myFile)
 
     protected override fun directoryEntries(): List<ZLFile> {

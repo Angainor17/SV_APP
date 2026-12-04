@@ -25,14 +25,11 @@ package org.geometerplus.zlibrary.core.util
  */
 class ZLColor(r: Int, g: Int, b: Int) {
 
-    @JvmField
-    val Red: Short = (r and 0xFF).toShort()
+    val red: Short = (r and 0xFF).toShort()
 
-    @JvmField
-    val Green: Short = (g and 0xFF).toShort()
+    val green: Short = (g and 0xFF).toShort()
 
-    @JvmField
-    val Blue: Short = (b and 0xFF).toShort()
+    val blue: Short = (b and 0xFF).toShort()
 
     constructor(intValue: Int) : this(
         (intValue shr 16) and 0xFF,
@@ -40,7 +37,7 @@ class ZLColor(r: Int, g: Int, b: Int) {
         intValue and 0xFF
     )
 
-    fun intValue(): Int = (Red.toInt() shl 16) + (Green.toInt() shl 8) + Blue.toInt()
+    fun intValue(): Int = (red.toInt() shl 16) + (green.toInt() shl 8) + blue.toInt()
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {
@@ -49,10 +46,10 @@ class ZLColor(r: Int, g: Int, b: Int) {
         if (other !is ZLColor) {
             return false
         }
-        return Red == other.Red && Green == other.Green && Blue == other.Blue
+        return red == other.red && green == other.green && blue == other.blue
     }
 
     override fun hashCode(): Int = intValue()
 
-    override fun toString(): String = "ZLColor($Red, $Green, $Blue)"
+    override fun toString(): String = "ZLColor($red, $green, $blue)"
 }

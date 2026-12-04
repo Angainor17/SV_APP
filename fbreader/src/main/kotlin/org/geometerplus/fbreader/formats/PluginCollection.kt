@@ -81,7 +81,6 @@ class PluginCollection private constructor(systemInfo: SystemInfo) : IFormatPlug
     private external fun free()
 
     @Suppress("DEPRECATION")
-    @Throws(Throwable::class)
     protected fun finalize() {
         free()
     }
@@ -94,7 +93,6 @@ class PluginCollection private constructor(systemInfo: SystemInfo) : IFormatPlug
             System.loadLibrary("NativeFormats-v4")
         }
 
-        @JvmStatic
         fun Instance(systemInfo: SystemInfo): PluginCollection {
             if (ourInstance == null) {
                 createInstance(systemInfo)
@@ -117,7 +115,6 @@ class PluginCollection private constructor(systemInfo: SystemInfo) : IFormatPlug
             }
         }
 
-        @JvmStatic
         fun deleteInstance() {
             if (ourInstance != null) {
                 ourInstance = null

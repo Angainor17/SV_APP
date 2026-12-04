@@ -26,23 +26,19 @@ import org.geometerplus.zlibrary.core.util.ZLColor
 import org.geometerplus.zlibrary.text.view.ZLTextViewBase
 
 class ImageOptions {
-    @JvmField
-    val ImageViewBackground: ZLColorOption
+    val imageViewBackground: ZLColorOption
 
-    @JvmField
-    val FitToScreen: ZLEnumOption<ZLTextViewBase.ImageFitting>
+    val fitToScreen: ZLEnumOption<ZLTextViewBase.ImageFitting>
 
-    @JvmField
-    val TapAction: ZLEnumOption<TapActionEnum>
+    val tapAction: ZLEnumOption<TapActionEnum>
 
-    @JvmField
-    val MatchBackground: ZLBooleanOption
+    val matchBackground: ZLBooleanOption
 
     init {
-        ImageViewBackground = ZLColorOption("Colors", "ImageViewBackground", ZLColor(255, 255, 255))
-        FitToScreen = ZLEnumOption("Options", "FitImagesToScreen", ZLTextViewBase.ImageFitting.covers)
-        TapAction = ZLEnumOption("Options", "ImageTappingAction", TapActionEnum.openImageView)
-        MatchBackground = ZLBooleanOption("Colors", "ImageMatchBackground", true)
+        imageViewBackground = ZLColorOption("Colors", "ImageViewBackground", ZLColor(255, 255, 255))
+        fitToScreen = ZLEnumOption("Options", "FitImagesToScreen", ZLTextViewBase.ImageFitting.covers)
+        tapAction = ZLEnumOption("Options", "ImageTappingAction", TapActionEnum.openImageView)
+        matchBackground = ZLBooleanOption("Colors", "ImageMatchBackground", true)
     }
 
     enum class TapActionEnum {

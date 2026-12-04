@@ -24,7 +24,6 @@ import android.util.AttributeSet
 import android.view.View
 
 abstract class MainView : View {
-    @JvmField
     protected var myColorLevel: Int? = null
 
     constructor(context: Context) : super(context)

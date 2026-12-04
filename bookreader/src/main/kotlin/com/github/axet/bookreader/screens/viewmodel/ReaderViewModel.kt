@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.axet.bookreader.R
+import com.github.axet.bookreader.app.BookReaderInitializer
 import com.github.axet.bookreader.app.ReaderPreferences
 import com.github.axet.bookreader.app.Storage
 import com.github.axet.bookreader.widgets.FBReaderView
@@ -46,6 +47,12 @@ class ReaderViewModel @Inject constructor(
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading)
     val state: StateFlow<ReaderState> = _state.asStateFlow()
+
+    init {
+        // FBReader инициализируется при первом открытии книги, а не в Application.onCreate:
+        // старт приложения для чтения новостей/Wiki не платит за TTF и ядро читалки.
+        BookReaderInitializer.init(context)
+    }
 
     private var storage: Storage = Storage(context)
     private var currentBook: Storage.Book? = null

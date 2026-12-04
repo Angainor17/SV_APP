@@ -40,7 +40,6 @@ open class NativeFormatPlugin protected constructor(
 ) : BuiltinFormatPlugin(systemInfo, fileType) {
 
     @Synchronized
-    @Throws(BookReadingException::class)
     override fun readMetainfo(book: AbstractBook) {
         val code: Int
         synchronized(ourNativeLock) {
@@ -68,7 +67,6 @@ open class NativeFormatPlugin protected constructor(
     private external fun readEncryptionInfosNative(book: AbstractBook): Array<FileEncryptionInfo>?
 
     @Synchronized
-    @Throws(BookReadingException::class)
     override fun readUids(book: AbstractBook) {
         synchronized(ourNativeLock) {
             readUidsNative(book)
@@ -89,10 +87,9 @@ open class NativeFormatPlugin protected constructor(
     private external fun detectLanguageAndEncodingNative(book: AbstractBook)
 
     @Synchronized
-    @Throws(BookReadingException::class)
     override fun readModel(model: BookModel) {
         val code: Int
-        val tempDirectory = SystemInfo.tempDirectory()
+        val tempDirectory = systemInfo.tempDirectory()
         synchronized(ourNativeLock) {
             code = readModelNative(model, tempDirectory)
         }
@@ -103,8 +100,8 @@ open class NativeFormatPlugin protected constructor(
             )
             else -> throw BookReadingException(
                 "nativeCodeFailure",
-                BookUtil.fileByBook(model.Book),
-                arrayOf(code.toString(), model.Book.getPath())
+                BookUtil.fileByBook(model.book),
+                arrayOf(code.toString(), model.book.getPath())
             )
         }
     }

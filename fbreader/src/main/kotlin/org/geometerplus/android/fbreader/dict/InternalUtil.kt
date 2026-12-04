@@ -29,7 +29,6 @@ import com.google.android.material.snackbar.Snackbar
 import org.geometerplus.android.util.PackageUtil
 
 object InternalUtil {
-    @JvmStatic
     fun installDictionaryIfNotInstalled(activity: Activity, info: DictionaryUtil.PackageInfo) {
         if (PackageUtil.canBeStarted(activity, info.getActionIntent("test"), false)) {
             return
@@ -43,7 +42,6 @@ object InternalUtil {
         }
     }
 
-    @JvmStatic
     fun startDictionaryActivity(fbreader: Activity, intent: Intent, info: DictionaryUtil.PackageInfo) {
         try {
             fbreader.startActivity(intent)
@@ -53,7 +51,6 @@ object InternalUtil {
         }
     }
 
-    @JvmStatic
     fun showSnackbar(activity: Activity, text: String, duration: Int) {
         val rootView = activity.findViewById<View>(android.R.id.content)
         if (rootView != null) {
@@ -62,7 +59,6 @@ object InternalUtil {
         }
     }
 
-    @JvmStatic
     fun showSnackbarWithAction(activity: Activity, text: String, actionText: String, listener: View.OnClickListener) {
         val rootView = activity.findViewById<View>(android.R.id.content)
         if (rootView != null) {

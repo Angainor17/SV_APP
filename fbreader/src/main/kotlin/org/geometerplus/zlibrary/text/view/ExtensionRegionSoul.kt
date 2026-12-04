@@ -21,7 +21,7 @@ package org.geometerplus.zlibrary.text.view
 
 class ExtensionRegionSoul(
     position: ZLTextPosition,
-    @JvmField val Element: ExtensionElement
+    val Element: ExtensionElement
 ) : ZLTextRegion.Soul(
     position.paragraphIndex,
     position.elementIndex,

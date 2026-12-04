@@ -38,11 +38,11 @@ abstract class Config protected constructor() {
         if (cached != null) {
             return if (cached !== myNullString) cached else defaultValue
         }
-        val value: String = if (myCachedGroups.contains(id.Group)) {
+        val value: String = if (myCachedGroups.contains(id.group)) {
             myNullString
         } else {
             try {
-                getValueInternal(id.Group, id.Name) ?: myNullString
+                getValueInternal(id.group, id.name) ?: myNullString
             } catch (e: NotAvailableException) {
                 return defaultValue
             }
@@ -57,7 +57,7 @@ abstract class Config protected constructor() {
             return
         }
         myCache[id] = value
-        setValueInternal(id.Group, id.Name, value)
+        setValueInternal(id.group, id.name, value)
     }
 
     fun requestAllValuesForGroup(group: String) {
@@ -80,7 +80,7 @@ abstract class Config protected constructor() {
 
     open fun unsetValue(id: StringPair) {
         myCache[id] = myNullString
-        unsetValueInternal(id.Group, id.Name)
+        unsetValueInternal(id.group, id.name)
     }
 
     protected fun setToCache(group: String, name: String, value: String?) {
@@ -105,14 +105,12 @@ abstract class Config protected constructor() {
 
     abstract fun setSpecialStringValue(name: String, value: String)
 
-    @Throws(NotAvailableException::class)
     protected abstract fun getValueInternal(group: String, name: String): String?
 
     protected abstract fun setValueInternal(group: String, name: String, value: String)
 
     protected abstract fun unsetValueInternal(group: String, name: String)
 
-    @Throws(NotAvailableException::class)
     protected abstract fun requestAllValuesForGroupInternal(group: String): Map<String, String>?
 
     class NotAvailableException(message: String) : Exception(message)
@@ -120,7 +118,6 @@ abstract class Config protected constructor() {
     companion object {
         private var ourInstance: Config? = null
 
-        @JvmStatic
         fun Instance(): Config = ourInstance!!
     }
 }

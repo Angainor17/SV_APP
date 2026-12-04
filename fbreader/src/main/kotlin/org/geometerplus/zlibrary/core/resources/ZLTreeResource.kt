@@ -90,7 +90,6 @@ internal class ZLTreeResource private constructor(name: String, value: String?) 
             XmlUtil.parseQuietly(file, this)
         }
 
-        @Throws(SAXException::class)
         override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
             val stack = myStack
             if (stack.isNotEmpty() && NODE == localName) {
@@ -131,7 +130,6 @@ internal class ZLTreeResource private constructor(name: String, value: String?) 
             }
         }
 
-        @Throws(SAXException::class)
         override fun endElement(uri: String?, localName: String?, qName: String?) {
             val stack = myStack
             if (stack.isNotEmpty() && NODE == localName) {

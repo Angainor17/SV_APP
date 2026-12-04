@@ -20,46 +20,46 @@
 package org.geometerplus.zlibrary.text.view
 
 class ZLTextLineInfo(
-    @JvmField val ParagraphCursor: ZLTextParagraphCursor,
+    val ParagraphCursor: ZLTextParagraphCursor,
     elementIndex: Int,
     charIndex: Int,
-    @JvmField var StartStyle: ZLTextStyle,
+    var StartStyle: ZLTextStyle,
 ) {
-    @JvmField val ParagraphCursorLength: Int = ParagraphCursor.getParagraphLength()
+    val paragraphCursorLength: Int = ParagraphCursor.getParagraphLength()
 
-    @JvmField val StartElementIndex: Int = elementIndex
-    @JvmField val StartCharIndex: Int = charIndex
-    @JvmField var RealStartElementIndex: Int = elementIndex
-    @JvmField var RealStartCharIndex: Int = charIndex
-    @JvmField var EndElementIndex: Int = elementIndex
-    @JvmField var EndCharIndex: Int = charIndex
+    val startElementIndex: Int = elementIndex
+    val startCharIndex: Int = charIndex
+    var realStartElementIndex: Int = elementIndex
+    var realStartCharIndex: Int = charIndex
+    var endElementIndex: Int = elementIndex
+    var endCharIndex: Int = charIndex
 
-    @JvmField var IsVisible: Boolean = false
-    @JvmField var LeftIndent: Int = 0
-    @JvmField var Width: Int = 0
-    @JvmField var Height: Int = 0
-    @JvmField var Descent: Int = 0
-    @JvmField var VSpaceBefore: Int = 0
-    @JvmField var VSpaceAfter: Int = 0
-    @JvmField var PreviousInfoUsed: Boolean = false
-    @JvmField var SpaceCounter: Int = 0
+    var isVisible: Boolean = false
+    var leftIndent: Int = 0
+    var width: Int = 0
+    var height: Int = 0
+    var descent: Int = 0
+    var vSpaceBefore: Int = 0
+    var vSpaceAfter: Int = 0
+    var previousInfoUsed: Boolean = false
+    var spaceCounter: Int = 0
 
-    fun isEndOfParagraph(): Boolean = EndElementIndex == ParagraphCursorLength
+    fun isEndOfParagraph(): Boolean = endElementIndex == paragraphCursorLength
 
     fun adjust(previous: ZLTextLineInfo?) {
-        if (!PreviousInfoUsed && previous != null) {
-            Height -= minOf(previous.VSpaceAfter, VSpaceBefore)
-            PreviousInfoUsed = true
+        if (!previousInfoUsed && previous != null) {
+            height -= minOf(previous.vSpaceAfter, vSpaceBefore)
+            previousInfoUsed = true
         }
     }
 
     override fun equals(other: Any?): Boolean {
         val info = other as ZLTextLineInfo
         return (ParagraphCursor === info.ParagraphCursor) &&
-                (StartElementIndex == info.StartElementIndex) &&
-                (StartCharIndex == info.StartCharIndex)
+                (startElementIndex == info.startElementIndex) &&
+                (startCharIndex == info.startCharIndex)
     }
 
     override fun hashCode(): Int =
-        ParagraphCursor.hashCode() + StartElementIndex + 239 * StartCharIndex
+        ParagraphCursor.hashCode() + startElementIndex + 239 * startCharIndex
 }

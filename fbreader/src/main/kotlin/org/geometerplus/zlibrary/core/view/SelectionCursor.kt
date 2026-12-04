@@ -25,7 +25,6 @@ import org.geometerplus.zlibrary.core.util.ZLColor
 abstract class SelectionCursor {
 
     companion object {
-        @JvmStatic
         fun draw(context: ZLPaintContext, which: Which, x: Int, y: Int, color: ZLColor) {
             context.setFillColor(color)
             val dpi = ZLibrary.Instance().getDisplayDPI()

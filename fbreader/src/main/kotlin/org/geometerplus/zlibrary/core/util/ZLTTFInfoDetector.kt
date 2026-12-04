@@ -86,7 +86,6 @@ class ZLTTFInfoDetector {
         return fonts
     }
 
-    @Throws(IOException::class)
     fun detectInfo(stream: InputStream): ZLTTFInfo? {
         myPosition = 0
 
@@ -110,14 +109,13 @@ class ZLTTFInfoDetector {
         return readFontInfo(stream, nameInfo)
     }
 
-    @Throws(IOException::class)
     private fun readTable(stream: InputStream, info: TableInfo): ByteArray {
-        myPosition += stream.skip((info.Offset - myPosition).toLong()).toInt()
-        val buffer = ByteArray(info.Length)
-        while (myPosition < info.Offset) {
-            val len = stream.read(buffer, 0, minOf(info.Offset - myPosition, info.Length))
+        myPosition += stream.skip((info.offset - myPosition).toLong()).toInt()
+        val buffer = ByteArray(info.length)
+        while (myPosition < info.offset) {
+            val len = stream.read(buffer, 0, minOf(info.offset - myPosition, info.length))
             if (len <= 0) {
-                throw IOException("Table ${info.Name} not found in TTF file")
+                throw IOException("Table ${info.name} not found in TTF file")
             }
             myPosition += len
         }
@@ -125,9 +123,8 @@ class ZLTTFInfoDetector {
         return buffer
     }
 
-    @Throws(IOException::class)
     private fun readFontInfo(stream: InputStream, nameInfo: TableInfo): ZLTTFInfo? {
-        if (nameInfo.Offset < myPosition || nameInfo.Length <= 0) {
+        if (nameInfo.offset < myPosition || nameInfo.length <= 0) {
             return null
         }
         val buffer: ByteArray
@@ -172,9 +169,9 @@ class ZLTTFInfoDetector {
     }
 
     private class TableInfo(buffer: ByteArray, off: Int) {
-        val Name: String = String(buffer, off, 4, Charsets.US_ASCII)
-        val Offset: Int = getInt32(buffer, off + 8)
-        val Length: Int = getInt32(buffer, off + 12)
+        val name: String = String(buffer, off, 4, Charsets.US_ASCII)
+        val offset: Int = getInt32(buffer, off + 8)
+        val length: Int = getInt32(buffer, off + 12)
     }
 
     private companion object {

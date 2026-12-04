@@ -27,10 +27,8 @@ open class InputStreamWithOffset(
 ) : InputStream() {
     private var myOffset: Int = 0
 
-    @Throws(IOException::class)
     override fun available(): Int = myDecoratedStream.available()
 
-    @Throws(IOException::class)
     override fun skip(n: Long): Long {
         var shift = myDecoratedStream.skip(n)
         if (shift > 0) {
@@ -43,7 +41,6 @@ open class InputStreamWithOffset(
     }
 
     // does not call virtual methods
-    @Throws(IOException::class)
     protected fun baseSkip(n: Long): Long {
         var shift = myDecoratedStream.skip(n)
         while (shift < n && myDecoratedStream.read() != -1) {
@@ -53,7 +50,6 @@ open class InputStreamWithOffset(
         return shift
     }
 
-    @Throws(IOException::class)
     override fun read(): Int {
         val result = myDecoratedStream.read()
         if (result != -1) {
@@ -62,10 +58,8 @@ open class InputStreamWithOffset(
         return result
     }
 
-    @Throws(IOException::class)
     override fun read(b: ByteArray): Int = read(b, 0, b.size)
 
-    @Throws(IOException::class)
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         val shift = myDecoratedStream.read(b, off, len)
         if (shift > 0) {
@@ -76,7 +70,6 @@ open class InputStreamWithOffset(
 
     open fun offset(): Int = myOffset
 
-    @Throws(IOException::class)
     override fun close() {
         myOffset = 0
         myDecoratedStream.close()

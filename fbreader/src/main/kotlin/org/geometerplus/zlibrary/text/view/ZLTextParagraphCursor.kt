@@ -30,13 +30,12 @@ import org.vimgadgets.linebreak.LineBreaker
 
 class ZLTextParagraphCursor internal constructor(
     cManager: CursorManager,
-    @JvmField val Model: ZLTextModel,
+    val Model: ZLTextModel,
     index: Int,
 ) {
-    internal val CursorManager: CursorManager = cManager
+    internal val cursorManager: CursorManager = cManager
 
-    @JvmField
-    val Index: Int = minOf(index, Model.getParagraphsNumber() - 1)
+    val index: Int = minOf(index, Model.getParagraphsNumber() - 1)
 
     private val myElements = ArrayList<ZLTextElement>()
 
@@ -47,15 +46,15 @@ class ZLTextParagraphCursor internal constructor(
     constructor(model: ZLTextModel, index: Int) : this(CursorManager(model, null), model, index)
 
     fun fill() {
-        val paragraph = Model.getParagraph(Index)!!
+        val paragraph = Model.getParagraph(index)!!
         when (paragraph.getKind()) {
             ZLTextParagraph.Kind.TEXT_PARAGRAPH ->
                 Processor(
                     paragraph,
-                    CursorManager.ExtensionManager,
+                    cursorManager.ExtensionManager,
                     LineBreaker(Model.getLanguage()!!),
                     Model.getMarks(),
-                    Index,
+                    index,
                     myElements,
                 ).fill()
 
@@ -77,12 +76,12 @@ class ZLTextParagraphCursor internal constructor(
         myElements.clear()
     }
 
-    fun isFirst(): Boolean = Index == 0
+    fun isFirst(): Boolean = index == 0
 
-    fun isLast(): Boolean = Index + 1 >= Model.getParagraphsNumber()
+    fun isLast(): Boolean = index + 1 >= Model.getParagraphsNumber()
 
     fun isLikeEndOfSection(): Boolean =
-        when (Model.getParagraph(Index)!!.getKind()) {
+        when (Model.getParagraph(index)!!.getKind()) {
             ZLTextParagraph.Kind.END_OF_SECTION_PARAGRAPH,
             ZLTextParagraph.Kind.PSEUDO_END_OF_SECTION_PARAGRAPH,
             -> true
@@ -91,15 +90,15 @@ class ZLTextParagraphCursor internal constructor(
         }
 
     fun isEndOfSection(): Boolean =
-        Model.getParagraph(Index)!!.getKind() == ZLTextParagraph.Kind.END_OF_SECTION_PARAGRAPH
+        Model.getParagraph(index)!!.getKind() == ZLTextParagraph.Kind.END_OF_SECTION_PARAGRAPH
 
     fun getParagraphLength(): Int = myElements.size
 
     fun previous(): ZLTextParagraphCursor? =
-        if (isFirst()) null else CursorManager.get(Index - 1)
+        if (isFirst()) null else cursorManager.get(index - 1)
 
     fun next(): ZLTextParagraphCursor? =
-        if (isLast()) null else CursorManager.get(Index + 1)
+        if (isLast()) null else cursorManager.get(index + 1)
 
     fun getElement(index: Int): ZLTextElement? =
         try {
@@ -108,10 +107,10 @@ class ZLTextParagraphCursor internal constructor(
             null
         }
 
-    fun getParagraph(): ZLTextParagraph? = Model.getParagraph(Index)
+    fun getParagraph(): ZLTextParagraph? = Model.getParagraph(index)
 
     override fun toString(): String =
-        "ZLTextParagraphCursor [$Index (0..${myElements.size})]"
+        "ZLTextParagraphCursor [$index (0..${myElements.size})]"
 
     private companion object {
         private val SPACE_ARRAY = charArrayOf(' ')

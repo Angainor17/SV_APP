@@ -24,11 +24,9 @@ abstract class ZLOption protected constructor(
     optionName: String,
     defaultStringValue: String?,
 ) {
-    @JvmField
     val myId: StringPair = StringPair(group, optionName)
 
-    @JvmField
-    var Config: ConfigInstance = ConfigInstance()
+    var config: ConfigInstance = ConfigInstance()
 
     protected var myDefaultStringValue: String = defaultStringValue ?: ""
     protected var mySpecialName: String? = null

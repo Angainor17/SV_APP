@@ -26,7 +26,7 @@ import org.geometerplus.zlibrary.core.view.ZLViewWidget
 import java.util.Timer
 import java.util.TimerTask
 
-abstract class ZLApplication protected constructor(@JvmField val SystemInfo: SystemInfo?) {
+abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) {
     private val myIdToActionMap = HashMap<String, ZLAction>()
     private val myDummyExecutor = object : SynchronousExecutor {
         override fun execute(action: Runnable, uiPostAction: Runnable?) {
@@ -258,7 +258,7 @@ abstract class ZLApplication protected constructor(@JvmField val SystemInfo: Sys
         protected abstract fun run(vararg params: Any?)
     }
 
-    abstract class PopupPanel(@JvmField protected val Application: ZLApplication) {
+    abstract class PopupPanel(protected val Application: ZLApplication) {
         init {
             Application.myPopups[getId()] = this
         }
@@ -283,7 +283,6 @@ abstract class ZLApplication protected constructor(@JvmField val SystemInfo: Sys
 
         private var ourInstance: ZLApplication? = null
 
-        @JvmStatic
         fun Instance(): ZLApplication = ourInstance!!
     }
 }

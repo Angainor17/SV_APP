@@ -22,9 +22,9 @@ package org.geometerplus.zlibrary.text.view
 import org.geometerplus.zlibrary.core.view.ZLPaintContext
 
 class ZLTextWord : ZLTextElement {
-    @JvmField val Data: CharArray
-    @JvmField val Offset: Int
-    @JvmField val Length: Int
+    val data: CharArray
+    val offset: Int
+    val length: Int
 
     private var myWidth: Int = -1
     private var myMark: Mark? = null
@@ -34,15 +34,15 @@ class ZLTextWord : ZLTextElement {
             this(word.toCharArray(), 0, word.length, paragraphOffset)
 
     constructor(data: CharArray, offset: Int, length: Int, paragraphOffset: Int) {
-        Data = data
-        Offset = offset
-        Length = length
+        this.data = data
+        this.offset = offset
+        this.length = length
         myParagraphOffset = paragraphOffset
     }
 
     fun isASpace(): Boolean {
-        for (i in Offset until Offset + Length) {
-            if (!Character.isWhitespace(Data[i])) {
+        for (i in offset until offset + length) {
+            if (!Character.isWhitespace(data[i])) {
                 return false
             }
         }
@@ -72,7 +72,7 @@ class ZLTextWord : ZLTextElement {
     fun getWidth(context: ZLPaintContext): Int {
         var width = myWidth
         if (width <= 1) {
-            width = context.getStringWidth(Data, Offset, Length)
+            width = context.getStringWidth(data, offset, length)
             myWidth = width
         }
         return width
@@ -80,11 +80,11 @@ class ZLTextWord : ZLTextElement {
 
     override fun toString(): String = getString()
 
-    fun getString(): String = String(Data, Offset, Length)
+    fun getString(): String = String(data, offset, length)
 
     inner class Mark(
-        @JvmField val Start: Int,
-        @JvmField val Length: Int,
+        val Start: Int,
+        val Length: Int,
     ) {
         private var myNext: Mark? = null
 

@@ -21,13 +21,12 @@ package org.geometerplus.fbreader.book
 
 import java.util.Locale
 
-class Author(@JvmField val DisplayName: String, sortKey: String) : Comparable<Author> {
+class Author(val DisplayName: String, sortKey: String) : Comparable<Author> {
 
-    @JvmField
-    val SortKey: String = sortKey.lowercase(Locale.ROOT)
+    val sortKey: String = sortKey.lowercase(Locale.ROOT)
 
     override fun compareTo(other: Author): Int {
-        val byKeys = SortKey.compareTo(other.SortKey)
+        val byKeys = sortKey.compareTo(other.sortKey)
         return if (byKeys != 0) byKeys else DisplayName.compareTo(other.DisplayName)
     }
 
@@ -38,18 +37,16 @@ class Author(@JvmField val DisplayName: String, sortKey: String) : Comparable<Au
         if (other !is Author) {
             return false
         }
-        return SortKey == other.SortKey && DisplayName == other.DisplayName
+        return sortKey == other.sortKey && DisplayName == other.DisplayName
     }
 
-    override fun hashCode(): Int = SortKey.hashCode() + DisplayName.hashCode()
+    override fun hashCode(): Int = sortKey.hashCode() + DisplayName.hashCode()
 
-    override fun toString(): String = "$DisplayName ($SortKey)"
+    override fun toString(): String = "$DisplayName ($sortKey)"
 
     companion object {
-        @JvmField
         val NULL: Author = Author("", "")
 
-        @JvmStatic
         fun create(name: String?, sortKey: String?): Author? {
             if (name == null) {
                 return null
@@ -76,7 +73,6 @@ class Author(@JvmField val DisplayName: String, sortKey: String) : Comparable<Au
             return Author(strippedName, strippedKey)
         }
 
-        @JvmStatic
         fun hashCode(author: Author?): Int = author?.hashCode() ?: 0
     }
 }

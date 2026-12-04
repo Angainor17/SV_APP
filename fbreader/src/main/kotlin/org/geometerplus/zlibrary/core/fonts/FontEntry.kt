@@ -23,7 +23,7 @@ import org.fbreader.util.ComparisonUtil
 import java.util.HashMap
 
 class FontEntry private constructor(
-    @JvmField val Family: String,
+    val Family: String,
     private val myFileInfos: Array<FileInfo?>?
 ) {
 
@@ -82,7 +82,6 @@ class FontEntry private constructor(
     companion object {
         private val ourSystemEntries = HashMap<String, FontEntry>()
 
-        @JvmStatic
         fun systemEntry(family: String): FontEntry = synchronized(ourSystemEntries) {
             val existing = ourSystemEntries[family]
             if (existing != null) {

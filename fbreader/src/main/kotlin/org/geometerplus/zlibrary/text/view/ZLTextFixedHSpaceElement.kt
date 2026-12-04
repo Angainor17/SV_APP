@@ -20,13 +20,12 @@
 package org.geometerplus.zlibrary.text.view
 
 class ZLTextFixedHSpaceElement private constructor(
-    @JvmField val length: Short
+    val length: Short
 ) : ZLTextElement() {
 
     companion object {
         private val collection = arrayOfNulls<ZLTextElement>(20)
 
-        @JvmStatic
         fun getElement(length: Short): ZLTextElement {
             return if (length < 20) {
                 var cached = collection[length.toInt()]

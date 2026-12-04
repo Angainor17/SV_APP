@@ -132,13 +132,10 @@ interface IBookCollection<B : AbstractBook> : AbstractSerializer.BookCreator<B> 
     }
 
     class FormatDescriptor {
-        @JvmField
-        var Id: String? = null
+        var id: String? = null
 
-        @JvmField
-        var Name: String? = null
+        var name: String? = null
 
-        @JvmField
-        var IsActive: Boolean = false
+        var isActive: Boolean = false
     }
 }

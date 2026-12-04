@@ -21,7 +21,7 @@ package org.geometerplus.zlibrary.text.view
 
 class ZLTextImageRegionSoul(
     position: ZLTextPosition,
-    @JvmField val ImageElement: ZLTextImageElement
+    val ImageElement: ZLTextImageElement
 ) : ZLTextRegion.Soul(
     position.paragraphIndex,
     position.elementIndex,

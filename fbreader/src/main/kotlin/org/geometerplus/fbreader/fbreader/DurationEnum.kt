@@ -19,7 +19,7 @@
 
 package org.geometerplus.fbreader.fbreader
 
-enum class DurationEnum(@JvmField val Value: Int) {
+enum class DurationEnum(val Value: Int) {
     duration1(1000),
     duration3(3000),
     duration5(5000),

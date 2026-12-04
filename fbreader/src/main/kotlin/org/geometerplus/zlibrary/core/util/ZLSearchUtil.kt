@@ -21,11 +21,9 @@ package org.geometerplus.zlibrary.core.util
 
 object ZLSearchUtil {
 
-    @JvmStatic
     fun find(text: CharArray, offset: Int, length: Int, pattern: ZLSearchPattern): Result? =
         find(text, offset, length, pattern, 0)
 
-    @JvmStatic
     fun find(
         text: CharArray,
         offset: Int,
@@ -106,5 +104,5 @@ object ZLSearchUtil {
         return null
     }
 
-    class Result(@JvmField val Start: Int, @JvmField val Length: Int)
+    class Result(val Start: Int, val Length: Int)
 }

@@ -42,17 +42,14 @@ import java.util.Locale
 import java.util.TreeSet
 
 object AndroidFontUtil {
-    @JvmField
     val ourTypefaces: HashMap<String, Array<Typeface?>> = HashMap()
 
     private val ourCachedEmbeddedTypefaces = HashMap<Spec, Any>()
     private val NULL_OBJECT = Any()
 
-    @JvmField
     @Volatile
     var ourFontFileMap: HashMap<String, Array<File?>>? = null
 
-    @JvmField
     @Volatile
     var ourFileSet: Set<File>? = null
 
@@ -123,7 +120,6 @@ object AndroidFontUtil {
         return ourFontFileMap
     }
 
-    @JvmStatic
     fun realFontFamilyName(fontFamily: String): String {
         for (name in getFontAssetMap().keys) {
             if (name.equals(fontFamily, ignoreCase = true)) {
@@ -157,7 +153,6 @@ object AndroidFontUtil {
         return "sans-serif"
     }
 
-    @JvmStatic
     fun fillFamiliesList(families: ArrayList<String>) {
         val familySet = TreeSet<String>(getFontFileMap(true)?.keys ?: emptySet())
         familySet.addAll(getFontAssetMap().keys)
@@ -215,7 +210,6 @@ object AndroidFontUtil {
         return null
     }
 
-    @JvmStatic
     fun typeface(systemInfo: SystemInfo, entry: FontEntry, bold: Boolean, italic: Boolean): Typeface? =
         if (entry.isSystem()) {
             systemTypeface(entry.Family, bold, italic)
@@ -223,7 +217,6 @@ object AndroidFontUtil {
             embeddedTypeface(systemInfo, entry, bold, italic)
         }
 
-    @JvmStatic
     fun systemTypeface(family0: String, bold: Boolean, italic: Boolean): Typeface {
         val family = realFontFamilyName(family0)
         // Значения совпадают с индексами массива и с Typeface.create(family, style);
@@ -335,7 +328,6 @@ object AndroidFontUtil {
         return null
     }
 
-    @JvmStatic
     fun clearFontCache() {
         ourTypefaces.clear()
         ourFileSet = null

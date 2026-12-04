@@ -102,6 +102,7 @@ import org.geometerplus.zlibrary.text.view.ZLTextParagraphCursor
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import org.geometerplus.zlibrary.text.view.ZLTextRegion
 import org.geometerplus.zlibrary.text.view.ZLTextView
+import org.geometerplus.zlibrary.text.view.ZLTextViewBase
 import org.geometerplus.zlibrary.text.view.ZLTextWordCursor
 import org.geometerplus.zlibrary.text.view.ZLTextWordRegionSoul
 import org.geometerplus.zlibrary.ui.android.view.ZLAndroidPaintContext
@@ -123,8 +124,37 @@ open class FBReaderView @JvmOverloads constructor(
 
     lateinit var app: FBReaderApp
     lateinit var config: ConfigShadow
-    @JvmField
     var widget: ZLViewWidget? = null
+        set(v) {
+            if (selection != null) {
+                Timber.tag("voronin").d("FBReaderView setWidget: closing selection before mode switch")
+                selectionClose()
+            }
+            overlaysClose()
+            var pos: ZLTextPosition? = null
+            val old = field
+            if (old != null) {
+                pos = position
+                Timber.tag("voronin").d("FBReaderView setWidget: resetting zoom before mode switch")
+                resetZoom()
+                scaleX = 1.0f
+                scaleY = 1.0f
+                translationX = 0f
+                translationY = 0f
+                removeView(old as View)
+            }
+            field = v
+            if (v != null) {
+                val lp = RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                addView(v as View, 0, lp)
+            }
+            if (pos != null) {
+                gotoPosition(pos)
+            }
+        }
     var battery: Int = 0
     var book: Storage.FBook? = null
     var pluginview: PluginView? = null
@@ -135,7 +165,6 @@ open class FBReaderView @JvmOverloads constructor(
     var selection: SelectionView? = null
     var scrollDelayed: ZLTextPosition? = null
     var scrollCentered: Boolean = false
-    @JvmField
     var drawer: DrawerLayout? = null
     var search: PluginView.Search? = null
     var searchPagePending: Int = 0
@@ -161,14 +190,12 @@ open class FBReaderView @JvmOverloads constructor(
     }
 
     companion object {
-        @JvmField
         val ACTION_MENU: String = FBReaderView::class.java.canonicalName + ".ACTION_MENU"
 
         const val SEARCH_DEBOUNCE_MS = 250L
         const val PAGE_OVERLAP_PERCENTS = 5
         const val PAGE_PAPER_COLOR = Color.WHITE
 
-        @JvmStatic
         fun findUnion(areas: List<ZLTextElementArea>, bm: Storage.Bookmark): Rect? {
             var union: Rect? = null
             for (a in areas) {
@@ -192,17 +219,17 @@ open class FBReaderView @JvmOverloads constructor(
 
         configInit()
 
-        app.BookTextView = CustomView(app)
-        app.setView(app.BookTextView)
+        app.bookTextView = CustomView(app)
+        app.setView(app.bookTextView)
 
         setWidget(Widgets.PAGING)
     }
 
     fun configColorProfile() {
-        config.setValue(app.ViewOptions.ColorProfileName, ColorProfile.DAY)
+        config.setValue(app.viewOptions.colorProfileName, ColorProfile.DAY)
         val p = ColorProfile.get(ColorProfile.DAY)
-        config.setValue(p.BackgroundOption, 0xF5E5CC)
-        config.setValue(p.WallpaperOption, "")
+        config.setValue(p.backgroundOption, 0xF5E5CC)
+        config.setValue(p.wallpaperOption, "")
     }
 
     fun configWidget(shared: SharedPreferences) {
@@ -214,23 +241,23 @@ open class FBReaderView @JvmOverloads constructor(
         val shared = android.preference.PreferenceManager.getDefaultSharedPreferences(context)
         configColorProfile()
 
-        val d = shared.getInt(ReaderPreferences.PREFERENCE_FONTSIZE_FBREADER, app.ViewOptions.textStyleCollection.baseStyle.FontSizeOption.getValue())
-        config.setValue(app.ViewOptions.textStyleCollection.baseStyle.FontSizeOption, d)
+        val d = shared.getInt(ReaderPreferences.PREFERENCE_FONTSIZE_FBREADER, app.viewOptions.textStyleCollection.baseStyle.fontSizeOption.getValue())
+        config.setValue(app.viewOptions.textStyleCollection.baseStyle.fontSizeOption, d)
 
-        val f = shared.getString(ReaderPreferences.PREFERENCE_FONTFAMILY_FBREADER, app.ViewOptions.textStyleCollection.baseStyle.FontFamilyOption.getValue())!!
-        config.setValue(app.ViewOptions.textStyleCollection.baseStyle.FontFamilyOption, f)
+        val f = shared.getString(ReaderPreferences.PREFERENCE_FONTFAMILY_FBREADER, app.viewOptions.textStyleCollection.baseStyle.fontFamilyOption.getValue())!!
+        config.setValue(app.viewOptions.textStyleCollection.baseStyle.fontFamilyOption, f)
 
         val ignoreCSSFonts = shared.getBoolean(ReaderPreferences.PREFERENCE_IGNORE_EMBEDDED_FONTS, false)
-        config.setValue(app.ViewOptions.textStyleCollection.baseStyle.UseCSSFontFamilyOption, !ignoreCSSFonts)
+        config.setValue(app.viewOptions.textStyleCollection.baseStyle.useCssFontFamilyOption, !ignoreCSSFonts)
 
-        config.setValue(app.MiscOptions.AllowScreenBrightnessAdjustment, false)
-        config.setValue(app.ViewOptions.ScrollbarType, 0) // FBView.SCROLLBAR_SHOW_AS_FOOTER
-        config.setValue(app.ViewOptions.footerOptions.ShowProgress, FooterOptions.ProgressDisplayType.asPages)
+        config.setValue(app.miscOptions.allowScreenBrightnessAdjustment, false)
+        config.setValue(app.viewOptions.scrollbarType, 0) // FBView.SCROLLBAR_SHOW_AS_FOOTER
+        config.setValue(app.viewOptions.footerOptions.showProgress, FooterOptions.ProgressDisplayType.asPages)
 
-        config.setValue(app.ImageOptions.TapAction, ImageOptions.TapActionEnum.openImageView)
-        config.setValue(fitToScreenOption(), imageFitting("covers"))
+        config.setValue(app.imageOptions.tapAction, ImageOptions.TapActionEnum.openImageView)
+        config.setValue(app.imageOptions.fitToScreen, ZLTextViewBase.ImageFitting.covers)
 
-        config.setValue(app.MiscOptions.WordTappingAction, MiscOptions.WordTappingActionEnum.startSelecting)
+        config.setValue(app.miscOptions.wordTappingAction, MiscOptions.WordTappingActionEnum.startSelecting)
 
         // Two column view setting
         val twoColumnValue = shared.getString(ReaderPreferences.PREFERENCE_TWO_COLUMN_VIEW, "auto")
@@ -241,15 +268,15 @@ open class FBReaderView @JvmOverloads constructor(
             twoColumnEnabled = false
         } else {
             // auto - use default FBReader logic (based on screen size)
-            twoColumnEnabled = app.ViewOptions.TwoColumnView.getValue()
+            twoColumnEnabled = app.viewOptions.twoColumnView.getValue()
         }
-        config.setValue(app.ViewOptions.TwoColumnView, twoColumnEnabled)
+        config.setValue(app.viewOptions.twoColumnView, twoColumnEnabled)
     }
 
     fun setWidget(w: Widgets) {
         when (w) {
-            Widgets.CONTINUOUS -> setWidget(ScrollWidget(this))
-            Widgets.PAGING -> setWidget(PagerWidget(this))
+            Widgets.CONTINUOUS -> widget = ScrollWidget(this)
+            Widgets.PAGING -> widget = PagerWidget(this)
         }
     }
 
@@ -262,30 +289,6 @@ open class FBReaderView @JvmOverloads constructor(
         return Widgets.PAGING
     }
 
-    fun setWidget(v: ZLViewWidget) {
-        if (selection != null) {
-            Timber.tag("voronin").d("FBReaderView setWidget: closing selection before mode switch")
-            selectionClose()
-        }
-        overlaysClose()
-        var pos: ZLTextPosition? = null
-        if (widget != null) {
-            pos = position
-            Timber.tag("voronin").d("FBReaderView setWidget: resetting zoom before mode switch")
-            resetZoom()
-            scaleX = 1.0f
-            scaleY = 1.0f
-            translationX = 0f
-            translationY = 0f
-            removeView(widget as View)
-        }
-        widget = v
-        val lp = RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        addView(v as View, 0, lp)
-        if (pos != null)
-            gotoPosition(pos)
-    }
-
     fun loadBook(fbook: Storage.FBook) {
         try {
             (widget as? View)?.visibility = View.VISIBLE
@@ -296,28 +299,28 @@ open class FBReaderView @JvmOverloads constructor(
             if (plugin is Plugin) {
                 pluginview = plugin.create(fbook)
                 val model = BookModel.createModel(fbook.book!!, plugin)
-                app.BookTextView.model = model.textModel
-                app.Model = model
+                app.bookTextView.model = model.textModel
+                app.model = model
                 if (book!!.info!!.position != null)
                     gotoPluginPosition(book!!.info!!.position)
             } else {
                 val model = BookModel.createModel(fbook.book!!, plugin)
                 ZLTextHyphenator.Instance().load(fbook.book!!.getLanguage())
-                app.BookTextView.model = model.textModel
-                app.Model = model
+                app.bookTextView.model = model.textModel
+                app.model = model
                 if (book!!.info!!.position != null)
-                    app.BookTextView.gotoPosition(book!!.info!!.position!!)
+                    app.bookTextView.gotoPosition(book!!.info!!.position!!)
                 if (book!!.info!!.scale != null)
-                    config.setValue(fitToScreenOption(), book!!.info!!.scale!!)
+                    config.setValue(app.imageOptions.fitToScreen, book!!.info!!.scale!!)
                 if (book!!.info!!.fontsize != null)
-                    config.setValue(app.ViewOptions.textStyleCollection.baseStyle.FontSizeOption, book!!.info!!.fontsize!!)
+                    config.setValue(app.viewOptions.textStyleCollection.baseStyle.fontSizeOption, book!!.info!!.fontsize!!)
                 bookmarksUpdate()
             }
             widget!!.repaint()
         } catch (e: RuntimeException) {
             throw e
         } catch (e: Exception) {
-            throw RuntimeException(e)
+            throw IllegalStateException("Unable to load book ${fbook.book?.getPath()}", e)
         }
     }
 
@@ -328,9 +331,9 @@ open class FBReaderView @JvmOverloads constructor(
             pluginview!!.close()
             pluginview = null
         }
-        (app.Model?.textModel as? PDFPlugin.PDFTextModel)?.close()
-        app.BookTextView.model = null
-        app.Model = null
+        (app.model?.textModel as? PDFPlugin.PDFTextModel)?.close()
+        app.bookTextView.model = null
+        app.model = null
         book = null
     }
 
@@ -378,7 +381,7 @@ open class FBReaderView @JvmOverloads constructor(
                         val top = -p.top
                         for (a in p.text!!.areas()) {
                             if (a.YStart > top || (a.YStart < top && a.YEnd > top)) {
-                                val paragraphCursor = ZLTextParagraphCursor(app.Model!!.textModel!!, a.paragraphIndex)
+                                val paragraphCursor = ZLTextParagraphCursor(app.model!!.textModel!!, a.paragraphIndex)
                                 val wordCursor = ZLTextWordCursor(paragraphCursor)
                                 wordCursor.moveTo(a)
                                 var last: ZLTextFixedPosition
@@ -394,7 +397,7 @@ open class FBReaderView @JvmOverloads constructor(
                     }
                 }
             }
-            return ZLTextFixedPosition(app.BookTextView.startCursor)
+            return ZLTextFixedPosition(app.bookTextView.startCursor)
         }
     }
 
@@ -414,13 +417,13 @@ open class FBReaderView @JvmOverloads constructor(
                     showHyperlink(l)
                     return
                 }
-                val region = app.BookTextView.outlinedRegion
+                val region = app.bookTextView.outlinedRegion
                 if (region == null) {
                     return
                 }
                 val soul = region.soul
                 if (soul is ZLTextHyperlinkRegionSoul) {
-                    app.BookTextView.hideOutline()
+                    app.bookTextView.hideOutline()
                     val hyperlink = soul.Hyperlink
                     when (hyperlink.Type) {
                         FBHyperlinkType.EXTERNAL ->
@@ -429,7 +432,7 @@ open class FBReaderView @JvmOverloads constructor(
                             val snippet = app.getFootnoteData(hyperlink.Id!!)
                             if (snippet != null) {
                                 app.Collection.markHyperlinkAsVisited(app.currentBook!!, hyperlink.Id!!)
-                                val showToast = when (app.MiscOptions.ShowFootnoteToast.getValue()) {
+                                val showToast = when (app.miscOptions.showFootnoteToast.getValue()) {
                                     MiscOptions.FootnoteToastEnum.never -> false
                                     MiscOptions.FootnoteToastEnum.footnotesOnly -> hyperlink.Type == FBHyperlinkType.FOOTNOTE
                                     MiscOptions.FootnoteToastEnum.footnotesAndSuperscripts ->
@@ -437,20 +440,20 @@ open class FBReaderView @JvmOverloads constructor(
                                     else -> true
                                 }
                                 if (showToast) {
-                                    app.BookTextView.outlineRegion(region)
+                                    app.bookTextView.outlineRegion(region)
                                     val rootView = findViewById<View>(android.R.id.content)
                                     if (rootView != null) {
-                                        if (snippet.IsEndOfText) {
+                                        if (snippet.isEndOfText) {
                                             Snackbar.make(rootView, snippet.getText(), Snackbar.LENGTH_SHORT).show()
                                         } else {
                                             Snackbar.make(rootView, snippet.getText(), Snackbar.LENGTH_LONG)
                                                 .setAction(ZLResource.resource("toast").getResource("more").getValue()) {
-                                                    app.BookTextView.hideOutline()
+                                                    app.bookTextView.hideOutline()
                                                     showHyperlink(hyperlink)
                                                 }
                                                 .addCallback(object : Snackbar.Callback() {
                                                     override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
-                                                        app.BookTextView.hideOutline()
+                                                        app.bookTextView.hideOutline()
                                                     }
                                                 })
                                                 .show()
@@ -495,30 +498,30 @@ open class FBReaderView @JvmOverloads constructor(
                                 context.startActivity(intent)
                             }
                             R.id.action_original -> {
-                                (app.BookTextView as CustomView).setScalingType(image.ImageElement, ZLPaintContext.ScalingType.OriginalSize)
+                                (app.bookTextView as CustomView).setScalingType(image.ImageElement, ZLPaintContext.ScalingType.OriginalSize)
                                 resetCaches()
                             }
                             R.id.action_zoom -> {
-                                (app.BookTextView as CustomView).setScalingType(image.ImageElement, ZLPaintContext.ScalingType.FitMaximum)
+                                (app.bookTextView as CustomView).setScalingType(image.ImageElement, ZLPaintContext.ScalingType.FitMaximum)
                                 resetCaches()
                             }
                             R.id.action_original_all -> {
                                 book!!.info!!.scales.clear()
-                                book!!.info!!.scale = imageFitting("covers")
-                                config.setValue(fitToScreenOption(), imageFitting("covers"))
+                                book!!.info!!.scale = ZLTextViewBase.ImageFitting.covers
+                                config.setValue(app.imageOptions.fitToScreen, ZLTextViewBase.ImageFitting.covers)
                                 resetCaches()
                             }
                             R.id.action_zoom_all -> {
                                 book!!.info!!.scales.clear()
-                                book!!.info!!.scale = imageFitting("all")
-                                config.setValue(fitToScreenOption(), imageFitting("all"))
+                                book!!.info!!.scale = ZLTextViewBase.ImageFitting.all
+                                config.setValue(app.imageOptions.fitToScreen, ZLTextViewBase.ImageFitting.all)
                                 resetCaches()
                             }
                         }
                         true
                     }
                     menu.setOnDismissListener {
-                        app.BookTextView.hideOutline()
+                        app.bookTextView.hideOutline()
                         widget!!.repaint()
                         this@FBReaderView.removeView(anchor)
                     }
@@ -545,7 +548,7 @@ open class FBReaderView @JvmOverloads constructor(
                 if (w != null) {
                     val controller = WindowInsetsControllerCompat(w!!, w!!.decorView)
 
-                    val bgColor = app.BookTextView.getBackgroundColor()!!.intValue()
+                    val bgColor = app.bookTextView.getBackgroundColor()!!.intValue()
                     val bgColorWithAlpha = if ((bgColor and -0x1000000) == 0)
                         (0xFF shl 24) or bgColor
                     else
@@ -594,7 +597,7 @@ open class FBReaderView @JvmOverloads constructor(
             override fun isVisible(): Boolean {
                 if (pluginview != null)
                     return true
-                val textModel = app.BookTextView.model
+                val textModel = app.bookTextView.model
                 return textModel != null && textModel.getParagraphsNumber() != 0
             }
 
@@ -619,13 +622,13 @@ open class FBReaderView @JvmOverloads constructor(
                 if (selection != null) {
                     text = selection!!.selection.getText()!!
                 } else {
-                    val snippet = app.BookTextView.selectedSnippet
+                    val snippet = app.bookTextView.selectedSnippet
                     if (snippet == null)
                         return
                     text = snippet.getText()
                 }
 
-                app.BookTextView.clearSelection()
+                app.bookTextView.clearSelection()
                 selectionClose()
 
                 val clipboard = context.getSystemService(Application.CLIPBOARD_SERVICE) as ClipboardManager
@@ -644,13 +647,13 @@ open class FBReaderView @JvmOverloads constructor(
                 if (selection != null) {
                     text = selection!!.selection.getText()!!
                 } else {
-                    val snippet = app.BookTextView.selectedSnippet
+                    val snippet = app.bookTextView.selectedSnippet
                     if (snippet == null)
                         return
                     text = snippet.getText()
                 }
 
-                app.BookTextView.clearSelection()
+                app.bookTextView.clearSelection()
                 selectionClose()
 
                 val intent = Intent(Intent.ACTION_SEND)
@@ -679,11 +682,11 @@ open class FBReaderView @JvmOverloads constructor(
                     if (selection != null) {
                         bm = Storage.Bookmark(selection!!.selection.getText()!!, selection!!.selection.getStart()!!, selection!!.selection.getEnd()!!)
                     } else {
-                        val snippet = app.BookTextView.selectedSnippet!!
+                        val snippet = app.bookTextView.selectedSnippet!!
                         bm = Storage.Bookmark(snippet.getText(), snippet.getStart(), snippet.getEnd())
                     }
 
-                    app.BookTextView.clearSelection()
+                    app.bookTextView.clearSelection()
                     selectionClose()
 
                     bm.coverUrl = book!!.info!!.coverUrl
@@ -704,7 +707,7 @@ open class FBReaderView @JvmOverloads constructor(
         })
         app.addAction(ActionCode.SELECTION_CLEAR, object : FBAction(app) {
             override fun run(vararg params: Any?) {
-                app.BookTextView.clearSelection()
+                app.bookTextView.clearSelection()
                 selectionClose()
                 if (widget is ScrollWidget) {
                     (widget as ScrollWidget).adapter.processInvalidate()
@@ -716,7 +719,7 @@ open class FBReaderView @JvmOverloads constructor(
             override fun run(vararg params: Any?) {
                 listener?.onSearchClose()
                 searchClose()
-                app.BookTextView.clearFindResults()
+                app.bookTextView.clearFindResults()
                 resetNewPosition()
             }
         })
@@ -744,7 +747,7 @@ open class FBReaderView @JvmOverloads constructor(
     }
 
     private fun selectionSVAction(action: CustomAction) {
-        val snippet = app.BookTextView.selectedSnippet
+        val snippet = app.bookTextView.selectedSnippet
 
         val text: String
         val pageIndex: Int
@@ -758,7 +761,7 @@ open class FBReaderView @JvmOverloads constructor(
             pageIndex = snippet.getStart().paragraphIndex
         }
 
-        app.BookTextView.clearSelection()
+        app.bookTextView.clearSelection()
         selectionClose()
 
         val title = book?.info?.title ?: ""
@@ -774,7 +777,7 @@ open class FBReaderView @JvmOverloads constructor(
     }
 
     fun scrollNextPage() {
-        val preferences = app.PageTurningOptions
+        val preferences = app.pageTurningOptions
         widget!!.startAnimatedScrolling(
             ZLViewEnums.PageIndex.next,
             if (preferences.horizontal.getValue()) ZLViewEnums.Direction.rightToLeft else ZLViewEnums.Direction.up,
@@ -783,7 +786,7 @@ open class FBReaderView @JvmOverloads constructor(
     }
 
     fun scrollPrevPage() {
-        val preferences = app.PageTurningOptions
+        val preferences = app.pageTurningOptions
         widget!!.startAnimatedScrolling(
             ZLViewEnums.PageIndex.previous,
             if (preferences.horizontal.getValue()) ZLViewEnums.Direction.rightToLeft else ZLViewEnums.Direction.up,
@@ -791,12 +794,12 @@ open class FBReaderView @JvmOverloads constructor(
         )
     }
 
-    fun setDrawer(drawer: DrawerLayout) {
+    fun attachDrawer(drawer: DrawerLayout) {
         this.drawer = drawer
     }
 
     fun showHyperlink(hyperlink: ZLTextHyperlink) {
-        val label = app.Model!!.getLabel(hyperlink.Id!!)
+        val label = app.model!!.getLabel(hyperlink.Id!!)
         showHyperlink(label!!)
     }
 
@@ -815,9 +818,9 @@ open class FBReaderView @JvmOverloads constructor(
         val r = object : FBReaderView(context) {
             override fun configInit() {
                 super.configInit()
-                config.setValue(app.ViewOptions.ScrollbarType, 0)
-                config.setValue(app.MiscOptions.WordTappingAction, MiscOptions.WordTappingActionEnum.doNothing)
-                config.setValue(app.ImageOptions.TapAction, ImageOptions.TapActionEnum.doNothing)
+                config.setValue(app.viewOptions.scrollbarType, 0)
+                config.setValue(app.miscOptions.wordTappingAction, MiscOptions.WordTappingActionEnum.doNothing)
+                config.setValue(app.imageOptions.tapAction, ImageOptions.TapActionEnum.doNothing)
             }
         }
 
@@ -825,25 +828,25 @@ open class FBReaderView @JvmOverloads constructor(
             override fun run(vararg params: Any?) {
                 if (r.pluginview != null) {
                     val l = params[0] as BookModel.Label
-                    r.app.BookTextView.gotoPosition(l.ParagraphIndex, 0, 0)
+                    r.app.bookTextView.gotoPosition(l.paragraphIndex, 0, 0)
                     r.resetNewPosition()
                     return
                 }
-                val region = r.app.BookTextView.outlinedRegion
+                val region = r.app.bookTextView.outlinedRegion
                 if (region == null) {
                     return
                 }
                 val soul = region.soul
                 if (soul is ZLTextHyperlinkRegionSoul) {
-                    r.app.BookTextView.hideOutline()
+                    r.app.bookTextView.hideOutline()
                     r.widget!!.repaint()
                     val hyperlink = soul.Hyperlink
                     when (hyperlink.Type) {
                         FBHyperlinkType.EXTERNAL ->
                             AboutPreferenceCompat.openUrlDialog(context, hyperlink.Id)
                         FBHyperlinkType.INTERNAL, FBHyperlinkType.FOOTNOTE -> {
-                            val label = r.app.Model!!.getLabel(hyperlink.Id!!)
-                            r.app.BookTextView.gotoPosition(label!!.ParagraphIndex, 0, 0)
+                            val label = r.app.model!!.getLabel(hyperlink.Id!!)
+                            r.app.bookTextView.gotoPosition(label!!.paragraphIndex, 0, 0)
                             r.resetNewPosition()
                         }
                         else -> {}
@@ -866,7 +869,7 @@ open class FBReaderView @JvmOverloads constructor(
             r.closeBook()
             listener?.onDismissDialog()
         }
-        if (label.ModelId == null) {
+        if (label.modelId == null) {
             builder.setNeutralButton(R.string.sv_keep_reading_position) { _, _ -> gotoPosition(r.position) }
         }
         builder.setPositiveButton(com.github.axet.androidlibrary.R.string.close) { _, _ ->
@@ -876,14 +879,14 @@ open class FBReaderView @JvmOverloads constructor(
             val w = dialog.window
             w!!.setLayout(width, height) // fixed size after creation
             r.loadBook(book!!)
-            if (label.ModelId == null) {
-                r.app.BookTextView.gotoPosition(label.ParagraphIndex, 0, 0)
-                r.app.setView(r.app.BookTextView)
+            if (label.modelId == null) {
+                r.app.bookTextView.gotoPosition(label.paragraphIndex, 0, 0)
+                r.app.setView(r.app.bookTextView)
             } else {
-                val model = r.app.Model!!.getFootnoteModel(label.ModelId!!)
-                r.app.BookTextView.model = model
-                r.app.setView(r.app.BookTextView)
-                r.app.BookTextView.gotoPosition(label.ParagraphIndex, 0, 0)
+                val model = r.app.model!!.getFootnoteModel(label.modelId!!)
+                r.app.bookTextView.model = model
+                r.app.setView(r.app.bookTextView)
+                r.app.bookTextView.gotoPosition(label.paragraphIndex, 0, 0)
             }
         }
         c.setOnClickListener { dialog.dismiss() }
@@ -905,7 +908,7 @@ open class FBReaderView @JvmOverloads constructor(
 
     fun gotoPosition(p: TOCTree.Reference) {
         if (p.Model != null)
-            app.BookTextView.model = p.Model
+            app.bookTextView.model = p.Model
         gotoPosition(ZLTextFixedPosition(p.ParagraphIndex, 0, 0))
     }
 
@@ -914,7 +917,7 @@ open class FBReaderView @JvmOverloads constructor(
         if (pluginview != null)
             gotoPluginPosition(p)
         else
-            app.BookTextView.gotoPosition(p)
+            app.bookTextView.gotoPosition(p)
         resetNewPosition()
     }
 
@@ -923,7 +926,7 @@ open class FBReaderView @JvmOverloads constructor(
         if (pluginview != null)
             gotoPluginPosition(p)
         else
-            app.BookTextView.gotoPosition(p)
+            app.bookTextView.gotoPosition(p)
         resetNewPosition()
     }
 
@@ -1004,7 +1007,7 @@ open class FBReaderView @JvmOverloads constructor(
             }
         }
 
-        val sv = SelectionView(context, app.BookTextView as CustomView, s, callbacks)
+        val sv = SelectionView(context, app.bookTextView as CustomView, s, callbacks)
         selection = sv
         addView(sv)
         if (widget is ScrollWidget) {
@@ -1077,15 +1080,15 @@ open class FBReaderView @JvmOverloads constructor(
 
     fun bookmarksUpdate() {
         if (pluginview == null) {
-            app.BookTextView.removeHighlightings(ZLBookmark::class.java)
+            app.bookTextView.removeHighlightings(ZLBookmark::class.java)
             val hi = ArrayList<ZLTextHighlighting>()
             if (book!!.info!!.bookmarks != null) {
                 for (b in book!!.info!!.bookmarks!!) {
-                    val h = ZLBookmark(app.BookTextView, b)
+                    val h = ZLBookmark(app.bookTextView, b)
                     hi.add(h)
                 }
             }
-            app.BookTextView.addHighlightings(hi)
+            app.bookTextView.addHighlightings(hi)
         }
         if (widget is ScrollWidget) {
             if (pluginview == null) {
@@ -1124,7 +1127,7 @@ open class FBReaderView @JvmOverloads constructor(
         }
 
         app.hideActivePopup()
-        config.setValue(app.MiscOptions.TextSearchPattern, pattern)
+        config.setValue(app.miscOptions.textSearchPattern, pattern)
 
         if (pluginview != null) {
             searchJob?.cancel()
@@ -1162,9 +1165,9 @@ open class FBReaderView @JvmOverloads constructor(
                 callback.onResult(count, searchCurrentIndex)
             }
         } else {
-            val count = app.BookTextView.search(pattern, true, false, false, false)
+            val count = app.bookTextView.search(pattern, true, false, false, false)
             searchTotalCount = count
-            searchCurrentIndex = if (count > 0) Math.max(app.BookTextView.searchMarkIndex, 0) else 0
+            searchCurrentIndex = if (count > 0) Math.max(app.bookTextView.searchMarkIndex, 0) else 0
             if (count > 0 && widget is ScrollWidget) {
                 post { reset() }
             }
@@ -1190,8 +1193,8 @@ open class FBReaderView @JvmOverloads constructor(
             }
             callback.onResult(count, searchCurrentIndex)
         } else {
-            app.BookTextView.findNext()
-            searchCurrentIndex = Math.max(app.BookTextView.searchMarkIndex, 0)
+            app.bookTextView.findNext()
+            searchCurrentIndex = Math.max(app.bookTextView.searchMarkIndex, 0)
             callback.onResult(searchTotalCount, searchCurrentIndex)
         }
     }
@@ -1214,8 +1217,8 @@ open class FBReaderView @JvmOverloads constructor(
             }
             callback.onResult(count, searchCurrentIndex)
         } else {
-            app.BookTextView.findPrevious()
-            searchCurrentIndex = Math.max(app.BookTextView.searchMarkIndex, 0)
+            app.bookTextView.findPrevious()
+            searchCurrentIndex = Math.max(app.bookTextView.searchMarkIndex, 0)
             callback.onResult(searchTotalCount, searchCurrentIndex)
         }
     }
@@ -1331,32 +1334,32 @@ open class FBReaderView @JvmOverloads constructor(
         if (book!!.info!!.fontsize != null)
             dpiValue = book!!.info!!.fontsize!!
         else
-            dpiValue = app.ViewOptions.textStyleCollection.baseStyle.FontSizeOption.getValue()
+            dpiValue = app.viewOptions.textStyleCollection.baseStyle.fontSizeOption.getValue()
         return dpiValue * 160 / ZLibrary.Instance().getDisplayDPI()
     }
 
     fun setFontsizeFB(p: Int) {
         val dpiScaled = p * ZLibrary.Instance().getDisplayDPI() / 160
         book!!.info!!.fontsize = dpiScaled
-        config.setValue(app.ViewOptions.textStyleCollection.baseStyle.FontSizeOption, dpiScaled)
+        config.setValue(app.viewOptions.textStyleCollection.baseStyle.fontSizeOption, dpiScaled)
         val scrollDelayed = position
         resetCaches()
         gotoPosition(scrollDelayed)
     }
 
     fun getIgnoreCssFonts(): Boolean {
-        return !app.ViewOptions.textStyleCollection.baseStyle.UseCSSFontFamilyOption.getValue()
+        return !app.viewOptions.textStyleCollection.baseStyle.useCssFontFamilyOption.getValue()
     }
 
     fun setIgnoreCssFonts(b: Boolean) {
-        config.setValue(app.ViewOptions.textStyleCollection.baseStyle.UseCSSFontFamilyOption, !b)
+        config.setValue(app.viewOptions.textStyleCollection.baseStyle.useCssFontFamilyOption, !b)
         val scrollDelayed = position
         resetCaches()
         gotoPosition(scrollDelayed)
     }
 
     fun setFontFB(f: String) {
-        config.setValue(app.ViewOptions.textStyleCollection.baseStyle.FontFamilyOption, f)
+        config.setValue(app.viewOptions.textStyleCollection.baseStyle.fontFamilyOption, f)
         val scrollDelayed = position
         resetCaches()
         gotoPosition(scrollDelayed)
@@ -1385,7 +1388,7 @@ open class FBReaderView @JvmOverloads constructor(
     }
 
     fun extractSentenceContext(bookmark: Storage.Bookmark): Pair<String?, String?>? {
-        if (app.BookTextView == null) {
+        if (app.bookTextView == null) {
             android.util.Log.w("voronin2", "extractSentenceContext: app or BookTextView is null")
             return null
         }
@@ -1395,7 +1398,7 @@ open class FBReaderView @JvmOverloads constructor(
         }
 
         try {
-            val view = app.BookTextView
+            val view = app.bookTextView
             val model = view.model
             if (model == null) {
                 android.util.Log.w("voronin2", "extractSentenceContext: model is null")
@@ -1640,24 +1643,24 @@ open class FBReaderView @JvmOverloads constructor(
         }
 
         fun apply(opt: ZLOption) {
-            opt.Config = object : ZLOption.ConfigInstance() {
+            opt.config = object : ZLOption.ConfigInstance() {
                 override fun Instance(): Config = this@ConfigShadow
             }
         }
 
         override fun getValue(id: StringPair, defaultValue: String): String {
-            val v = map[id.Group + ":" + id.Name]
+            val v = map[id.group + ":" + id.name]
             if (v != null)
                 return v
             return super.getValue(id, defaultValue)
         }
 
         override fun setValue(id: StringPair, value: String) {
-            map[id.Group + ":" + id.Name] = value
+            map[id.group + ":" + id.name] = value
         }
 
         override fun unsetValue(id: StringPair) {
-            map.remove(id.Group + ":" + id.Name)
+            map.remove(id.group + ":" + id.name)
         }
 
         override fun setValueInternal(group: String, name: String, value: String) {
@@ -1801,7 +1804,7 @@ open class FBReaderView @JvmOverloads constructor(
                         v.setOnClickListener {
                             fb.listener?.onEditBookmark(l)
                         }
-                        val color = if (l.color == 0) fb.app.BookTextView.getHighlightingBackgroundColor()!!.intValue() else l.color
+                        val color = if (l.color == 0) fb.app.bookTextView.getHighlightingBackgroundColor()!!.intValue() else l.color
                         v.setBackgroundColor(SelectionView.SELECTION_ALPHA shl 24 or (color and 0xffffff))
                         addView(v)
                     }
@@ -1886,7 +1889,7 @@ open class FBReaderView @JvmOverloads constructor(
                     if (hh != null && hh.contains(l))
                         v.setBackgroundColor(SelectionView.SELECTION_ALPHA shl 24 or 0x00AA00)
                     else
-                        v.setBackgroundColor(SelectionView.SELECTION_ALPHA shl 24 or fb.app.BookTextView.getHighlightingBackgroundColor()!!.intValue())
+                        v.setBackgroundColor(SelectionView.SELECTION_ALPHA shl 24 or fb.app.bookTextView.getHighlightingBackgroundColor()!!.intValue())
                     words.add(v)
                     fb.addView(v)
                 }
@@ -2136,23 +2139,13 @@ open class FBReaderView @JvmOverloads constructor(
     inner class FBReaderApp(context: Context) : org.geometerplus.fbreader.fbreader.FBReaderApp(Storage.Info(context), BookCollectionShadow()) {
         override val currentTOCElement: TOCTree?
             get() {
-                if (Model == null)
+                if (model == null)
                     return null
                 if (pluginview != null)
-                    return pluginview!!.getCurrentTOCElement(Model!!.TOCTree)
+                    return pluginview!!.getCurrentTOCElement(model!!.tocTree)
                 else
                     return super.currentTOCElement
             }
     }
 
-    private fun imageFitting(name: String): Enum<*> {
-        val clazz = Class.forName("org.geometerplus.zlibrary.text.view.ZLTextViewBase\$ImageFitting")
-        @Suppress("UNCHECKED_CAST")
-        return (clazz as Class<out Enum<*>>).getEnumConstants()!!.first { it.name == name }
-    }
-
-    private fun fitToScreenOption(): ZLOption {
-        val field = app.ImageOptions.javaClass.getField("FitToScreen")
-        return field.get(app.ImageOptions) as ZLOption
-    }
 }

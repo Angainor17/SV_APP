@@ -34,8 +34,8 @@ abstract class ZLTextSimpleHighlighting protected constructor(
     override fun getEndPosition(): ZLTextPosition = myEndPosition
 
     override fun getStartArea(page: ZLTextPage): ZLTextElementArea? =
-        page.TextElementMap.getFirstAfter(myStartPosition)
+        page.textElementMap.getFirstAfter(myStartPosition)
 
     override fun getEndArea(page: ZLTextPage): ZLTextElementArea? =
-        page.TextElementMap.getLastBefore(myEndPosition)
+        page.textElementMap.getLastBefore(myEndPosition)
 }

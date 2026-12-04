@@ -22,7 +22,7 @@ import timber.log.Timber
 open class SelectionView(
     context: Context,
     custom: FBReaderView.CustomView,
-    @JvmField val selection: PluginView.Selection,
+    val selection: PluginView.Selection,
     private val callbacks: SelectionCallbacks = EmptySelectionCallbacks()
 ) : FrameLayout(context) {
 
@@ -34,7 +34,6 @@ open class SelectionView(
         /**
          * Преобразует координаты rect в относительные (относительно родителя).
          */
-        @JvmStatic
         fun relativeTo(thiz: Rect, rect: Rect) {
             thiz.offset(-rect.left, -rect.top)
         }
@@ -42,7 +41,6 @@ open class SelectionView(
         /**
          * Преобразует координаты rect в абсолютные.
          */
-        @JvmStatic
         fun absTo(thiz: Rect, rect: Rect) {
             thiz.offset(rect.left, rect.top)
         }
@@ -50,7 +48,6 @@ open class SelectionView(
         /**
          * Создаёт Rect для круга с центром (x, y) и радиусом r.
          */
-        @JvmStatic
         fun circleRect(x: Int, y: Int, r: Int): Rect {
             return Rect(x - r, y - r, x + r, y + r)
         }
@@ -58,7 +55,6 @@ open class SelectionView(
         /**
          * Создаёт Rect для маркера выделения.
          */
-        @JvmStatic
         fun rectHandle(which: SelectionCursor.Which, x: Int, y: Int): HotRect {
             val dpi = ZLibrary.Instance().getDisplayDPI()
             val unit = dpi / 120
@@ -74,7 +70,6 @@ open class SelectionView(
         /**
          * Рисует маркер выделения.
          */
-        @JvmStatic
         fun drawHandle(
             canvas: Canvas,
             which: SelectionCursor.Which,
@@ -115,7 +110,6 @@ open class SelectionView(
         /**
          * Объединяет список прямоугольников в один.
          */
-        @JvmStatic
         fun union(rr: List<Rect>): Rect {
             var i = 0
             val bounds = Rect(rr[i++])
@@ -130,7 +124,6 @@ open class SelectionView(
         /**
          * Проверяет пересечение линий по вертикали.
          */
-        @JvmStatic
         fun lineIntersects(r1: Rect, r2: Rect): Boolean {
             return r1.top < r2.bottom && r2.top < r1.bottom
         }
@@ -138,7 +131,6 @@ open class SelectionView(
         /**
          * Объединяет прямоугольники в линии.
          */
-        @JvmStatic
         fun lines(rr: Array<Rect>): List<Rect> {
             return lines(rr.toList())
         }
@@ -146,7 +138,6 @@ open class SelectionView(
         /**
          * Объединяет прямоугольники в линии.
          */
-        @JvmStatic
         fun lines(rr: List<Rect>): List<Rect> {
             val lines = ArrayList<Rect>()
             for (r in rr) {
@@ -232,7 +223,6 @@ open class SelectionView(
     var startRect = HandleRect()
     var endRect = HandleRect()
     val handles: Paint = Paint()
-    @JvmField
     var margin: Rect? = null // абсолютные координаты
     var clip: Int = 0
 

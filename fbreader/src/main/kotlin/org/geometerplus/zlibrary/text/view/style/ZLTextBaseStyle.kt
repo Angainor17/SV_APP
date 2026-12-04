@@ -32,88 +32,75 @@ import org.geometerplus.zlibrary.text.view.ZLTextStyle
 class ZLTextBaseStyle(prefix: String, fontFamily: String, fontSize: Int) :
     ZLTextStyle(null, ZLTextHyperlink.NO_LINK) {
 
-    @JvmField
-    val UseCSSTextAlignmentOption =
+    val useCssTextAlignmentOption =
         ZLBooleanOption("Style", "css:textAlignment", true)
 
-    @JvmField
-    val UseCSSMarginsOption =
+    val useCssMarginsOption =
         ZLBooleanOption("Style", "css:margins", true)
 
-    @JvmField
-    val UseCSSFontSizeOption =
+    val useCssFontSizeOption =
         ZLBooleanOption("Style", "css:fontSize", true)
 
-    @JvmField
-    val UseCSSFontFamilyOption =
+    val useCssFontFamilyOption =
         ZLBooleanOption("Style", "css:fontFamily", true)
 
-    @JvmField
-    val AutoHyphenationOption =
+    val autoHyphenationOption =
         ZLBooleanOption(OPTIONS, "AutoHyphenation", true)
 
-    @JvmField
-    val BoldOption: ZLBooleanOption
+    val boldOption: ZLBooleanOption
 
-    @JvmField
-    val ItalicOption: ZLBooleanOption
+    val italicOption: ZLBooleanOption
 
-    @JvmField
-    val UnderlineOption: ZLBooleanOption
+    val underlineOption: ZLBooleanOption
 
-    @JvmField
-    val StrikeThroughOption: ZLBooleanOption
+    val strikeThroughOption: ZLBooleanOption
 
-    @JvmField
-    val AlignmentOption: ZLIntegerRangeOption
+    val alignmentOption: ZLIntegerRangeOption
 
-    @JvmField
-    val LineSpaceOption: ZLIntegerRangeOption
+    val lineSpaceOption: ZLIntegerRangeOption
 
-    @JvmField
-    val FontFamilyOption: ZLStringOption
+    val fontFamilyOption: ZLStringOption
 
-    @JvmField
-    val FontSizeOption: ZLIntegerRangeOption
+    val fontSizeOption: ZLIntegerRangeOption
 
     private var myFontFamily: String? = null
     private var myFontEntries: List<FontEntry>? = null
 
     init {
-        FontFamilyOption = ZLStringOption(GROUP, "$prefix:fontFamily", fontFamily)
+        fontFamilyOption = ZLStringOption(GROUP, "$prefix:fontFamily", fontFamily)
         val scaledFontSize = fontSize * ZLibrary.Instance().getDisplayDPI() / 160
-        FontSizeOption = ZLIntegerRangeOption(
+        fontSizeOption = ZLIntegerRangeOption(
             GROUP, "$prefix:fontSize", 5, maxOf(144, scaledFontSize * 2), scaledFontSize,
         )
-        BoldOption = ZLBooleanOption(GROUP, "$prefix:bold", false)
-        ItalicOption = ZLBooleanOption(GROUP, "$prefix:italic", false)
-        UnderlineOption = ZLBooleanOption(GROUP, "$prefix:underline", false)
-        StrikeThroughOption = ZLBooleanOption(GROUP, "$prefix:strikeThrough", false)
-        AlignmentOption = ZLIntegerRangeOption(
+        boldOption = ZLBooleanOption(GROUP, "$prefix:bold", false)
+        italicOption = ZLBooleanOption(GROUP, "$prefix:italic", false)
+        underlineOption = ZLBooleanOption(GROUP, "$prefix:underline", false)
+        strikeThroughOption = ZLBooleanOption(GROUP, "$prefix:strikeThrough", false)
+        alignmentOption = ZLIntegerRangeOption(
             GROUP, "$prefix:alignment", 1, 4, ZLTextAlignmentType.ALIGN_JUSTIFY.toInt(),
         )
-        LineSpaceOption = ZLIntegerRangeOption(GROUP, "$prefix:lineSpacing", 5, 20, 12)
+        lineSpaceOption = ZLIntegerRangeOption(GROUP, "$prefix:lineSpacing", 5, 20, 12)
     }
 
     override fun getFontEntries(): List<FontEntry> {
-        val family = FontFamilyOption.getValue()
+        val family = fontFamilyOption.getValue()
         if (myFontEntries == null || family != myFontFamily) {
             myFontEntries = listOf(FontEntry.systemEntry(family))
         }
         return myFontEntries!!
     }
 
-    fun getFontSize(): Int = FontSizeOption.getValue()
+    fun getFontSize(): Int = fontSizeOption.getValue()
 
     override fun getFontSize(metrics: ZLTextMetrics): Int = getFontSize()
 
-    override fun isBold(): Boolean = BoldOption.getValue()
+    override fun isBold(): Boolean = boldOption.getValue()
 
-    override fun isItalic(): Boolean = ItalicOption.getValue()
+    override fun isItalic(): Boolean = italicOption.getValue()
 
-    override fun isUnderline(): Boolean = UnderlineOption.getValue()
+    override fun isUnderline(): Boolean = underlineOption.getValue()
 
-    override fun isStrikeThrough(): Boolean = StrikeThroughOption.getValue()
+    override fun isStrikeThrough(): Boolean = strikeThroughOption.getValue()
 
     override fun getLeftMargin(metrics: ZLTextMetrics): Int = 0
 
@@ -125,7 +112,7 @@ class ZLTextBaseStyle(prefix: String, fontFamily: String, fontSize: Int) :
 
     override fun getFirstLineIndent(metrics: ZLTextMetrics): Int = 0
 
-    override fun getLineSpacePercent(): Int = LineSpaceOption.getValue() * 10
+    override fun getLineSpacePercent(): Int = lineSpaceOption.getValue() * 10
 
     override fun getVerticalAlign(metrics: ZLTextMetrics): Int = 0
 
@@ -135,7 +122,7 @@ class ZLTextBaseStyle(prefix: String, fontFamily: String, fontSize: Int) :
 
     override fun getSpaceAfter(metrics: ZLTextMetrics): Int = 0
 
-    override fun getAlignment(): Byte = AlignmentOption.getValue().toByte()
+    override fun getAlignment(): Byte = alignmentOption.getValue().toByte()
 
     override fun allowHyphenations(): Boolean = true
 

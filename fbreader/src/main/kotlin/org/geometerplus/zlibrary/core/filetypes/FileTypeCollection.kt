@@ -93,7 +93,6 @@ class FileTypeCollection private constructor() {
     }
 
     companion object {
-        @JvmField
         val Instance: FileTypeCollection = FileTypeCollection()
     }
 }

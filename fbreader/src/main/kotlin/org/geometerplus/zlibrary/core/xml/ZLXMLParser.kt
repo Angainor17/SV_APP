@@ -42,7 +42,6 @@ class ZLXMLParser {
     private val myEntityName = getMutableString()
     private var myBufferDescriptionLength = 0
 
-    @Throws(IOException::class)
     constructor(xmlReader: ZLXMLReader, reader: Reader, bufferSize: Int) {
         myXMLReader = xmlReader
         myProcessNamespaces = xmlReader.processNamespaces()
@@ -51,7 +50,6 @@ class ZLXMLParser {
         myStreamReader = reader
     }
 
-    @Throws(IOException::class)
     constructor(xmlReader: ZLXMLReader, stream: InputStream, bufferSize: Int) {
         myXMLReader = xmlReader
         myProcessNamespaces = xmlReader.processNamespaces()
@@ -695,8 +693,6 @@ class ZLXMLParser {
         }
 
         @Synchronized
-        @JvmStatic
-        @Throws(IOException::class)
         fun getDTDMap(dtdList: List<String>): HashMap<String, CharArray> {
             ourDTDMaps[dtdList]?.let { return it }
             val entityMap = HashMap<String, CharArray>()

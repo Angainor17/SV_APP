@@ -24,10 +24,9 @@ import org.geometerplus.zlibrary.text.model.ZLTextMetrics
 
 abstract class ZLTextStyle protected constructor(
     parent: ZLTextStyle?,
-    @JvmField val Hyperlink: ZLTextHyperlink?,
+    val Hyperlink: ZLTextHyperlink?,
 ) {
-    @JvmField
-    val Parent: ZLTextStyle = parent ?: this
+    val parent: ZLTextStyle = parent ?: this
 
     abstract fun getFontEntries(): List<FontEntry>
 

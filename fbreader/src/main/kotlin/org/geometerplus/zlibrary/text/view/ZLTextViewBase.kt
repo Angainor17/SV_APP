@@ -181,7 +181,7 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
                 setTextStyle(ZLTextNGStyle(myTextStyle!!, description, hyperlink))
             }
         } else {
-            setTextStyle(myTextStyle!!.Parent)
+            setTextStyle(myTextStyle!!.parent)
         }
     }
 
@@ -190,7 +190,7 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
     }
 
     private fun applyStyleClose() {
-        setTextStyle(myTextStyle!!.Parent)
+        setTextStyle(myTextStyle!!.parent)
     }
 
     protected open fun getScalingType(imageElement: ZLTextImageElement): ZLPaintContext.ScalingType =
@@ -259,11 +259,11 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
         if (start == 0) {
             word.getWidth(getContext())
         } else {
-            getContext().getStringWidth(word.Data, word.Offset + start, word.Length - start)
+            getContext().getStringWidth(word.data, word.offset + start, word.length - start)
         }
 
     fun getWordWidth(word: ZLTextWord, start: Int, length: Int): Int =
-        getContext().getStringWidth(word.Data, word.Offset + start, length)
+        getContext().getStringWidth(word.data, word.offset + start, length)
 
     fun getWordWidth(word: ZLTextWord, start: Int, length: Int, addHyphenationSign: Boolean): Int {
         var len = length
@@ -271,32 +271,32 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
             if (start == 0) {
                 return word.getWidth(getContext())
             }
-            len = word.Length - start
+            len = word.length - start
         }
         if (!addHyphenationSign) {
-            return getContext().getStringWidth(word.Data, word.Offset + start, len)
+            return getContext().getStringWidth(word.data, word.offset + start, len)
         }
         var part = myWordPartArray
         if (len + 1 > part.size) {
             part = CharArray(len + 1)
             myWordPartArray = part
         }
-        System.arraycopy(word.Data, word.Offset + start, part, 0, len)
+        System.arraycopy(word.data, word.offset + start, part, 0, len)
         part[len] = '-'
         return getContext().getStringWidth(part, 0, len + 1)
     }
 
     open fun getAreaLength(paragraph: ZLTextParagraphCursor, area: ZLTextElementArea, toCharIndex: Int): Int {
         setTextStyle(area.Style)
-        val word = paragraph.getElement(area.ElementIndex) as ZLTextWord
-        var length = toCharIndex - area.CharIndex
+        val word = paragraph.getElement(area.elementIndex) as ZLTextWord
+        var length = toCharIndex - area.charIndex
         var selectHyphenationSign = false
         if (length >= area.Length) {
             selectHyphenationSign = area.AddHyphenationSign
             length = area.Length
         }
         return if (length > 0) {
-            getWordWidth(word, area.CharIndex, length, selectHyphenationSign)
+            getWordWidth(word, area.charIndex, length, selectHyphenationSign)
         } else {
             0
         }
@@ -313,21 +313,21 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
     ) {
         val context = getContext()
         if (start == 0 && length == -1) {
-            drawString(context, x, y, word.Data, word.Offset, word.Length, word.getMark(), color, 0)
+            drawString(context, x, y, word.data, word.offset, word.length, word.getMark(), color, 0)
         } else {
             var len = length
             if (len == -1) {
-                len = word.Length - start
+                len = word.length - start
             }
             if (!addHyphenationSign) {
-                drawString(context, x, y, word.Data, word.Offset + start, len, word.getMark(), color, start)
+                drawString(context, x, y, word.data, word.offset + start, len, word.getMark(), color, start)
             } else {
                 var part = myWordPartArray
                 if (len + 1 > part.size) {
                     part = CharArray(len + 1)
                     myWordPartArray = part
                 }
-                System.arraycopy(word.Data, word.Offset + start, part, 0, len)
+                System.arraycopy(word.data, word.offset + start, part, 0, len)
                 part[len] = '-'
                 drawString(context, x, y, part, 0, len + 1, word.getMark(), color, start)
             }

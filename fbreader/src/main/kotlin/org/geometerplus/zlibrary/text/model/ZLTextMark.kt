@@ -21,13 +21,10 @@ package org.geometerplus.zlibrary.text.model
 
 class ZLTextMark : Comparable<ZLTextMark> {
 
-    @JvmField
     val paragraphIndex: Int
 
-    @JvmField
     val offset: Int
 
-    @JvmField
     val length: Int
 
     constructor(paragraphIndex: Int, offset: Int, length: Int) {

@@ -25,36 +25,30 @@ import org.geometerplus.zlibrary.core.options.ZLIntegerRangeOption
 import org.geometerplus.zlibrary.core.options.ZLStringOption
 
 class FooterOptions {
-    @JvmField
-    val ShowTOCMarks: ZLBooleanOption = ZLBooleanOption("Options", "FooterShowTOCMarks", true)
+    val showTocMarks: ZLBooleanOption = ZLBooleanOption("Options", "FooterShowTOCMarks", true)
 
-    @JvmField
-    val MaxTOCMarks: ZLIntegerRangeOption =
+    val maxTocMarks: ZLIntegerRangeOption =
         ZLIntegerRangeOption("Options", "FooterMaxTOCMarks", 10, 1000, 100)
 
-    @JvmField
-    val ShowClock: ZLBooleanOption = ZLBooleanOption("Options", "ShowClockInFooter", true)
+    val showClock: ZLBooleanOption = ZLBooleanOption("Options", "ShowClockInFooter", true)
 
-    @JvmField
-    val ShowBattery: ZLBooleanOption = ZLBooleanOption("Options", "ShowBatteryInFooter", true)
+    val showBattery: ZLBooleanOption = ZLBooleanOption("Options", "ShowBatteryInFooter", true)
 
-    @JvmField
-    val ShowProgress: ZLEnumOption<ProgressDisplayType> =
+    val showProgress: ZLEnumOption<ProgressDisplayType> =
         ZLEnumOption("Options", "DisplayProgressInFooter", ProgressDisplayType.asPages)
 
-    @JvmField
-    val Font: ZLStringOption = ZLStringOption("Options", "FooterFont", "Droid Sans")
+    val font: ZLStringOption = ZLStringOption("Options", "FooterFont", "Droid Sans")
 
     init {
         val oldShowProgress = ZLBooleanOption("Options", "ShowProgressInFooter", true)
         if (!oldShowProgress.getValue()) {
             oldShowProgress.setValue(true)
-            ShowProgress.setValue(ProgressDisplayType.dontDisplay)
+            showProgress.setValue(ProgressDisplayType.dontDisplay)
         }
     }
 
     fun showProgressAsPercentage(): Boolean {
-        return when (ShowProgress.getValue()) {
+        return when (showProgress.getValue()) {
             ProgressDisplayType.asPercentage,
             ProgressDisplayType.asPagesAndPercentage -> true
             else -> false
@@ -62,7 +56,7 @@ class FooterOptions {
     }
 
     fun showProgressAsPages(): Boolean {
-        return when (ShowProgress.getValue()) {
+        return when (showProgress.getValue()) {
             ProgressDisplayType.asPages,
             ProgressDisplayType.asPagesAndPercentage -> true
             else -> false

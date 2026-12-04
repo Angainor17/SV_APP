@@ -42,41 +42,33 @@ import java.util.Locale
 import java.util.TreeSet
 
 class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
-    @JvmField
-    val ShowStatusBarOption = ZLBooleanOption("LookNFeel", "ShowStatusBar", false)
+    val showStatusBarOption = ZLBooleanOption("LookNFeel", "ShowStatusBar", false)
 
-    @JvmField
-    val OldShowActionBarOption = ZLBooleanOption("LookNFeel", "ShowActionBar", true)
+    val oldShowActionBarOption = ZLBooleanOption("LookNFeel", "ShowActionBar", true)
 
-    @JvmField
-    val ShowActionBarOption = ZLBooleanOption("LookNFeel", "ShowActionBarNew", false)
+    val showActionBarOption = ZLBooleanOption("LookNFeel", "ShowActionBarNew", false)
 
-    @JvmField
-    val EnableFullscreenModeOption = ZLBooleanOption("LookNFeel", "FullscreenMode", true)
+    val enableFullscreenModeOption = ZLBooleanOption("LookNFeel", "FullscreenMode", true)
 
-    @JvmField
-    val DisableButtonLightsOption =
+    val disableButtonLightsOption =
         ZLBooleanOption("LookNFeel", "DisableButtonLights", !DeviceType.Instance().hasButtonLightsBug())
 
-    @JvmField
-    val BatteryLevelToTurnScreenOffOption =
+    val batteryLevelToTurnScreenOffOption =
         ZLIntegerRangeOption("LookNFeel", "BatteryLevelToTurnScreenOff", 0, 100, 50)
 
-    @JvmField
-    val DontTurnScreenOffDuringChargingOption =
+    val dontTurnScreenOffDuringChargingOption =
         ZLBooleanOption("LookNFeel", "DontTurnScreenOffDuringCharging", true)
 
-    @JvmField
-    val ScreenBrightnessLevelOption = ZLIntegerRangeOption("LookNFeel", "ScreenBrightnessLevel", 0, 100, 0)
+    val screenBrightnessLevelOption = ZLIntegerRangeOption("LookNFeel", "ScreenBrightnessLevel", 0, 100, 0)
 
     private var myMetrics: DisplayMetrics? = null
 
     init {
-        ShowStatusBarOption.setSpecialName("statusBar")
-        OldShowActionBarOption.setSpecialName("actionBar")
-        ShowActionBarOption.setSpecialName("actionBarNew")
-        EnableFullscreenModeOption.setSpecialName("enableFullscreen")
-        DisableButtonLightsOption.setSpecialName("disableButtonLights")
+        showStatusBarOption.setSpecialName("statusBar")
+        oldShowActionBarOption.setSpecialName("actionBar")
+        showActionBarOption.setSpecialName("actionBarNew")
+        enableFullscreenModeOption.setSpecialName("enableFullscreen")
+        disableButtonLightsOption.setSpecialName("disableButtonLights")
     }
 
     fun getAssets(): AssetManager = myApplication.assets
@@ -288,7 +280,6 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
             }
         }
 
-        @Throws(IOException::class)
         override fun getInputStream(): InputStream? = myApplication.assets.open(getPath())
 
         override fun getParent(): ZLFile? = myParent

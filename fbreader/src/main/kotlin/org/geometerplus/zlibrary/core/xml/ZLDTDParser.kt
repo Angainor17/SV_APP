@@ -38,7 +38,6 @@ private const val VALUE = 10
 private const val WAIT_END_OF_ENTITY = 11
 
 internal class ZLDTDParser {
-    @Throws(IOException::class)
     fun doIt(stream: InputStream, entityMap: HashMap<String, CharArray>) {
         val streamReader = InputStreamReader(stream, Charsets.US_ASCII)
 

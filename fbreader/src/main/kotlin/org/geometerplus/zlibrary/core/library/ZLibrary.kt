@@ -24,8 +24,7 @@ import org.geometerplus.zlibrary.core.options.ZLIntegerOption
 import org.geometerplus.zlibrary.core.options.ZLStringOption
 
 abstract class ZLibrary protected constructor() {
-    @JvmField
-    val ScreenHintStageOption = ZLIntegerOption("LookNFeel", "ScreenHintStage", 0)
+    val screenHintStageOption = ZLIntegerOption("LookNFeel", "ScreenHintStage", 0)
 
     init {
         ourImplementation = this

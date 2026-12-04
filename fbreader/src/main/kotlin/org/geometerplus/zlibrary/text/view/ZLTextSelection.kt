@@ -46,8 +46,8 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
 
     fun setCursorInMovement(which: SelectionCursor.Which, x: Int, y: Int) {
         myCursorInMovement = which
-        myCursorInMovementPoint.X = x
-        myCursorInMovementPoint.Y = y
+        myCursorInMovementPoint.x = x
+        myCursorInMovementPoint.y = y
     }
 
     fun getCursorInMovement(): SelectionCursor.Which? = myCursorInMovement
@@ -80,7 +80,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
             return
         }
 
-        val vector = page.TextElementMap
+        val vector = page.textElementMap
         val firstArea = vector.getFirstArea()
         val lastArea = vector.getLastArea()
         val scroller = myScroller
@@ -114,8 +114,8 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         var region = myView.findRegion(x, y, myView.maxSelectionDistance(), ZLTextRegion.AnyRegionFilter)
         if (region == null) {
             val pair = myView.findRegionsPair(x, y, ZLTextRegion.AnyRegionFilter)
-            val before = pair.Before
-            val after = pair.After
+            val before = pair.before
+            val after = pair.after
             if (before != null || after != null) {
                 val base =
                     if (myCursorInMovement == SelectionCursor.Which.Right) myLeftMostRegionSoul else myRightMostRegionSoul
@@ -182,7 +182,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         return ZLTextFixedPosition(
             soul.ParagraphIndex,
             soul.EndElementIndex,
-            if (element is ZLTextWord) element.Length else 0,
+            if (element is ZLTextWord) element.length else 0,
         )
     }
 
@@ -191,7 +191,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
             return null
         }
         val soul = myLeftMostRegionSoul!!
-        val vector = page.TextElementMap
+        val vector = page.textElementMap
         val region = vector.getRegion(soul)
         if (region != null) {
             return region.getFirstArea()
@@ -208,7 +208,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
             return null
         }
         val soul = myRightMostRegionSoul!!
-        val vector = page.TextElementMap
+        val vector = page.textElementMap
         val region = vector.getRegion(soul)
         if (region != null) {
             return region.getLastArea()
@@ -225,7 +225,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
             return false
         }
         val soul = myLeftMostRegionSoul!!
-        val firstPageArea = page.TextElementMap.getFirstArea()
+        val firstPageArea = page.textElementMap.getFirstArea()
         if (firstPageArea == null) {
             return false
         }
@@ -238,7 +238,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
             return false
         }
         val soul = myRightMostRegionSoul!!
-        val lastPageArea = page.TextElementMap.getLastArea()
+        val lastPageArea = page.textElementMap.getLastArea()
         if (lastPageArea == null) {
             return false
         }
@@ -253,11 +253,9 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
     override fun getOutlineColor(): ZLColor? = null
 
     class Point(x: Int, y: Int) {
-        @JvmField
-        var X: Int = x
+        var x: Int = x
 
-        @JvmField
-        var Y: Int = y
+        var y: Int = y
     }
 
     private inner class Scroller(

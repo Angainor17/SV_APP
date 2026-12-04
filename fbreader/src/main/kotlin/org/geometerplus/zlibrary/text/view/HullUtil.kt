@@ -25,10 +25,8 @@ import org.geometerplus.zlibrary.core.view.Hull
 import org.geometerplus.zlibrary.core.view.UnionHull
 
 object HullUtil {
-    @JvmStatic
     fun hull(areas: Array<ZLTextElementArea>): Hull = hull(listOf(*areas))
 
-    @JvmStatic
     fun hull(areas: List<ZLTextElementArea>): Hull {
         val rectangles0 = ArrayList<Rect>(areas.size)
         val rectangles1 = ArrayList<Rect>(areas.size)

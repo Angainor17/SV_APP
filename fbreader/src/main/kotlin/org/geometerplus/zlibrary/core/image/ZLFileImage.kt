@@ -55,7 +55,6 @@ class ZLFileImage(
         return result
     }
 
-    @Throws(IOException::class)
     private fun baseInputStream(): InputStream {
         if (myOffsets.size == 1) {
             val offset = myOffsets[0]
@@ -111,7 +110,6 @@ class ZLFileImage(
         const val ENCODING_HEX = "hex"
         const val ENCODING_BASE64 = "base64"
 
-        @JvmStatic
         fun byUrlPath(urlPath: String?): ZLFileImage? {
             if (urlPath == null) {
                 return null

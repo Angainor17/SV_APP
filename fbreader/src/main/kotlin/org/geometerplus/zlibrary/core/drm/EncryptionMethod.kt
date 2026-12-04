@@ -26,7 +26,6 @@ abstract class EncryptionMethod {
         const val MARLIN = "marlin"
         const val KINDLE = "kindle"
 
-        @JvmStatic
         fun isSupported(method: String?): Boolean = EMBEDDING == method
     }
 }

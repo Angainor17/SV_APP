@@ -25,7 +25,6 @@ enum class DeviceType {
     companion object {
         private val ourInstance: DeviceType = GENERIC
 
-        @JvmStatic
         fun Instance(): DeviceType = ourInstance
     }
 

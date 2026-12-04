@@ -28,8 +28,7 @@ import org.geometerplus.zlibrary.text.view.ZLTextWord
 import org.geometerplus.zlibrary.text.view.ZLTextWordCursor
 
 class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
-    @JvmField
-    val IsEndOfText: Boolean
+    val isEndOfText: Boolean
 
     private val myStart: ZLTextPosition
     private val myEnd: ZLTextPosition
@@ -49,7 +48,7 @@ class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
         var appendLineBreak = false
 
         mainLoop@
-        while (buffer.Builder.length + sentenceBuffer.Builder.length + phraseBuffer.Builder.length < maxChars &&
+        while (buffer.builder.length + sentenceBuffer.builder.length + phraseBuffer.builder.length < maxChars &&
             sentenceCounter < maxChars / 20
         ) {
             while (cursor.isEndOfParagraph) {
@@ -89,12 +88,12 @@ class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
                     }
                 }
                 element is ZLTextWord -> {
-                    phraseBuffer.Builder.append(element.Data, element.Offset, element.Length)
-                    phraseBuffer.Cursor.setCursor(cursor)
-                    phraseBuffer.Cursor.setCharIndex(element.Length)
+                    phraseBuffer.builder.append(element.data, element.offset, element.length)
+                    phraseBuffer.cursor.setCursor(cursor)
+                    phraseBuffer.cursor.setCharIndex(element.length)
                     ++wordCounter
                     lineIsNonEmpty = true
-                    when (element.Data[element.Offset + element.Length - 1]) {
+                    when (element.data[element.offset + element.length - 1]) {
                         ',', ':', ';', ')' -> sentenceBuffer.append(phraseBuffer)
                         '.', '!', '?' -> {
                             ++sentenceCounter
@@ -123,10 +122,10 @@ class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
             cursor.nextWord()
         }
 
-        IsEndOfText =
+        isEndOfText =
             cursor.isEndOfText() || cursor.getParagraphCursor()!!.isLikeEndOfSection()
 
-        if (IsEndOfText) {
+        if (isEndOfText) {
             sentenceBuffer.append(phraseBuffer)
             if (appendLineBreak) {
                 buffer.append("\n")
@@ -143,8 +142,8 @@ class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
         }
 
         myStart = ZLTextFixedPosition(start)
-        myEnd = buffer.Cursor
-        myText = buffer.Builder.toString()
+        myEnd = buffer.cursor
+        myText = buffer.builder.toString()
     }
 
     override fun getStart(): ZLTextPosition = myStart
@@ -154,19 +153,19 @@ class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
     override fun getText(): String = myText
 
     private class Buffer(cursor: ZLTextWordCursor) {
-        val Builder = StringBuilder()
-        val Cursor = ZLTextWordCursor(cursor)
+        val builder = StringBuilder()
+        val cursor = ZLTextWordCursor(cursor)
 
-        fun isEmpty(): Boolean = Builder.length == 0
+        fun isEmpty(): Boolean = builder.length == 0
 
         fun append(buffer: Buffer) {
-            Builder.append(buffer.Builder)
-            Cursor.setCursor(buffer.Cursor)
-            buffer.Builder.delete(0, buffer.Builder.length)
+            builder.append(buffer.builder)
+            cursor.setCursor(buffer.cursor)
+            buffer.builder.delete(0, buffer.builder.length)
         }
 
         fun append(data: CharSequence) {
-            Builder.append(data)
+            builder.append(data)
         }
     }
 }

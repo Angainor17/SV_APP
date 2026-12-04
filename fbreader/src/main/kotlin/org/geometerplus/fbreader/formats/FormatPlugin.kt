@@ -32,8 +32,7 @@ abstract class FormatPlugin protected constructor(
     systemInfo: SystemInfo,
     fileType: String,
 ) {
-    @JvmField
-    val SystemInfo: SystemInfo = systemInfo
+    val systemInfo: SystemInfo = systemInfo
 
     private val myFileType: String = fileType
 
@@ -41,19 +40,15 @@ abstract class FormatPlugin protected constructor(
 
     fun name(): String = ZLResource.resource("format").getResource(myFileType).getValue()
 
-    @Throws(BookReadingException::class)
     open fun realBookFile(file: ZLFile): ZLFile = file
 
     open fun readEncryptionInfos(book: AbstractBook): List<FileEncryptionInfo> =
         Collections.emptyList()
 
-    @Throws(BookReadingException::class)
     abstract fun readMetainfo(book: AbstractBook)
 
-    @Throws(BookReadingException::class)
     abstract fun readUids(book: AbstractBook)
 
-    @Throws(BookReadingException::class)
     abstract fun detectLanguageAndEncoding(book: AbstractBook)
 
     abstract fun readCover(file: ZLFile): ZLImage

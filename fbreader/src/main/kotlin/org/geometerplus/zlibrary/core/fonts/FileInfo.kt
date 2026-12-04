@@ -23,8 +23,8 @@ import org.fbreader.util.ComparisonUtil
 import org.geometerplus.zlibrary.core.drm.FileEncryptionInfo
 
 class FileInfo(
-    @JvmField val Path: String,
-    @JvmField val EncryptionInfo: FileEncryptionInfo?
+    val Path: String,
+    val EncryptionInfo: FileEncryptionInfo?
 ) {
 
     override fun equals(other: Any?): Boolean {

@@ -898,30 +898,48 @@ listener настроек. Утечки при смене конфигураци
 
 ---
 
-### 🟡 P2: Fullscreen flicker — race condition
+### ✅ P2 (решено 2026-12-04): Fullscreen flicker — race condition
 
-**Файл:** `bookreader/widgets/FBReaderView.kt`, `screens/ReaderContent.kt`
+**Файл:** `bookreader/screens/ReaderContent.kt`
 
-**Проблема:** `Window.decorView.setBackgroundColor()` + `AnimatedVisibility(fadein/fadeout)` не
-синхронизированы. На некоторых устройствах белый/чёрный flash перед появлением/скрытием TopBar.
+**Причина:** при входе в fullscreen `Scaffold` скрывает TopBar, но `FBReaderView`/`ScrollWidget`
+сохраняют `mainAreaHeight`, рассчитанный вместе с тулбаром. Пока layout не пересчитан, на месте
+тулбара остаётся полоса фона.
+
+**Решение:** `LaunchedEffect(currentState.isFullscreen)` ждёт завершения анимации TopBar (200 мс),
+затем вызывает `requestLayout()` + `invalidate()` у `FBReaderView` (задержка 220 мс). Это
+пересчитывает высоту основной области в обоих режимах — Paging и Continuous.
+
+**Проверка:** сборка и smoke-тест на Pixel Fold AVD API 35 (открытие PDF, листание, выгрузка без
+крашей). Сам fullscreen-переход на эмуляторе через `adb` не воспроизведён — эвристика требует
+подтверждения на устройстве/стенде с полноценным вводом.
 
 ---
 
-### 🟡 P2: SELECTION_DEBOUNCE — race condition панели выделения
+### ✅ P2 (решено 2026-12-04): SELECTION_DEBOUNCE — race condition панели выделения
 
-**Файл:** `bookreader/screens/viewmodel/ReaderViewModel.kt`
+**Файл:** `bookreader/screens/viewmodel/ReaderSelectionDelegate.kt`
 
-**Проблема:** Debounce 500мс для скрытия панели из-за асинхронности FBReader. Если пользователь
-быстро скрывает выделение после создания (<500ms), панель не закроется.
+**Причина:** `hide()` игнорировался, если с момента `show()` прошло < 500 мс, поэтому быстрое
+явное скрытие панели не срабатывало.
+
+**Решение:** debounce из `hide()` удалён — скрытие применяется сразу. От повторного показа после
+явного закрытия защищает `lastExplicitHideTime`, который выставляется только в `hidePanel()` и
+проверяется в `show()`; `show()` больше не обновляет это время.
 
 ---
 
-### 🟡 P2: На планшетах PdfRenderer.Page не закрывается после draw
+### ✅ P2 (решено 2026-12-04): PdfRenderer.Page не закрывается после draw
 
 **Файл:** `bookreader/app/PDFPlugin.kt`
 
-**Проблема:** Страница закрывается только в начале следующего `draw()`. Если `getPageRect()` в
-`PagerWidget` вызывается между `draw` вызовами — может использовать уже закрытую страницу.
+**Уточнение:** исходное описание уже не соответствовало коду — страница закрывалась сразу после
+`renderPageBitmap()` в `render()`/`draw()`, а `PagerWidget.getPageRect()` страницу не открывает.
+Реальной утечки на момент проверки не было.
+
+**Что сделано:** все пути работы с `PdfPage`/текстовой страницей обёрнуты в `try/finally`
+(`load`, `render`, `draw`, `PdfSearch.search`/`getBounds`, `getLinks`, `getPageText`). При
+исключении внутри рендера битмап теперь рециклируется, а страница закрывается в любом случае.
 
 ---
 
@@ -1019,14 +1037,14 @@ listener настроек. Утечки при смене конфигураци
 
 **Что тестировать (очереди):**
 
-- [ ] Открытие читалки → закрытие (bookreader)
+- [ ] Открытие читалки → закрытие (bookreader; заодно проверяет ленивый `BookReaderInitializer.init`)
 - [ ] Навигация по Modo stack (назад-вперёд → проверка stack clean)
 - [ ] Bookmark creation/deletion
 - [ ] Тест скачивания книги → отмена → повторное скачивание
 - [ ] Тест переключения темы (recreate MainActivity)
 - [ ] News infinite scroll (LazyColumn/Flow — no stale references)
-- [ ] Selection panel open → close (race condition SELECTION_DEBOUNCE)
-- [ ] Fullscreen toggle (enter/exit → race condition в toggleFullscreen)
+- [ ] Selection panel open → close (регрессия: быстрый hide должен срабатывать)
+- [ ] Fullscreen toggle (enter/exit → проверить отсутствие полосы фона после relayout)
 
 **Зависимости:**
 
@@ -1145,19 +1163,33 @@ Force update (блокирует использование до обновле�
 Для RuStore собирается AAB (`./gradlew bundleRelease`), его загружает
 `scripts/publish-rustore.sh`; APK остаётся только для сайта.
 
-### 💡 3. Ленивая инициализация bookreader/fbreader
+### ✅ 3. Ленивая инициализация bookreader/fbreader (реализовано 2026-12-04)
 
-**Суть:** Нативные библиотеки и тяжёлые модули грузить не в `Application.onCreate`, а при первом
-открытии книги. Ускоряет старт для пользователей, которые пришли за новостями/Wiki.
+`BookReaderInitializer.init()` больше не вызывается в `SvApp.onCreate()`. Инициализация
+(ZLAndroidApplication + TTFManager + предзагрузка шрифтов) перенесена в `init {}` у
+`ReaderViewModel` — до создания `Storage` и `FBReaderView`, при первом открытии книги.
+`GetLastReadBookUseCase` и `BookmarksRepository` создают только `Storage` и работу с JSON, ядру
+FBReader не требуются.
 
-**Трудоёмкость:** M
+**Проверка:** холодный старт Pixel Fold AVD API 35 — в logcat нет `BookReaderInitializer`;
+ContinueReading и экран «Заметки» (`BookmarksRepository.getAllNotes`) читают `Storage` и JSON без
+инициализации; первый запуск PDF из каталога пишет `init() started/completed` и открывает книгу
+(1/117) без крашей.
 
-### 💡 4. Compose stability / recomposition аудит
+### ✅ 4. Compose stability / recomposition аудит (реализовано 2026-12-04)
 
-**Суть:** Прогнать compose compiler metrics, добавить `@Immutable`/`@Stable` на модели, включить
-strong skipping. Дешёвый выигрыш на скролле каталога и новостей.
+Добавлен opt-in сбор метрик компилятора:
 
-**Трудоёмкость:** M
+```
+./gradlew -PcomposeMetrics :app:compileDebugKotlin
+# отчёты: build/compose_reports, метрики: build/compose_metrics
+```
+
+По результатам: все `LazyColumn`/`LazyVerticalStaggeredGrid`/`LazyRow` уже имели `key`, основные
+UI-модели — `@Immutable`. Исправлены найденные нестабильные параметры: `resetKey: Any?` →
+`Int` (`DownloadedBooksList`), `resetScrollKey: Any?` → `Int?` (`BookFiltersChips`), добавлен
+`@Immutable` на `ExpandableTocItem` (`TocDialog`). Strong skipping включён по умолчанию в
+Compose Compiler 2.x.
 
 ### ✅ 5. R8 + ресурсный шринкинг (реализовано 2026-12-04)
 

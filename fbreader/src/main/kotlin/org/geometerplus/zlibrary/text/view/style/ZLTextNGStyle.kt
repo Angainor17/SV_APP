@@ -34,8 +34,8 @@ class ZLTextNGStyle(
 ) : ZLTextDecoratedStyle(parent, hyperlink) {
 
     override fun getFontEntriesInternal(): List<FontEntry> {
-        val parentEntries = Parent.getFontEntries()
-        val decoratedValue = myDescription.FontFamilyOption.getValue()
+        val parentEntries = parent.getFontEntries()
+        val decoratedValue = myDescription.fontFamilyOption.getValue()
         if ("" == decoratedValue) {
             return parentEntries
         }
@@ -50,85 +50,85 @@ class ZLTextNGStyle(
     }
 
     override fun getFontSizeInternal(metrics: ZLTextMetrics): Int =
-        myDescription.getFontSize(metrics, Parent.getFontSize(metrics))
+        myDescription.getFontSize(metrics, parent.getFontSize(metrics))
 
     override fun isBoldInternal(): Boolean =
         when (myDescription.isBold()) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isBold()
+            else -> parent.isBold()
         }
 
     override fun isItalicInternal(): Boolean =
         when (myDescription.isItalic()) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isItalic()
+            else -> parent.isItalic()
         }
 
     override fun isUnderlineInternal(): Boolean =
         when (myDescription.isUnderlined()) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isUnderline()
+            else -> parent.isUnderline()
         }
 
     override fun isStrikeThroughInternal(): Boolean =
         when (myDescription.isStrikedThrough()) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.isStrikeThrough()
+            else -> parent.isStrikeThrough()
         }
 
     override fun getLeftMarginInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getLeftMargin(metrics, Parent.getLeftMargin(metrics), fontSize)
+        myDescription.getLeftMargin(metrics, parent.getLeftMargin(metrics), fontSize)
 
     override fun getRightMarginInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getRightMargin(metrics, Parent.getRightMargin(metrics), fontSize)
+        myDescription.getRightMargin(metrics, parent.getRightMargin(metrics), fontSize)
 
     override fun getLeftPaddingInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getLeftPadding(metrics, Parent.getLeftPadding(metrics), fontSize)
+        myDescription.getLeftPadding(metrics, parent.getLeftPadding(metrics), fontSize)
 
     override fun getRightPaddingInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getRightPadding(metrics, Parent.getRightPadding(metrics), fontSize)
+        myDescription.getRightPadding(metrics, parent.getRightPadding(metrics), fontSize)
 
     override fun getFirstLineIndentInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getFirstLineIndent(metrics, Parent.getFirstLineIndent(metrics), fontSize)
+        myDescription.getFirstLineIndent(metrics, parent.getFirstLineIndent(metrics), fontSize)
 
     override fun getLineSpacePercentInternal(): Int {
-        val lineHeight = myDescription.LineHeightOption.getValue()
+        val lineHeight = myDescription.lineHeightOption.getValue()
         if (!lineHeight.matches(Regex("[1-9][0-9]*%"))) {
-            return Parent.getLineSpacePercent()
+            return parent.getLineSpacePercent()
         }
         return lineHeight.substring(0, lineHeight.length - 1).toInt()
     }
 
     override fun getVerticalAlignInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getVerticalAlign(metrics, Parent.getVerticalAlign(metrics), fontSize)
+        myDescription.getVerticalAlign(metrics, parent.getVerticalAlign(metrics), fontSize)
 
     override fun isVerticallyAlignedInternal(): Boolean =
         myDescription.hasNonZeroVerticalAlign()
 
     override fun getSpaceBeforeInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getSpaceBefore(metrics, Parent.getSpaceBefore(metrics), fontSize)
+        myDescription.getSpaceBefore(metrics, parent.getSpaceBefore(metrics), fontSize)
 
     override fun getSpaceAfterInternal(metrics: ZLTextMetrics, fontSize: Int): Int =
-        myDescription.getSpaceAfter(metrics, Parent.getSpaceAfter(metrics), fontSize)
+        myDescription.getSpaceAfter(metrics, parent.getSpaceAfter(metrics), fontSize)
 
     override fun getAlignment(): Byte {
         val defined = myDescription.getAlignment()
         if (defined != ZLTextAlignmentType.ALIGN_UNDEFINED) {
             return defined
         }
-        return Parent.getAlignment()
+        return parent.getAlignment()
     }
 
     override fun allowHyphenations(): Boolean =
         when (myDescription.allowHyphenations()) {
             Boolean3.TRUE -> true
             Boolean3.FALSE -> false
-            else -> Parent.allowHyphenations()
+            else -> parent.allowHyphenations()
         }
 
-    override fun toString(): String = "ZLTextNGStyle[" + myDescription.Name + "]"
+    override fun toString(): String = "ZLTextNGStyle[" + myDescription.name + "]"
 }

@@ -117,8 +117,8 @@ assets/
 
 Главный класс приложения чтения:
 
-```java
-public class FBReaderApp {
+```kotlin
+class FBReaderApp {
     // Управление открытием книг
     // Навигация по тексту
     // Закладки
@@ -128,14 +128,14 @@ public class FBReaderApp {
 
 ### Book
 
-Модель книги:
+Модель книги (`AbstractBook` — базовый API, `Book` — реализация для файла):
 
-```java
-public class Book {
-    public String getPath();
-    public String getTitle();
-    public String getLanguage();
-    public BookId getId();
+```kotlin
+abstract class AbstractBook {
+    fun getPath(): String
+    fun getTitle(): String
+    fun getLanguage(): String
+    fun getId(): BookId
 }
 ```
 
@@ -143,10 +143,11 @@ public class Book {
 
 Модель для отображения книги:
 
-```java
-public class BookModel {
-    public TOCTree getTOCTree();  // Оглавление
-    public Book getBook();
+```kotlin
+class BookModel private constructor(book: Book) {
+    val book: Book
+    val tocTree: TOCTree      // Оглавление
+    val fontManager: FontManager
 }
 ```
 
@@ -154,10 +155,13 @@ public class BookModel {
 
 Базовый класс для плагинов форматов:
 
-```java
-public abstract class FormatPlugin {
-    public abstract void readMetaInfo(Book book);
-    public abstract BookModel readModel(Book book);
+```kotlin
+abstract class FormatPlugin protected constructor(
+    systemInfo: SystemInfo,
+    fileType: String,
+) {
+    abstract fun readMetainfo(book: AbstractBook)
+    abstract fun readModel(model: BookModel)
 }
 ```
 
@@ -190,7 +194,7 @@ FBReader поддерживает:
 
 ```
 fbreader/src/main/
-├── java/org/geometerplus/
+├── kotlin/org/geometerplus/
 │   ├── fbreader/
 │   ├── zlibrary/core/
 │   ├── zlibrary/ui/android/
@@ -200,6 +204,8 @@ fbreader/src/main/
 ├── aidl/                  # AIDL интерфейсы
 └── res/                   # Android ресурсы
 ```
+
+> Java-исходников в модуле не осталось (миграция завершена); `src/main/java` отсутствует.
 
 ## Зависимости
 
@@ -417,14 +423,14 @@ Actions — это команды, которые привязывались к 
 
 ### Используются в bookreader
 
-- `PopupPanel.java`, `SelectionPopup.kt` — попап при выделении текста
-- `TextSearchPopup.java` — поиск по тексту
-- `NavigationPopup.java` — навигация по страницам
-- `DictionaryUtil.java` — интеграция со словарями
-- `BookCollectionShadow.java`, `LibraryService.java` — сервис для работы с книгами
-- `ZLAndroidWidget.java`, `MainView.java` — View для отображения текста
+- `org.geometerplus.fbreader.fbreader.FBReaderApp` / `FBView` / `TapZoneMap` — ядро читалки и текстовый виджет
+- `org.geometerplus.fbreader.bookmodel.BookModel`, `TOCTree` — модель книги и оглавление
+- `org.geometerplus.fbreader.book.{AbstractBook, BookUtil}`, `formats.BookReadingException` — книги и плагины форматов
+- `org.geometerplus.fbreader.fbreader.options.{PageTurningOptions, ColorProfile, ImageOptions, …}` — настройки чтения
+- `org.geometerplus.android.fbreader.libraryService.BookCollectionShadow` — доступ к локальной коллекции книг
+- `org.geometerplus.zlibrary.{core,text,ui.android}.*` — файловая система, позиции/регионы текста, обёртки View
 
-### Ядро (осталось без изменений)
+### Ядро
 
 - `org.geometerplus.fbreader.*` — логика чтения, форматы, модели
 - `org.geometerplus.zlibrary.core.*` — кроссплатформенное ядро
@@ -434,9 +440,17 @@ Actions — это команды, которые привязывались к 
 
 ## Миграция на Kotlin
 
-> **Статус:** выборочная миграция leaf-классов (не трогая ядро: `FBView`, `ZLTextView`,
-> `FBReaderApp`, `ZLApplication` и т.п.). Миграция ведётся поэтапно, каждый батч проверяется
-> компиляцией `:fbreader:compileDebugKotlin :fbreader:compileDebugJavaWithJavac`.
+> **Статус:** миграция завершена — Java-исходников в модуле нет, всё в `src/main/kotlin`.
+> Разделы ниже — исторический журнал батчей миграции (даты и имена полей в них на момент миграции),
+> а не текущее описание API.
+>
+> **Актуализация 2026-12-04:** публичные `@JvmField`-свойства переименованы из PascalCase в
+> lowerCamelCase (`Author.DisplayName` → `author.displayName`, `BookModel.Book` → `book`,
+> `ZLTextWord.Length` → `length` и т.п.) — этого требует detekt-правило `VariableNaming`.
+> После этого удалены почти все `@JvmField`/`@JvmStatic`/`@Throws`: Java-исходников нет, совместимость
+> нужна только JNI и XML-инфляции (см. «Межъязыковые ограничения»). JNI-строки с именами членов
+> обновлены. Списки ниже сохранены как исторические: в них указаны имена и аннотации на момент
+> миграции, а не текущее состояние.
 
 ### Мигрированные файлы (2026-08-30)
 
@@ -786,27 +800,36 @@ Actions — это команды, которые привязывались к 
   InputStream()`. `finalize()` → `@Suppress("DEPRECATION") @Throws(Throwable::class) protected fun
   finalize()` (вызывает `close()`, без `super.finalize()`). `Decompressor.init`/`storeDecompressor`
   вызываются как статические (в `init`-блоке и `close()`).
-- `MyBufferedInputStream.java` — **не мигрирован**, но сделан `public` (`final class` → `public final
-  class`): иначе public-сигнатуры Kotlin (`Decompressor.init`, `LocalFileHeader.readFrom`, конструктор
-  `NoCompressionDecompressor`) «протекали» бы package-private тип `MyBufferedInputStream`, а `internal`
-  альтернатива манглирует имена и ломает вызовы из `ZipFile.java`/`DeflatingDecompressor.java`.
+- `MyBufferedInputStream.kt` — мигрирован из Java (был последним `.java`-файлом батча), оставлен
+  `public class`: публичные сигнатуры Kotlin (`Decompressor.init`, `LocalFileHeader.readFrom`,
+  конструктор `NoCompressionDecompressor`) принимают этот тип, а `internal` манглирует имена.
 
-### Правила межъязыковой совместимости
+### Межъязыковые ограничения (Java-код удалён)
 
-- Публичные Java-поля (`public final X Field`) → `@JvmField val Field` (иначе Java-доступ `obj.Field`
-  сломается на геттере `getField()`).
-- Публичные статические методы → `@JvmStatic` в `companion object`; статические поля → `@JvmField`.
-- Константы, используемые как `case`-метки в Java `switch`, → `const val` (даёт `static final`),
-  а не `@JvmField` (даёт не-final поле).
-- Java-геттеры/сеттеры (`getXxx`/`setXxx`), к которым обращаются Java-вызывающие, сохранять как
-  обычные `fun` (не переводить в Kotlin-свойства, если поле публичное и читается как поле).
-- Package-private конструкторы/классы Java → public (расширение видимости безопасно для компиляции).
+- Java-исходников в проекте не осталось, поэтому `@JvmField`, `@JvmStatic` и `@Throws` удалены.
+  Оставлены только те, от которых зависит не-Kotlin код:
+  - **JNI** ищет члены по строкам в `fbreader/src/main/jni/NativeFormats/util/AndroidUtil.cpp`:
+    - `@JvmField` у `EncodingConverter.name` (`Field_EncodingConverter_Name`, строка `"name"`)
+      и `BookModel.book` (`Field_BookModel_Book`, строка `"book"`);
+    - `@JvmStatic` у `ZLibrary.Instance`, `ZLFile.createFileByPath`, `NativeFormatPlugin.create`,
+      `JavaEncodingCollection.Instance`, `Tag.getTag`.
+  - **XML-инфляция**: `@JvmOverloads` у конструкторов View (`FBReaderView`, `FBFooterView`,
+    `WallpaperLayout`) — `LayoutInflater` ищет конструктор `(Context, AttributeSet)`.
+- Имена классов и членов `org.geometerplus.**` защищены от R8 правилом
+  `-keep class org.geometerplus.** { *; }` (`consumer-rules.pro`), поэтому JNI-имена стабильны.
+- **При переименовании любого JNI-члена обновляйте строку в `AndroidUtil.cpp` в том же изменении** —
+  иначе `NoSuchFieldError`/`NoSuchMethodError` появится только в рантайме и только при
+  загрузке нативной библиотеки.
+- Рефлексия по строковым именам полей удалена: `ImageOptions.fitToScreen` и
+  `ZLTextViewBase.ImageFitting` используются напрямую (раньше это были обходы package-private
+  видимости из Java-эпохи).
+- Package-private конструкторы/классы больше не воспроизводятся: видимость — обычная Kotlin.
 
 ---
 
 ## Примечания
 
-- Код написан на Java (идёт выборочная миграция на Kotlin)
+- Код полностью на Kotlin (Java-исходников не осталось), JNI-часть — C++
 - Содержит нативный код (требует NDK для сборки)
 - Использует сложную систему опций/настроек (`ZLOption`)
 - Поддержка RTL языков

@@ -33,8 +33,7 @@ abstract class AbstractBook internal constructor(
 ) : TitledEntity<AbstractBook>(title) {
 
     @Volatile
-    @JvmField
-    var HasBookmark: Boolean = false
+    var hasBookmark: Boolean = false
 
     @Volatile
     protected var myId: Long = id
@@ -96,8 +95,8 @@ abstract class AbstractBook internal constructor(
             mySaveState = SaveState.NotSaved
         }
         setProgress(book.myProgress)
-        if (HasBookmark != book.HasBookmark) {
-            HasBookmark = book.HasBookmark
+        if (hasBookmark != book.hasBookmark) {
+            hasBookmark = book.hasBookmark
             mySaveState = SaveState.NotSaved
         }
     }
@@ -189,7 +188,7 @@ abstract class AbstractBook internal constructor(
         } else if (name == null) {
             mySeriesInfo = null
             mySaveState = SaveState.NotSaved
-        } else if (name != seriesInfo.Series.getTitle() || seriesInfo.Index !== index) {
+        } else if (name != seriesInfo.series.getTitle() || seriesInfo.index !== index) {
             mySeriesInfo = SeriesInfo(name, index)
             mySaveState = SaveState.NotSaved
         }
@@ -346,7 +345,7 @@ abstract class AbstractBook internal constructor(
             return true
         }
         val seriesInfo = mySeriesInfo
-        if (seriesInfo != null && MiscUtil.matchesIgnoreCase(seriesInfo.Series.getTitle(), pattern)) {
+        if (seriesInfo != null && MiscUtil.matchesIgnoreCase(seriesInfo.series.getTitle(), pattern)) {
             return true
         }
         val authors = myAuthors

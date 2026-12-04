@@ -50,7 +50,6 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
         /**
          * Проверяет, является ли файл изображением.
          */
-        @JvmStatic
         fun isImage(a: ArchiveFile): Boolean {
             val f = File(a.path)
             return CacheImagesAdapter.isImage(f.name)
@@ -59,7 +58,6 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
         /**
          * Получает размер изображения.
          */
-        @JvmStatic
         fun getImageSize(`is`: InputStream): Plugin.Box? {
             return try {
                 val size = CacheImagesAdapter.getImageSize(`is`)
@@ -113,11 +111,11 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
      * Читает модель книги.
      */
     override fun readModel(model: BookModel) {
-        val m = ComicsTextModel(BookUtil.fileByBook(model.Book))
+        val m = ComicsTextModel(BookUtil.fileByBook(model.book))
         model.setBookTextModel(m)
         if (m.doc!!.toc == null)
             return
-        loadTOC(0, 0, m.doc!!.toc!!, model.TOCTree)
+        loadTOC(0, 0, m.doc!!.toc!!, model.tocTree)
     }
 
     /**
@@ -156,10 +154,8 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
     interface ArchiveFile {
         val path: String
 
-        @Throws(IOException::class)
         fun open(): InputStream
 
-        @Throws(IOException::class)
         fun copy(os: OutputStream)
         val length: Long
         val rect: Plugin.Box?
@@ -491,7 +487,6 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
     class ComicsTextModel(f: ZLFile) : ComicsView(f), ZLTextModel {
 
         @Suppress("DEPRECATION")
-        @Throws(Throwable::class)
         protected fun finalize() {
             doc!!.close()
         }

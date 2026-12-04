@@ -29,7 +29,7 @@ Plugin.View.Search     ← поиск текста
 
 | Формат        | Плагин                 | Рендерер                                            | Выделение     | Поиск         |
 |---------------|------------------------|-----------------------------------------------------|---------------|---------------|
-| PDF           | PDFPlugin              | Pdfium (смартфон) или Android PdfRenderer (планшет) | Есть (pdfium) | Есть (pdfium) |
+| PDF           | PDFPlugin              | Pdfium (`io.legere:pdfiumandroid`)                  | Есть (pdfium) | Есть (pdfium) |
 | DjVu          | DjvuPlugin             | libdjvu (нативная)                                  | Есть          | Есть          |
 | CBZ           | ComicsPlugin           | BitmapFactory                                       | Нет           | Нет           |
 | CBR           | ComicsPlugin           | BitmapFactory + junrar                              | Нет           | Нет           |
@@ -103,42 +103,29 @@ w, h — ширина и высота
 
 Файл: `app/PDFPlugin.kt`
 
-### Выбор рендерера (смартфон vs планшет)
+### Единый рендерер: pdfium на всех устройствах
 
-При первом вызове `PDFPlugin.create(info)` определяется тип устройства:
+Развилки «смартфон → pdfium / планшет → Android PdfRenderer» больше нет: `PDFPlugin.create()`
+всегда возвращает `PdfiumView`. Используется `io.legere:pdfiumandroid` 2.0.3 (современная сборка
+PDFium с 16KB page alignment).
+
+**Почему убрали PdfRenderer**: старый `com.github.axet:pdfium` был собран с 4KB alignment и падал
+с SIGTRAP/крашем на планшетах; более ранняя эвристика `screenSize >= 7"` переключала планшеты на
+Android PdfRenderer, из-за чего приходилось держать два пути и лениво поднимать pdfium только для
+текста. После перехода на `io.legere:pdfiumandroid` все операции (рендер, текст, поиск, ссылки)
+идут через один pdfium.
+
+**Жизненный цикл страниц**: `PdfPage` и `PdfTextPage` открываются на время операции и
+закрываются в `finally` в `load()`, `render()`, `draw()`, `PdfSearch.search()`/`getBounds()`,
+`getLinks()`, `getPageText()`. Битмап при исключении в рендере рециклируется.
+
+### PdfiumView
 
 ```kotlin
-// Если screenSize >= 7.0 дюймов → планшет → Android PdfRenderer
-// Иначе → смартфон → pdfium (нативная библиотека)
-private var usePdfRenderer: Boolean? = null
+inner class PdfiumView(f: ZLFile) : Plugin.View()
 ```
 
-**Причина**: pdfium краша на некоторых планшетах с большим экраном. Android PdfRenderer стабилен, но
-не поддерживает текстовые операции.
-
-**Важный хак**: На планшетах (NativeView) для выделения текста и поиска всё равно используется
-pdfium через **ленивую инициализацию** `initTextDoc()`. Т.е. PdfRenderer рендерит страницы, а pdfium
-читает текст.
-
-### NativeView (для планшетов)
-
-```kotlin
-inner class NativeView(f: ZLFile) : Plugin.View() {
-    var doc: PdfRenderer           // рендерит страницы
-    private var textDoc: Pdfium?   // читает текст (ленивая инициализация)
-    private var textFd: ParcelFileDescriptor?
-}
-```
-
-Хак с PdfRenderer: при вызове `draw()` нужно закрыть страницу перед `NativePage(curr, index, w, h)`,
-т.к. PdfRenderer бросает `IllegalStateException` при повторном открытии той же страницы. Поэтому
-`curr.page?.close(); curr.page = null` перед созданием нового `NativePage`.
-
-PdfRenderer требует `Bitmap.Config.ARGB_8888`, не поддерживает `RGB_565`.
-
-### PdfiumView (для смартфонов)
-
-Использует нативную библиотеку pdfium. Ограничение на размер bitmap при reflow:
+Ограничение на размер bitmap при reflow:
 
 ```kotlin
 val maxDimension = 2000
@@ -149,11 +136,6 @@ val scaleMultiplier = if (w > maxDimension || h > maxDimension) 1 else 2
 
 Реализует `ZLTextModel` + `PdfiumView`. Используется FBReader для хранения количества страниц как "
 параграфов". Каждая страница PDF = один параграф с типом `END_OF_TEXT_PARAGRAPH`.
-
-### SimplePdfTextModel
-
-Используется в NativeView (планшеты). Содержит только количество страниц, без содержимого (
-PdfRenderer не предоставляет текст).
 
 ### PdfSearch
 

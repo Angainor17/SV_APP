@@ -28,7 +28,7 @@ abstract class Filter {
         override fun matches(book: AbstractBook): Boolean = true
     }
 
-    class ByAuthor(@JvmField val Author: Author) : Filter() {
+    class ByAuthor(val Author: Author) : Filter() {
         override fun matches(book: AbstractBook): Boolean {
             val bookAuthors = book.authors()
             return if (org.geometerplus.fbreader.book.Author.NULL == Author) {
@@ -39,7 +39,7 @@ abstract class Filter {
         }
     }
 
-    class ByTag(@JvmField val Tag: Tag) : Filter() {
+    class ByTag(val Tag: Tag) : Filter() {
         override fun matches(book: AbstractBook): Boolean {
             val bookTags = book.tags()
             return if (org.geometerplus.fbreader.book.Tag.NULL == Tag) {
@@ -50,35 +50,33 @@ abstract class Filter {
         }
     }
 
-    class ByLabel(@JvmField val Label: String) : Filter() {
+    class ByLabel(val Label: String) : Filter() {
         override fun matches(book: AbstractBook): Boolean = book.hasLabel(Label)
     }
 
     class ByPattern(pattern: String?) : Filter() {
-        @JvmField
-        val Pattern: String = pattern?.lowercase(Locale.ROOT) ?: ""
+        val pattern: String = pattern?.lowercase(Locale.ROOT) ?: ""
 
         override fun matches(book: AbstractBook): Boolean =
-            Pattern != "" && book.matches(Pattern)
+            pattern != "" && book.matches(pattern)
     }
 
     class ByTitlePrefix(prefix: String?) : Filter() {
-        @JvmField
-        val Prefix: String = prefix ?: ""
+        val prefix: String = prefix ?: ""
 
         override fun matches(book: AbstractBook): Boolean =
-            Prefix == book.firstTitleLetter()
+            prefix == book.firstTitleLetter()
     }
 
-    class BySeries(@JvmField val Series: Series) : Filter() {
+    class BySeries(val Series: Series) : Filter() {
         override fun matches(book: AbstractBook): Boolean {
             val info = book.getSeriesInfo()
-            return info != null && Series == info.Series
+            return info != null && Series == info.series
         }
     }
 
     class HasBookmark : Filter() {
-        override fun matches(book: AbstractBook): Boolean = book.HasBookmark
+        override fun matches(book: AbstractBook): Boolean = book.hasBookmark
     }
 
     class HasPhysicalFile : Filter() {
@@ -86,15 +84,15 @@ abstract class Filter {
             book.getPath().startsWith("/")
     }
 
-    class And(@JvmField val First: Filter, @JvmField val Second: Filter) : Filter() {
+    class And(val First: Filter, val Second: Filter) : Filter() {
         override fun matches(book: AbstractBook): Boolean = First.matches(book) && Second.matches(book)
     }
 
-    class Or(@JvmField val First: Filter, @JvmField val Second: Filter) : Filter() {
+    class Or(val First: Filter, val Second: Filter) : Filter() {
         override fun matches(book: AbstractBook): Boolean = First.matches(book) || Second.matches(book)
     }
 
-    class Not(@JvmField val Base: Filter) : Filter() {
+    class Not(val Base: Filter) : Filter() {
         override fun matches(book: AbstractBook): Boolean = !Base.matches(book)
     }
 }

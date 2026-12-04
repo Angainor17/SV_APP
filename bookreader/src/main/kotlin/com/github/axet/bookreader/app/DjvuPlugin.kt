@@ -38,14 +38,12 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         const val EXT = "djvu"
         val TAG: String = DjvuPlugin::class.java.simpleName
 
-        @JvmField
         val TYPES = intArrayOf(
             LibDjvu.ZONE_CHARACTER, LibDjvu.ZONE_WORD, LibDjvu.ZONE_LINE,
             LibDjvu.ZONE_PARAGRAPH, LibDjvu.ZONE_REGION, LibDjvu.ZONE_COLUMN,
             LibDjvu.ZONE_PAGE
         )
 
-        @JvmStatic
         fun create(info: Storage.Info): DjvuPlugin {
             if (Config.natives) {
                 Natives.loadLibraries(info.context, "djvu", "djvulibrejni")
@@ -54,7 +52,6 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             return DjvuPlugin(info)
         }
 
-        @JvmStatic
         fun toPage(
             info: LibDjvu.Page,
             w: Int,
@@ -67,7 +64,6 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             )
         }
 
-        @JvmStatic
         fun toDevice(
             info: LibDjvu.Page,
             w: Int,
@@ -80,7 +76,6 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             )
         }
 
-        @JvmStatic
         fun toDevice(info: LibDjvu.Page, w: Int, h: Int, rect: Rect): Rect {
             val p1 = toDevice(info, w, h, PluginView.Selection.Point(rect.left, rect.top))
             val p2 = toDevice(info, w, h, PluginView.Selection.Point(rect.right, rect.bottom))
@@ -92,7 +87,6 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         return DjvuView(BookUtil.fileByBook(book.book))
     }
 
-    @Throws(BookReadingException::class)
     override fun readMetainfo(book: AbstractBook) {
         val f = BookUtil.fileByBook(book)
         try {
@@ -107,11 +101,9 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
     }
 
-    @Throws(BookReadingException::class)
     override fun readUids(book: AbstractBook) {
     }
 
-    @Throws(BookReadingException::class)
     override fun detectLanguageAndEncoding(book: AbstractBook) {
     }
 
@@ -132,12 +124,11 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
     override fun priority(): Int = 0
     override fun supportedEncodings(): EncodingCollection? = null
 
-    @Throws(BookReadingException::class)
     override fun readModel(model: BookModel) {
-        val m = DjvuTextModel(BookUtil.fileByBook(model.Book))
+        val m = DjvuTextModel(BookUtil.fileByBook(model.book))
         model.setBookTextModel(m)
         val bookmarks = m.doc.bookmarks ?: return
-        loadTOC(0, 0, bookmarks, model.TOCTree)
+        loadTOC(0, 0, bookmarks, model.tocTree)
     }
 
     internal fun loadTOC(pos: Int, level: Int, bb: Array<LibDjvu.Bookmark>, tree: TOCTree): Int {

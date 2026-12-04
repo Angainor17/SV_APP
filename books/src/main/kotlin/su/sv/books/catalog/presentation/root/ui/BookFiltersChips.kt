@@ -45,7 +45,7 @@ fun BookFiltersChips(
     onFilterClick: (BookFilter) -> Unit,
     isVisible: Boolean,
     modifier: Modifier = Modifier,
-    resetScrollKey: Any? = null,
+    resetScrollKey: Int? = null,
 ) {
     val scrollState = rememberLazyListState()
     val dimensions = LocalAppDimensions.current

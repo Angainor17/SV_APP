@@ -58,33 +58,33 @@ class FBFooterView @JvmOverloads constructor(
         this.fb = fb
         update()
         orientation = HORIZONTAL
-        val cProfile: ColorProfile = fb.app.ViewOptions.colorProfile
+        val cProfile: ColorProfile = fb.app.viewOptions.colorProfile
         setBackgroundColor(
-            0xffffff and cProfile.FooterNGBackgroundOption.getValue()!!
+            0xffffff and cProfile.footerNgBackgroundOption.getValue()!!
                 .intValue() or 0xff000000.toInt()
         )
         val lp = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
         lp.gravity = Gravity.CENTER
         addView(TOCMarks(context), lp)
-        val footerOptions = fb.app.ViewOptions.footerOptions
+        val footerOptions = fb.app.viewOptions.footerOptions
         val lpText = LayoutParams(LayoutParams.WRAP_CONTENT, footer!!.height)
         lpText.gravity = Gravity.CENTER
         if (footerOptions.showProgressAsPages())
             addView(ProgressAsPages(context), lpText)
         if (footerOptions.showProgressAsPercentage() && pagePosition!!.Total != 0)
             addView(ProgressAsPercentage(context), lpText)
-        if (footerOptions.ShowClock.getValue()) {
+        if (footerOptions.showClock.getValue()) {
             val clock = Clock(context)
             val dp4 = ThemeUtils.dp2px(context, 4f)
             val dp2 = ThemeUtils.dp2px(context, 2f)
             clock.setPadding(dp4, 0, dp2, 0)
             addView(clock, lpText)
         }
-        if (footerOptions.ShowBattery.getValue()) {
+        if (footerOptions.showBattery.getValue()) {
             val image = AppCompatImageView(context)
             image.setImageResource(R.drawable.ic_battery_std_24)
             image.setColorFilter(
-                0xffffff and cProfile.FooterNGForegroundOption.getValue()!!
+                0xffffff and cProfile.footerNgForegroundOption.getValue()!!
                     .intValue() or 0xff000000.toInt()
             )
             val lpImage = LayoutParams(footer!!.height, footer!!.height)
@@ -99,10 +99,10 @@ class FBFooterView @JvmOverloads constructor(
      * Обновляет состояние footer.
      */
     fun update() {
-        customview = fb!!.app.BookTextView as FBReaderView.CustomView
+        customview = fb!!.app.bookTextView as FBReaderView.CustomView
         footer = customview!!.footer
         pagePosition = customview!!.pagePosition()
-        family = fb!!.app.ViewOptions.footerOptions.Font.getValue()
+        family = fb!!.app.viewOptions.footerOptions.font.getValue()
         tf = AndroidFontUtil.typeface(
             fb!!.app.SystemInfo!!,
             FontEntry.systemEntry(family!!),
@@ -172,8 +172,8 @@ class FBFooterView @JvmOverloads constructor(
         open fun update() {
             paint.typeface = tf
             paint.textSize = footer!!.height + 2f
-            val cProfile: ColorProfile = fb!!.app.ViewOptions.colorProfile
-            paint.color = 0xffffff and cProfile.FooterNGForegroundOption.getValue()!!
+            val cProfile: ColorProfile = fb!!.app.viewOptions.colorProfile
+            paint.color = 0xffffff and cProfile.footerNgForegroundOption.getValue()!!
                 .intValue() or 0xff000000.toInt()
         }
 

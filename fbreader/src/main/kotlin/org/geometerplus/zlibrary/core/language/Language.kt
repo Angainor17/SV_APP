@@ -24,13 +24,11 @@ import java.text.Normalizer
 
 class Language(code: String, root: ZLResource) : Comparable<Language> {
 
-    @JvmField
-    val Code: String = code
+    val code: String = code
 
-    @JvmField
-    val Name: String = root.getResource(code).let { if (it.hasValue()) it.getValue() else code }
+    val name: String = root.getResource(code).let { if (it.hasValue()) it.getValue() else code }
 
-    private val mySortKey: String = Normalizer.normalize(Name, Normalizer.Form.NFKD)
+    private val mySortKey: String = Normalizer.normalize(name, Normalizer.Form.NFKD)
 
     private val myOrder: Order = when {
         SYSTEM_CODE == code || ANY_CODE == code -> Order.Before
@@ -52,10 +50,10 @@ class Language(code: String, root: ZLResource) : Comparable<Language> {
         if (other !is Language) {
             return false
         }
-        return Code == other.Code
+        return code == other.code
     }
 
-    override fun hashCode(): Int = Code.hashCode()
+    override fun hashCode(): Int = code.hashCode()
 
     private enum class Order {
         Before,

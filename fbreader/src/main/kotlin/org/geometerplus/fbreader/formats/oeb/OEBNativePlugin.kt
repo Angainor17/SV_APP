@@ -31,9 +31,8 @@ import org.geometerplus.zlibrary.core.util.SystemInfo
 
 class OEBNativePlugin(systemInfo: SystemInfo) : NativeFormatPlugin(systemInfo, "ePub") {
 
-    @Throws(BookReadingException::class)
     override fun readModel(model: BookModel) {
-        val file = BookUtil.fileByBook(model.Book)
+        val file = BookUtil.fileByBook(model.book)
         file.setCached(true)
         try {
             super.readModel(model)

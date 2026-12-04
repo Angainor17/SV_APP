@@ -21,7 +21,7 @@ package org.geometerplus.zlibrary.core.view
 
 import org.geometerplus.zlibrary.core.application.ZLApplication
 
-abstract class ZLView protected constructor(@JvmField val Application: ZLApplication) : ZLViewEnums {
+abstract class ZLView protected constructor(val Application: ZLApplication) : ZLViewEnums {
     private var myViewContext: ZLPaintContext = DummyPaintContext()
 
     fun getContext(): ZLPaintContext = myViewContext

@@ -32,11 +32,9 @@ class Base64InputStream(
     private var myBufferOffset: Int = 0
     private var myBufferLength: Int = 0
 
-    @Throws(IOException::class)
     override fun available(): Int =
         (myBufferLength + myBaseStream.available()) * 3 / 4
 
-    @Throws(IOException::class)
     override fun skip(n: Long): Long {
         var skipped = 0L
         while (skipped < n) {
@@ -48,7 +46,6 @@ class Base64InputStream(
         return n
     }
 
-    @Throws(IOException::class)
     override fun read(): Int {
         var result = myDecoded0
         if (result != -1) {
@@ -72,12 +69,10 @@ class Base64InputStream(
         return result
     }
 
-    @Throws(IOException::class)
     override fun close() {
         myBaseStream.close()
     }
 
-    @Throws(IOException::class)
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         if (len == 0) {
             return 0
@@ -154,7 +149,6 @@ class Base64InputStream(
         return len
     }
 
-    @Throws(IOException::class)
     private fun fillDecodedBuffer() {
         var first = -1
         var second = -1
@@ -185,7 +179,6 @@ class Base64InputStream(
         }
     }
 
-    @Throws(IOException::class)
     private fun fillBuffer() {
         myBufferLength = myBaseStream.read(myBuffer)
         myBufferOffset = 0

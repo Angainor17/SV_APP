@@ -32,19 +32,15 @@ import java.util.LinkedList
 import java.util.Locale
 
 object Paths {
-    @JvmField
     val BookPathOption: ZLStringListOption =
         pathOption("BooksDirectory", defaultBookDirectory())
 
-    @JvmField
     val FontPathOption: ZLStringListOption =
         pathOption("FontPathOption", cardDirectory() + "/Fonts")
 
-    @JvmField
     val WallpaperPathOption: ZLStringListOption =
         pathOption("WallpapersDirectory", cardDirectory() + "/Wallpapers")
 
-    @JvmField
     val DownloadsDirectoryOption: ZLStringOption =
         ZLStringOption("Files", "DownloadsDirectory", "")
 
@@ -57,7 +53,6 @@ object Paths {
         }
     }
 
-    @JvmStatic
     fun TempDirectoryOption(context: Context?): ZLStringOption {
         if ("" == ourTempDirectoryOption.getValue()) {
             ourTempDirectoryOption.setValue(internalTempDirectoryValue(context))
@@ -105,7 +100,6 @@ object Paths {
         }
     }
 
-    @JvmStatic
     fun allCardDirectories(): List<String> {
         val dirs = LinkedList<String>()
         dirs.add(cardDirectory())
@@ -113,7 +107,6 @@ object Paths {
         return dirs
     }
 
-    @JvmStatic
     fun cardDirectory(): String {
         if (Environment.MEDIA_MOUNTED == Environment.getExternalStorageState()) {
             return Environment.getExternalStorageDirectory().path
@@ -168,7 +161,6 @@ object Paths {
         return option
     }
 
-    @JvmStatic
     fun bookPath(): List<String> {
         val path = ArrayList<String>(BookPathOption.getValue())
         val downloadsDirectory = DownloadsDirectoryOption.getValue()
@@ -178,13 +170,11 @@ object Paths {
         return path
     }
 
-    @JvmStatic
     fun mainBookDirectory(): String {
         val bookPath = BookPathOption.getValue()
         return if (bookPath.isEmpty()) defaultBookDirectory() else bookPath[0]
     }
 
-    @JvmStatic
     fun systemInfo(context: Context): SystemInfo {
         val appContext = context.applicationContext
         return object : SystemInfo {
@@ -200,6 +190,5 @@ object Paths {
         }
     }
 
-    @JvmStatic
     fun systemShareDirectory(): String = "/system/usr/share/FBReader"
 }

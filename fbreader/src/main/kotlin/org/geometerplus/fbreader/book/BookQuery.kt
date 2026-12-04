@@ -20,9 +20,9 @@
 package org.geometerplus.fbreader.book
 
 class BookQuery(
-    @JvmField val Filter: Filter,
-    @JvmField val Limit: Int,
-    @JvmField val Page: Int
+    val Filter: Filter,
+    val Limit: Int,
+    val Page: Int
 ) {
     constructor(filter: Filter, limit: Int) : this(filter, limit, 0)
 

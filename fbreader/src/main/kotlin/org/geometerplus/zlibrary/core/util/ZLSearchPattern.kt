@@ -19,12 +19,10 @@
 
 package org.geometerplus.zlibrary.core.util
 
-class ZLSearchPattern(pattern: String, @JvmField val ignoreCase: Boolean) {
+class ZLSearchPattern(pattern: String, val ignoreCase: Boolean) {
 
-    @JvmField
     val lowerCasePattern: CharArray
 
-    @JvmField
     val upperCasePattern: CharArray?
 
     init {

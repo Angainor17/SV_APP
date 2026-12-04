@@ -6,7 +6,6 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
-import com.github.axet.bookreader.app.BookReaderInitializer
 import com.jakewharton.threetenabp.AndroidThreeTen
 import dagger.hilt.android.HiltAndroidApp
 import okio.Path.Companion.toOkioPath
@@ -29,9 +28,6 @@ class SvApp :
     HasTracerConfiguration {
     override fun onCreate() {
         super.onCreate()
-
-        // Инициализация BookReader
-        BookReaderInitializer.init(this)
 
         // Инициализация ThreeTenABP
         AndroidThreeTen.init(this)

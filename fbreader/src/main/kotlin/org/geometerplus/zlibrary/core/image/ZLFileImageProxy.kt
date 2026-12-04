@@ -22,7 +22,7 @@ package org.geometerplus.zlibrary.core.image
 import org.geometerplus.zlibrary.core.filesystem.ZLFile
 
 abstract class ZLFileImageProxy protected constructor(
-    @JvmField protected val File: ZLFile,
+    protected val File: ZLFile,
 ) : ZLImageSimpleProxy() {
 
     @Volatile

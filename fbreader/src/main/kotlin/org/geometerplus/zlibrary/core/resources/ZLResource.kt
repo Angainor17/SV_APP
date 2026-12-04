@@ -9,8 +9,7 @@ import java.util.LinkedList
 import java.util.Locale
 
 abstract class ZLResource protected constructor(name: String) {
-    @JvmField
-    val Name: String = name
+    val name: String = name
 
     abstract fun hasValue(): Boolean
 
@@ -25,7 +24,6 @@ abstract class ZLResource protected constructor(name: String) {
         private val ourLanguageOption =
             ZLStringOption("LookNFeel", "Language", Language.SYSTEM_CODE)
 
-        @JvmStatic
         fun languageCodes(): List<String> {
             synchronized(ourLanguageCodes) {
                 if (ourLanguageCodes.isEmpty()) {
@@ -43,7 +41,6 @@ abstract class ZLResource protected constructor(name: String) {
             return Collections.unmodifiableList(ourLanguageCodes)
         }
 
-        @JvmStatic
         fun interfaceLanguages(): List<Language> {
             val allLanguages = LinkedList<Language>()
             val resource = ZLResource.resource("language-self")
@@ -55,16 +52,13 @@ abstract class ZLResource protected constructor(name: String) {
             return allLanguages
         }
 
-        @JvmStatic
         fun getLanguageOption(): ZLStringOption = ourLanguageOption
 
-        @JvmStatic
         fun getLanguage(): String {
             val lang = getLanguageOption().getValue()
             return if (Language.SYSTEM_CODE == lang) Locale.getDefault().getLanguage() else lang
         }
 
-        @JvmStatic
         fun resource(key: String): ZLResource {
             ZLTreeResource.buildTree()
             val root = ZLTreeResource.ourRoot

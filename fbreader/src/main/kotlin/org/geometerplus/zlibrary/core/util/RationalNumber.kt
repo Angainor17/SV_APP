@@ -21,11 +21,9 @@ package org.geometerplus.zlibrary.core.util
 
 class RationalNumber private constructor(numerator: Long, denominator: Long) {
 
-    @JvmField
-    val Numerator: Long
+    val numerator: Long
 
-    @JvmField
-    val Denominator: Long
+    val denominator: Long
 
     init {
         var n = numerator
@@ -39,11 +37,11 @@ class RationalNumber private constructor(numerator: Long, denominator: Long) {
             n = -n
             d = -d
         }
-        Numerator = n
-        Denominator = d
+        this.numerator = n
+        this.denominator = d
     }
 
-    fun toFloat(): Float = 1.0f * Numerator / Denominator
+    fun toFloat(): Float = 1.0f * numerator / denominator
 
     private fun gcd(a: Long, b: Long): Long {
         var x = if (a < 0) -a else a
@@ -65,13 +63,12 @@ class RationalNumber private constructor(numerator: Long, denominator: Long) {
         if (other !is RationalNumber) {
             return false
         }
-        return Numerator == other.Numerator && Denominator == other.Denominator
+        return numerator == other.numerator && denominator == other.denominator
     }
 
-    override fun hashCode(): Int = (37 * Numerator + Denominator).toInt()
+    override fun hashCode(): Int = (37 * numerator + denominator).toInt()
 
     companion object {
-        @JvmStatic
         fun create(numerator: Long, denominator: Long): RationalNumber? {
             if (denominator == 0L) {
                 return null

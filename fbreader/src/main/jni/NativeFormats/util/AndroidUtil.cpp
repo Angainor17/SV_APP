@@ -179,7 +179,7 @@ bool AndroidUtil::init(JavaVM *jvm) {
 
     Method_Encoding_createConverter = new ObjectMethod(Class_Encoding, "createConverter",
                                                        Class_EncodingConverter, "()");
-    Field_EncodingConverter_Name = new ObjectField(Class_EncodingConverter, "Name",
+    Field_EncodingConverter_Name = new ObjectField(Class_EncodingConverter, "name",
                                                    Class_java_lang_String);
     Method_EncodingConverter_convert = new IntMethod(Class_EncodingConverter, "convert",
                                                      "([BII[C)");
@@ -236,7 +236,7 @@ bool AndroidUtil::init(JavaVM *jvm) {
     StaticMethod_Tag_getTag = new StaticObjectMethod(Class_Tag, "getTag", Class_Tag,
                                                      "(Lorg/geometerplus/fbreader/book/Tag;Ljava/lang/String;)");
 
-    Field_BookModel_Book = new ObjectField(Class_BookModel, "Book", Class_Book);
+    Field_BookModel_Book = new ObjectField(Class_BookModel, "book", Class_Book);
     Method_BookModel_initInternalHyperlinks = new VoidMethod(Class_BookModel,
                                                              "initInternalHyperlinks",
                                                              "(Ljava/lang/String;Ljava/lang/String;I)");

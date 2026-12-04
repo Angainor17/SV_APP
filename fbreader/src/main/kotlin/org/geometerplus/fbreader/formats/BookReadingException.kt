@@ -25,11 +25,10 @@ import org.geometerplus.zlibrary.core.resources.ZLResource
 import java.io.IOException
 
 class BookReadingException : Exception {
-    @JvmField
-    val File: ZLFile
+    val file: ZLFile
 
     constructor(resourceId: String, file: ZLFile, params: Array<String>) : super(getResourceText(resourceId, *params)) {
-        File = file
+        this.file = file
     }
 
     constructor(resourceId: String, file: ZLFile) : this(resourceId, file, arrayOf(file.getPath()))
@@ -38,7 +37,7 @@ class BookReadingException : Exception {
         getResourceText(if (e is ZipException) "errorReadingZip" else "errorReadingFile", file.getPath()),
         e
     ) {
-        File = file
+        this.file = file
     }
 
     companion object {

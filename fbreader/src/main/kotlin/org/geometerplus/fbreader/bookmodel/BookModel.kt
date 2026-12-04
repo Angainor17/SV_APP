@@ -36,20 +36,18 @@ import java.util.HashMap
 
 class BookModel private constructor(book: Book) {
     @JvmField
-    val Book: Book = book
+    val book: Book = book
 
-    @JvmField
-    val TOCTree: TOCTree = TOCTree()
+    val tocTree: TOCTree = TOCTree()
 
-    @JvmField
-    val FontManager: FontManager = FontManager()
+    val fontManager: FontManager = FontManager()
 
     protected val myImageMap = HashMap<String, ZLImage>()
     protected val myFootnotes = HashMap<String, ZLTextModel>()
     protected var myInternalHyperlinks: CachedCharStorage? = null
     protected var myBookTextModel: ZLTextModel? = null
     private var myResolver: LabelResolver? = null
-    private var myCurrentTree: TOCTree = TOCTree
+    private var myCurrentTree: TOCTree = tocTree
 
     fun setLabelResolver(resolver: LabelResolver) {
         myResolver = resolver
@@ -70,11 +68,11 @@ class BookModel private constructor(book: Book) {
     }
 
     fun registerFontFamilyList(families: Array<String>) {
-        FontManager.index(Arrays.asList(*families))
+        fontManager.index(Arrays.asList(*families))
     }
 
     fun registerFontEntry(family: String, entry: FontEntry) {
-        FontManager.Entries[family] = entry
+        fontManager.entries[family] = entry
     }
 
     fun registerFontEntry(
@@ -104,7 +102,7 @@ class BookModel private constructor(book: Book) {
             id, language, paragraphsNumber,
             entryIndices, entryOffsets,
             paragraphLenghts, textSizes, paragraphKinds,
-            directoryName, fileExtension, blocksNumber, myImageMap, FontManager,
+            directoryName, fileExtension, blocksNumber, myImageMap, fontManager,
         )
 
     fun setBookTextModel(model: ZLTextModel) {
@@ -135,7 +133,7 @@ class BookModel private constructor(book: Book) {
     }
 
     fun leaveTOCItem() {
-        myCurrentTree = myCurrentTree.Parent ?: TOCTree
+        myCurrentTree = myCurrentTree.parent ?: tocTree
     }
 
     private fun getLabelInternal(id: String): Label? {
@@ -170,11 +168,9 @@ class BookModel private constructor(book: Book) {
         fun getCandidates(id: String): List<String>
     }
 
-    class Label(@JvmField val ModelId: String?, @JvmField val ParagraphIndex: Int)
+    class Label(val modelId: String?, val paragraphIndex: Int)
 
     companion object {
-        @JvmStatic
-        @Throws(BookReadingException::class)
         fun createModel(book: Book, plugin: FormatPlugin): BookModel {
             if (plugin is BuiltinFormatPlugin) {
                 val model = BookModel(book)

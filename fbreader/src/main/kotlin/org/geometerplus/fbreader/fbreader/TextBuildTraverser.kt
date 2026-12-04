@@ -28,7 +28,7 @@ class TextBuildTraverser(view: ZLTextView) : ZLTextTraverser(view) {
     protected val myBuffer: StringBuilder = StringBuilder()
 
     override fun processWord(word: ZLTextWord) {
-        myBuffer.append(word.Data, word.Offset, word.Length)
+        myBuffer.append(word.data, word.offset, word.length)
     }
 
     override fun processControlElement(control: ZLTextControlElement) {

@@ -33,7 +33,7 @@ internal class MoveCursorAction(
         val fbView = Reader.textView
         val filter =
             if (fbView.outlinedRegion?.soul is ZLTextWordRegionSoul ||
-                Reader.MiscOptions.NavigateAllWords.getValue()
+                Reader.miscOptions.navigateAllWords.getValue()
             ) {
                 ZLTextRegion.AnyRegionFilter
             } else {
