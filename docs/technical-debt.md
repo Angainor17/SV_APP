@@ -52,79 +52,69 @@
 
 ---
 
-### 🟠 P1: Удалить deprecated настройки AGP
+### 🟠 P1: Deprecated настройки AGP (блокер AGP 10)
 
-**Проблема:** В `gradle.properties` есть deprecated настройки.
+**Проблема:** в `gradle.properties` остаются флаги, которые AGP 10 удалит. На AGP 9.5.3 сборка
+предупреждает, что внешний `org.jetbrains.kotlin.android` больше не нужен.
 
-**Настройки для удаления (AGP 10.0):**
+**Остаётся осознанно (заблокировано внешними зависимостями):**
 
-```properties
-android.enableJetifier=true
-android.defaults.buildfeatures.resvalues=true
-android.sdk.defaultTargetSdkToCompileSdkIfUnset=false
-android.enableAppCompileTimeRClass=false
-android.usesSdkInManifest.disallowed=false
-android.r8.optimizedResourceShrinking=false
-```
+- `android.builtInKotlin=false`, `android.newDsl=false` — built-in Kotlin не включаем:
+  `kotlin-parcelize` с ним несовместим (issuetracker.google.com/issues/478401081). Снять оба
+  флага, когда parcelize поддержит built-in Kotlin (или отказаться от parcelize).
+- `android.enableJetifier=true` — нужен из-за `com.github.axet:android-library` (тянет
+  `com.android.support:25.3.1`). Убирать только после перехода библиотеки на AndroidX/замены.
 
-**Уже удалены (AGP 9.0 built-in Kotlin):**
-
-- `android.builtInKotlin=false`
-- `android.newDsl=false`
+**Уже удалены:** `android.defaults.buildfeatures.resvalues`,
+`android.sdk.defaultTargetSdkToCompileSdkIfUnset`, `android.enableAppCompileTimeRClass`,
+`android.usesSdkInManifest.disallowed`, `android.r8.optimizedResourceShrinking`.
 
 **Блокирует:** Миграция на AGP 10.0
 
 ---
 
-### ✅ Обновление версий зависимостей (2026-08-11)
+### ✅ P2 (решено): Зависимости обновлены
 
-Все основные зависимости обновлены до актуальных версий:
+Запись от 2026-08-13 устарела: всё из таблицы обновлено. Актуально (2026-12-04):
 
-| Зависимость | Было       | Стало                |
-|-------------|------------|----------------------|
-| AGP         | 9.2.0      | 9.3.1                |
-| Kotlin      | 2.2.20     | 2.4.10               |
-| Compose BOM | 2025.06.01 | 2026.06.01           |
-| Core KTX    | 1.17.0     | 1.19.0               |
-| Lifecycle   | 2.9.1      | 2.11.0               |
-| Hilt        | 2.59.2     | 2.60.1               |
-| ktlint      | 12.2.0     | 14.2.0               |
-| OkHttp      | 4.12.0     | 5.4.0                |
-| Navigation  | —          | 2.9.8 (2.10.0-alpha) |
+| Зависимость | Стало |
+|-------------|-------|
+| Kotlin | 2.4.21 |
+| Core KTX | 1.19.1 |
+| Lifecycle | 2.11.0 |
+| Compose BOM | 2026.09.00 |
+| Navigation | 2.10.2 |
+| ktlint | 14.2.0 |
+| Activity Compose | 1.13.0 |
+| Material | 1.14.0 |
+| Room | 2.8.5 |
+| Hilt | 2.60.1 |
+| WorkManager | 2.12.0 |
+| Coil | 3.6.3 |
+| MockK | 1.14.11 |
+| Gradle | 9.9.3 |
+| AGP | 9.5.3 |
 
-### 🟡 P2: Зависимости не обновлены (запись «✅ Обновление версий» не соответствует факту)
+**Осознанный пин:** OkHttp 4.12.0 — Retrofit 3.0.0 собран против OkHttp 4.12, OkHttp 5.x рядом
+даёт `NoSuchMethodError` в рантайме (причина зафиксирована в `libs.versions.toml`).
 
-**Проблема:** Запись выше «✅ Обновление версий зависимостей (2026-08-11)» ошибочно помечена
-выполненной. По факту обновлён только AGP (9.3.1 ✓); остальные версии в
-`gradle/libs.versions.toml` остались старыми. `./gradlew lint` (GradleDependency /
-NewerVersionAvailable) на 2026-08-13 показывает:
+---
 
-| Зависимость | Сейчас | Доступно |
-|-------------|--------|----------|
-| Kotlin      | 2.2.20 | 2.4.10   |
-| Core KTX    | 1.17.0 | 1.19.0   |
-| Lifecycle   | 2.9.1  | 2.11.0   |
-| Compose BOM | 2025.06.01 | 2026.08.00 |
-| Navigation  | 2.9.1  | 2.9.8    |
-| ktlint      | 12.2.0 | 14.2.0   |
-| OkHttp      | 4.12.0 | 5.4.0    |
-| Activity Compose | 1.10.1 | 1.13.0 |
-| Material    | 1.12.0 | 1.14.0   |
-| Room        | 2.7.1  | 2.8.4    |
-| Hilt nav/work/compiler | 1.2.0 | 1.4.0 |
-| WorkManager | 2.9.0  | 2.11.2   |
-| Coil        | 3.3.0  | 3.5.0    |
-| MockK       | 1.13.13 | 1.14.11 |
-| Gradle      | 9.5.0  | 9.7.0    |
+### 🟡 P2: Gradle 10 — deprecated API и configuration cache проблемы Tracer
 
-**Модуль:** все / `gradle/libs.versions.toml`
+**Проблема:** после обновления до Gradle 9.9.3 / AGP 9.5.3 сборка предупреждает
+«Deprecated Gradle features were used in this build, making it incompatible with Gradle 10»,
+а configuration cache отбрасывается с 18 проблемами. Основной источник — плагин `ru.ok.tracer`:
+задача `:app:generateTracerNativeSymbolsForDebug` (`ru.ok.tracer.nativesym.CollectSymbolsTask`)
+обращается к `Task.project` во время выполнения, что несовместимо с configuration cache.
 
-**Решение:** Провести реальное обновление версий — по одному, с прогоном тестов после каждого;
-либо скорректировать запись «✅ Обновление версий зависимостей», чтобы она не вводила в
-заблуждение.
+**Решение:** дождаться версии Tracer с поддержкой configuration cache (или отключить
+`generateTracerNativeSymbols*` для локальных debug-сборок, если native-символы нужны только в
+CI/стендах); перед переходом на Gradle 10 прогнать `--warning-mode all` и устранить остальные
+источники deprecations.
 
-**Риски:** Резкий апгрейд Kotlin 2.2 → 2.4 / ktlint 12 → 14 / OkHttp 4 → 5 ломает сборку —
-обновлять постепенно.
+**Риски:** пока configuration cache переиспользуется лишь частично — сборки медленнее.
+На текущие сборку, тесты и lint не влияет.
 
 ---
 
@@ -249,24 +239,14 @@ android {
 
 ---
 
-### 🟡 P2: Gradle оптимизации — оставшиеся
+### ✅ P2 (снято): Gradle оптимизации — оставшиеся
 
-**Уже включено:**
+`kotlin.incremental` включён по умолчанию с Kotlin 1.3.20, file-system watching
+(`org.gradle.vfs.watch`) — по умолчанию на macOS/Linux. `org.gradle.parallel`,
+`org.gradle.caching` и `org.gradle.configuration-cache` уже включены в `gradle.properties`.
 
-```properties
-org.gradle.parallel=true        # Параллельная сборка
-org.gradle.caching=true         # Build cache
-org.gradle.configuration-cache=true  # Configuration cache
-```
-
-**Ещё не включено:**
-
-```properties
-kotlin.incremental=true          # Kotlin incremental (может быть включён по умолчанию)
-org.gradle.vfs.watch=true        # File system watching
-```
-
-**Риски:** Может не работать с текущей версией AGP
+Единственный реальный минус — configuration cache отбрасывается плагином Tracer; см. запись
+«Gradle 10 — deprecated API и configuration cache проблемы Tracer».
 
 ---
 
@@ -676,14 +656,19 @@ DataStore (асинхронные Flow-читалки) — двойная зап
 
 ---
 
-### 🟡 P2: BookmarksViewModePrefsRepository — SharedPreferences
+### ✅ P2 (решено 2026-12-04): BookmarksViewModePrefsRepository — SharedPreferences → DataStore
 
-**Файл:** `books/src/main/kotlin/su/sv/books/catalog/presentation/bookmarks/data/BookmarksViewModePrefsRepository.kt`
+**Файл:** `books/.../presentation/bookmarks/data/BookmarksViewModePrefsRepository.kt`
 
-**Проблема:** режим просмотра закладок (LIST/BY_BOOK) хранится в `SharedPreferences`
-синхронно; остальные пользовательские флаги уже переведены на DataStore.
+**Сделано:** режим просмотра хранится в DataStore (`bookmarks_view_mode`) — чтение через
+`Flow<String>`, запись через `suspend fun saveViewMode()`. Добавлен однократный перенос
+значения из legacy SharedPreferences (старый файл очищается). В `BookmarksViewModel` первое
+чтение асинхронное: `LoadData` ждёт его через `CompletableDeferred`, чтобы сразу загрузить
+правильный список (заметки или книги).
 
-**Решение:** Перевести на DataStore Preferences с `Flow` для режима и `suspend` для записи.
+Прямых использований `SharedPreferences` в `app`/`books`/`managers`/`commonarchitecture`/`main`
+больше нет; в `bookreader` `PreferenceManager` остаётся намеренно — на него завязана
+FBReader-библиотека.
 
 ---
 
@@ -730,16 +715,14 @@ ProgressDialog + Runnable + `View.post`) были мёртвыми: ни одн�
 
 ## SparseArray → Kotlin Map
 
-### 🟢 P3: SparseArray в Java-style коде
+### ✅ P3 (решено 2026-12-04): SparseArray → Kotlin Map
 
-**Файлы:**
+**Файлы:** `bookreader/app/PDFPlugin.kt`, `bookreader/app/DjvuPlugin.kt`
 
-- `bookreader/app/PDFPlugin.kt` — `SparseArray<SelectionPage>`,
-  `SparseArray<ArrayList<SearchResult>>`
-- `bookreader/app/DjvuPlugin.kt` — `SparseArray<Page>`, `SparseArray<SelectionPage>`,
-  `SparseArray<DjvuSearchPage>`
-
-**Решение:** Заменить на `Map<Int, T>` или `List<T>` с индексированным доступом.
+**Сделано:** все `SparseArray<Int, T>` заменены на `HashMap<Int, T>`:
+`DjvuLibre.cache`, `Selection.map`, `DjvuSearch.pages` (DjvuPlugin);
+`Selection.map`, `PdfSearch.pages` (PDFPlugin). Закрытие нативных страниц переписано на
+`map.values.forEach { it.close() }`. `SparseArray` в проекте больше не используется.
 
 ---
 
@@ -840,11 +823,9 @@ Handler/Runnable → Coroutines); findViewById в нём больше нет.
 
 ---
 
-### 🟢 P3: LoadableResultDialog — findViewById в AlertDialog
+### ✅ P3 (снято): LoadableResultDialog — findViewById в AlertDialog
 
-**Файл:** `commonui/src/main/kotlin/su/sv/commonui/ui/LoadableResultDialog.kt` (строка 23)
-
-**Решение:** М3 `AlertDialog` в Compose.
+Файла `LoadableResultDialog.kt` в `commonui` больше нет — компонент удалён, долг неактуален.
 
 ---
 
@@ -869,14 +850,12 @@ Handler/Runnable → Coroutines); findViewById в нём больше нет.
 
 ---
 
-### 🟡 P2: lateinit без safe-инициализации
+### ✅ P2 (снято): lateinit без safe-инициализации
 
-**Файлы:**
-
-- `app/src/main/kotlin/su/sv/app/MainActivity.kt` — `lateinit var customColorsRepository`
-- `books/.../BookDownloadBroadcastReceiver.kt` — два `lateinit var`
-
-**Проблема:** Риск NPE в тестах.
+`@Inject lateinit var` в `MainActivity` и `BookDownloadBroadcastReceiver` — стандартная
+Hilt-инъекция: поля заполняются до `onCreate`/`onReceive`, NPE невозможен при корректной
+настройке Hilt. Проблемы «риск NPE в тестах» нет: тесты с Hilt используют тот же граф, а без
+Hilt компонент не запускается.
 
 ---
 
