@@ -1,7 +1,9 @@
 # Gradle KTS Improvements
 
 **Дата:** 2026-07-26
-**Статус:** Рекомендации (без breaking changes)
+**Статус:** Исторический документ. Часть предложений реализована иначе: общий Android-конфиг
+вынесен в `subprojects` корневого `build.gradle.kts`, файл `android_feature_commons.kts` удалён.
+Актуальное состояние — в [`technical-debt.md`](technical-debt.md).
 
 ---
 
@@ -9,7 +11,7 @@
 
 Проект использует хорошую практику:
 
-- ✅ `android_feature_commons.kts` - общие настройки для library модулей
+- ✅ Общий Android-конфиг в `subprojects` корневого `build.gradle.kts`
 - ✅ Version catalogs (`libs.versions.toml`) - централизованное управление версиями
 - ✅ Bundles - группы зависимостей (compose, retrofit, coil, room)
 

@@ -1,7 +1,7 @@
 # Очистка deprecated API — отчёт (2026-12-01)
 
 Результат прохода по предупреждениям компилятора и lint. Основной коммит: `d925883e`.
-Изменения после него (удаление неиспользуемых цветов) **не закоммичены**.
+Все последующие правки закоммичены; документ — исторический снимок на 2026-12-01.
 
 ## Метод
 
@@ -28,10 +28,8 @@
 
 ### Нюанс по читалке
 
-В `ReaderSettingsContent.kt` импорт заменён и закоммичен (файл не имел чужих правок). В
-`ReaderContent.kt` импорт **намеренно оставлен старым** — файл содержит незакоммиченные правки
-читалки. При коммите читалки заменить:
-`androidx.hilt.navigation.compose.hiltViewModel` → `androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel`.
+В `ReaderSettingsContent.kt` импорт заменён и закоммичен. В `ReaderContent.kt` импорт также
+заменён при коммите читалки — открытых расхождений нет.
 
 ## Проверки
 
@@ -43,15 +41,15 @@
 - **Не проверено вручную:** клик по ссылке в `ExpandingText` на устройстве (логика переписана,
   автотестов на неё нет).
 
-## Осталось (не делалось осознанно)
+## Статус пунктов (обновлено 2026-12-04)
 
-| Что | Почему не тронуто |
-|-----|-------------------|
-| `MainActivity`: Modo `save(outState, rootScreen)`, `onRootScreenFinished` → `rememberRootScreen` | Меняет жизненный цикл корневого экрана; нужна проверка на устройстве (в т.ч. recreate при смене темы). Modo удалит API в 1.0 |
-| `window.navigationBarColor` в `SVAPPTheme` (под `@Suppress`) | При edge-to-edge на Android 15+ игнорируется; но есть Xiaomi/MIUI-фикс, убирать только после проверки на устройствах |
-| Плагин `org.jetbrains.kotlin.android` во всех модулях (предупреждение AGP) | Осознанно: `kotlin-parcelize` несовместим со встроенным Kotlin до AGP 10, см. комментарий в `gradle.properties` (`android.builtInKotlin=false`) |
-| ~67 мёртвых drawable в `fbreader` | Lint не анализирует `UnusedResources` в library-модуле — список из `technical-debt.md` надо сверять вручную (`getIdentifier`, строковые имена) |
-| `fbreader/.../AndroidFontUtil.kt:229` — lint `WrongConstant` («Flag not allowed here») | Из-за него `:fbreader:lintDebug` падает. `Typeface.BOLD or ITALIC` — ложное срабатывание или нужен `@SuppressLint`; не разбирался |
+| Что | Статус |
+|-----|--------|
+| `MainActivity`: Modo `save(outState, rootScreen)`, `onRootScreenFinished` → `rememberRootScreen` | ✅ Выполнено: ручные вызовы удалены, используется `rememberRootScreen` |
+| `window.navigationBarColor` в `SVAPPTheme` (под `@Suppress`) | ⏳ Остаётся: при edge-to-edge на Android 15+ игнорируется; убирать после проверки на устройствах (Xiaomi/MIUI) |
+| Плагин `org.jetbrains.kotlin.android` во всех модулях (предупреждение AGP) | ⏳ Осознанно: `kotlin-parcelize` несовместим со встроенным Kotlin до AGP 10 |
+| ~67 мёртвых drawable в `fbreader` | ✅ Выполнено: удалены 68 файлов неиспользуемых ресурсов |
+| `fbreader/.../AndroidFontUtil.kt:229` — lint `WrongConstant` («Flag not allowed here».) | ⏳ Остаётся: ложное срабатывание или нужен `@SuppressLint`; не разбирался |
 
 ## Дополнительно: расхождение в документации
 

@@ -23,12 +23,14 @@ class SvApp : Application() {
 
 ### MainActivity
 
-Главная Activity приложения:
+Главная Activity приложения (`BaseActivity` → `ComponentActivity`):
 
 ```kotlin
-class MainActivity : AppCompatActivity() {
-    // Содержит NavHost для навигации между экранами
-    // И BottomNavigation
+@AndroidEntryPoint
+class MainActivity : BaseActivity() {
+    // Modo: rememberRootScreen / StackNavModel
+    // Разрешение POST_NOTIFICATIONS
+    // Применение темы через SVAPPTheme
 }
 ```
 
@@ -43,10 +45,11 @@ class MainActivity : AppCompatActivity() {
 
 ```
 app/src/main/kotlin/su/sv/app/
-├── SvApp.kt               # Application класс
-├── MainActivity.kt        # Главная Activity
+├── SvApp.kt               # Application: Hilt, BookReader, ThreeTen, Timber, push, фичефлаги, Coil, Tracer
+├── MainActivity.kt        # Главная Activity (BaseActivity)
 ├── AppScreenTransition.kt # Анимации переходов между экранами
-└── AppStackScreen.kt      # Корневой экран с Modo навигацией
+├── AppStackScreen.kt      # Корневой экран с Modo навигацией
+└── push/                  # RuStore push: PushListenerService, PushLogger
 ```
 
 ## Зависимости

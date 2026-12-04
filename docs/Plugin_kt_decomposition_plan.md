@@ -1,5 +1,10 @@
 # Plugin.kt — анализ и план декомпозиции
 
+> **Статус (2026-12-04): выполнено.** `Plugin.kt` сокращён до 58 строк; `Box`, `Page` и `View`
+> вынесены в `PluginBox.kt`, `PluginPage.kt`, `PluginView.kt`. Java-виджеты `FBReaderView`,
+> `ScrollWidget`, `Storage` переведены на Kotlin, TTS (`TTSPopup`) удалён. Упоминания `.java` ниже —
+> исторический снимок плана, актуальные файлы — `.kt`.
+
 ## Текущее состояние
 
 **Файл:** `bookreader/src/main/kotlin/com/github/axet/bookreader/app/Plugin.kt`

@@ -91,7 +91,9 @@ android {
             if (releaseSigning.storeFile != null) {
                 signingConfig = releaseSigning
             }
-            isMinifyEnabled = false
+            // R8: удаление неиспользуемого кода, обфускация и шринкинг ресурсов.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

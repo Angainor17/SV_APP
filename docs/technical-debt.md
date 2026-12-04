@@ -100,6 +100,30 @@
 
 ---
 
+### ✅ P1 (решено 2026-12-04): R8 + shrinkResources в release
+
+**Было:** `isMinifyEnabled = false`, неиспользуемый код и ресурсы попадали в APK.
+
+**Сделано:**
+- `app/build.gradle.kts` — `isMinifyEnabled = true`, `isShrinkResources = true`.
+- `app/proguard-rules.pro` — keep-правила для Gson (`TypeToken`, поля с `@SerializedName`),
+  Retrofit/корутин (`Call`, `Response`, `Continuation`, `Signature`, аннотации).
+- `fbreader/consumer-rules.pro` — `-keep class org.geometerplus.**` и сохранение native-методов:
+  JNI-код (`libNativeFormats`) ищет классы/методы по именам через `FindClass`/`GetMethodID`.
+- `wiki`, `commonui`, `shpargalki` consumer-rules — keep для Gson-моделей без `@SerializedName`,
+  которые сериализуются в Room/assets (`WikiLink`, `WikiExternalLink`, `CustomThemeColors`,
+  `DialecticsDocument`, `DialecticsNode`).
+
+**Результат:** release APK **52.2 МБ → 33.4 МБ** (−36%, −18.8 МБ) на той же сборке.
+`mapping.txt` — в `app/build/outputs/mapping/release/`; Tracer загружает его автоматически
+(`uploadMapping = true`).
+
+**Проверено:** подписанный release на эмуляторе API 35 — холодный старт, новости (реальный API),
+Wiki, каталог книг и карточка книги, «Наши проекты», переключение темы; в logcat нет
+`FATAL`/`ClassNotFound`/`NoSuchMethod`.
+
+---
+
 ### 🟡 P2: Gradle 10 — deprecated API и configuration cache проблемы Tracer
 
 **Проблема:** после обновления до Gradle 9.9.3 / AGP 9.5.3 сборка предупреждает
@@ -221,21 +245,12 @@ managers/
 
 ## Производительность
 
-### 🟠 P1: Оптимизация Build Features
+### ✅ P1 (снято 2026-12-04): Build Features — включено только нужное
 
-**Проблема:** Build features включены по умолчанию во всех модулях.
-
-**Решение:** Отключить ненужные:
-
-```kotlin
-android {
-    buildFeatures {
-        buildConfig = false  // Если не используется BuildConfig
-        resValues = false    // Если нет generated res
-        shaders = false      // Если нет OpenGL
-    }
-}
-```
+**Фактически:** все feature-модули включают только `compose = true` (`fbreader` — `aidl = true`).
+`buildConfig` и `resValues` по умолчанию выключены; в `app` они включены осознанно —
+`BuildConfig.RUSTORE_*`/`VERSION_NAME` используются в `SvApp`, а `resValues` нужен для dev-строки
+`app_name`. Дополнительно отключать нечего — долг закрыт.
 
 ---
 
@@ -336,8 +351,8 @@ scroll/two-column режим на затронутых устройствах.
 **Модуль:** bookreader
 **Файлы:**
 
-- `widgets/ScrollWidget.java` — legacy Java, требует декомпозиции
-- `widgets/FBReaderView.java` — legacy Java
+- `widgets/ScrollWidget.kt` — крупный виджет (наследие FBReader, ~1700 строк)
+- `widgets/FBReaderView.kt` — крупный виджет (наследие FBReader, ~2200 строк)
 - `screens/ReaderScreen.kt` — интеграция
 
 **Решение:**
@@ -349,7 +364,7 @@ scroll/two-column режим на затронутых устройствах.
 
 **Сложности:**
 
-- Требует изменений в legacy Java коде (ScrollWidget, FBReaderView)
+- Требует изменений в крупных Kotlin-виджетах (ScrollWidget, FBReaderView — наследие FBReader)
 - Нужно синхронизировать скролл между двумя страницами
 - Управление состоянием (текущая страница, режим)
 
@@ -372,39 +387,20 @@ scroll/two-column режим на затронутых устройствах.
 
 ---
 
-### 🟡 P2: DownloadedBooks адаптивный layout
+### ✅ P2 (снято 2026-12-04): DownloadedBooks адаптивный layout
 
-**Проблема:** Список скачанных книг не оптимизирован для планшетов.
-
-**Модуль:** books
-**Файлы:**
-
-- `books/catalog/presentation/downloaded/ui/DownloadedBooksScreen.kt`
-- `DownloadedBookItem.kt`
-
-**Решение:**
-
-1. Заменить список на плитку (grid) для планшетов
-2. Адаптивный layout для удаления (swipe → долгое нажатие или кнопка)
-3. На телефонах сохранить текущий список со swipe-to-delete
+**Реализовано:** для Medium/Expanded — `LazyVerticalStaggeredGrid` с колонками
+`StaggeredGridCells.Adaptive(minSize = 280.dp)` и кнопкой удаления в карточке; на Compact
+сохранён список со swipe-to-delete. Файл:
+`books/catalog/presentation/downloaded/ui/DownloadedBooksList.kt`. Запись устарела.
 
 ---
 
-### 🟡 P2: BugReport адаптивный layout
+### ✅ P2 (снято 2026-12-04): BugReport адаптивный layout
 
-**Проблема:** Поля и кнопки на весь экран планшета - неудобно.
-
-**Модуль:** bugreport
-**Файлы:**
-
-- `bugreport/presentation/nav/BugReportScreen.kt`
-- `bugreport/presentation/bugreport/ui/BugReportContent.kt`
-
-**Решение:**
-
-1. Ограничить ширину формы (maxWidth = 600dp)
-2. Компактный layout для планшетов
-3. Центрировать форму на экране
+**Реализовано:** форма ограничена по ширине и центрирована —
+`BugReportForm.kt`: `FORM_MAX_WIDTH = 600.dp`, `Modifier.widthIn(max = adaptiveDims.contentMaxWidth ?: FORM_MAX_WIDTH)`,
+`Box(contentAlignment = Alignment.TopCenter)`. Запись устарела.
 
 ---
 
@@ -869,9 +865,9 @@ listener настроек. Утечки при смене конфигураци
 
 ---
 
-### 🟡 P2: Storage.java — MD5 как идентификатор книги
+### 🟡 P2: Storage.kt — MD5 как идентификатор книги
 
-**Файл:** `bookreader/app/Storage.java`
+**Файл:** `bookreader/app/Storage.kt`
 
 **Проблема:** Обновление файла = смена MD5 ID = потеря истории чтения. Также обложки ищутся по MD5 в
 нескольких местах — fragile если логика кэширования изменится.
@@ -904,7 +900,7 @@ listener настроек. Утечки при смене конфигураци
 
 ### 🟡 P2: Fullscreen flicker — race condition
 
-**Файл:** `bookreader/widgets/FBReaderView.java`, `screens/ReaderContent.kt`
+**Файл:** `bookreader/widgets/FBReaderView.kt`, `screens/ReaderContent.kt`
 
 **Проблема:** `Window.decorView.setBackgroundColor()` + `AnimatedVisibility(fadein/fadeout)` не
 синхронизированы. На некоторых устройствах белый/чёрный flash перед появлением/скрытием TopBar.
@@ -1124,7 +1120,7 @@ listener настроек. Утечки при смене конфигураци
 - Текущее поведение: книги уже скачиваются в app-specific storage — идея лишь добавляет опцию выбора.
 
 **Риски:** разрешения и SAF-флоу усложняют UX; миграция уже скачанных книг при смене настройки;
-MD5-идентификация книг (см. `Storage.java — MD5 как идентификатор`) может зависеть от пути.
+MD5-идентификация книг (см. `Storage.kt — MD5 как идентификатор`) может зависеть от пути.
 
 ### 💡 Push-уведомления через RuStore
 
@@ -1138,25 +1134,16 @@ Force update (блокирует использование до обновле�
 
 **⚡ Оптимизации и производительность**
 
-### 💡 1. Baseline Profiles
+### ✅ 1. Baseline Profiles (реализовано)
 
-**Суть:** Скомпилированный профиль горячих путей (холодный старт, открытие читалки, скролл
-новостей/каталога). Кладётся в APK/AAB как `assets/dexopt/baseline.prof`; ART AOT-компилирует
-указанные методы уже при установке — холодный старт быстрее, меньше JIT-подтормаживаний и расхода
-батареи.
+Модуль `baselineprofile` + задача `:app:generateReleaseBaselineProfile`; профиль
+`app/src/release/generated/baselineProfiles/baseline-prof.txt` закоммичен, доставляется через
+`profileinstaller`. Перегенерация — перед релизом (см. `docs/RELEASE.md`).
 
-**Инструменты:** `androidx.baselineprofile` (генерация) + `androidx.profileinstaller` (доставка) +
-`androidx.benchmark.macro` (замер). Профиль генерируется бенчмарк-тестом на устройстве/эмуляторе и
-кладётся в `src/release/baseline-prof.txt`.
+### ✅ 2. AAB вместо APK (реализовано)
 
-**Трудоёмкость:** S–M
-
-### 💡 2. AAB вместо APK (RuStore)
-
-**Суть:** Перейти на `.aab` (Android App Bundle) + per-ABI сплиты. RuStore поддерживает AAB — на
-устройство качается только нужный ABI, меньше размер. Продолжение уже сделанного ABI-cleanup.
-
-**Трудоёмкость:** S
+Для RuStore собирается AAB (`./gradlew bundleRelease`), его загружает
+`scripts/publish-rustore.sh`; APK остаётся только для сайта.
 
 ### 💡 3. Ленивая инициализация bookreader/fbreader
 
@@ -1172,18 +1159,15 @@ strong skipping. Дешёвый выигрыш на скролле катало�
 
 **Трудоёмкость:** M
 
-### 💡 5. R8 full mode + ресурсный шринкинг
+### ✅ 5. R8 + ресурсный шринкинг (реализовано 2026-12-04)
 
-**Суть:** Проверить `isMinifyEnabled`/`isShrinkResources` и full mode R8 в release; заодно закрыть
-P2 «мёртвые ресурсы fbreader» (~67 drawable).
+Включены `isMinifyEnabled`/`isShrinkResources`; keep-правила для JNI, Gson и Retrofit — см.
+раздел «R8 + shrinkResources в release». APK уменьшился с 52.2 до 33.4 МБ.
 
-**Трудоёмкость:** S
+### ✅ 6. Coil: кэш изображений (реализовано)
 
-### 💡 6. Coil: кастомный disk cache + единый placeholder
-
-**Суть:** Выставить лимиты памяти/диска под обложки книг, единый placeholder. Видимо в каталоге.
-
-**Трудоёмкость:** S
+В `SvApp.newImageLoader()` заданы memory cache 25% доступной памяти и disk cache 50 МБ
+(`image_cache`). Осталось опционально унифицировать placeholder в компонентах обложек.
 
 **📖 Фичи для читалки**
 

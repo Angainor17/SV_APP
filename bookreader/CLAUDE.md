@@ -83,18 +83,18 @@ class BookApplication : Application()
 
 ### Storage.Bookmark
 
-Java класс для хранения закладок:
+Kotlin-класс (вложенный в `Storage`), мигрирован из Java:
 
-```java
-public static class Bookmark {
-    public long last;
-    public String name;
-    public String text;           // Текст закладки (с FBReader markers)
-    public int color;
-    public ZLTextPosition start;
-    public ZLTextPosition end;
-    public String coverUrl;
-    public String bookFileUri;
+```kotlin
+open class Bookmark {
+    @JvmField var last: Long = 0
+    @JvmField var name: String? = null
+    @JvmField var text: String? = null   // Текст закладки (с FBReader markers)
+    @JvmField var color: Int = 0
+    @JvmField var start: ZLTextPosition? = null
+    @JvmField var end: ZLTextPosition? = null
+    @JvmField var coverUrl: String? = null
+    @JvmField var bookFileUri: String? = null
 }
 ```
 

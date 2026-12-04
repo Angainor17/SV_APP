@@ -68,6 +68,12 @@ RELEASE_KEY_PASSWORD=…
 `SV.jks` и пароли **не коммитятся** (`*.jks` в `.gitignore`). Если keystore не задан,
 release собирается без подписи.
 
+Release собирается с R8 (`isMinifyEnabled`/`isShrinkResources`), поэтому APK ~33 МБ вместо
+~52 МБ. Правила — в `app/proguard-rules.pro` и `consumer-rules.pro` модулей. Карта обфускации
+(`app/build/outputs/mapping/release/mapping.txt`) загружается в Tracer автоматически. Перед
+публикацией release нужно проверить на устройстве: R8 может сломать рефлексию (Gson, Retrofit,
+JNI, Modo), и debug-сборка этого не покажет.
+
 ### 4. Опубликовать в RuStore
 
 **Локально (основной путь).** Скрипт перегенерирует Baseline Profile (если есть эмулятор),

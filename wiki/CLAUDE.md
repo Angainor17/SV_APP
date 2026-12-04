@@ -224,7 +224,8 @@ URL картинки сохраняется в базе данных явно в
 
 **Версия БД:** 2
 
-При миграции используется `fallbackToDestructiveMigration()` — данные пересоздаются.
+При миграции используется `fallbackToDestructiveMigration(dropAllTables = true)` — данные
+пересоздаются.
 
 ## API
 

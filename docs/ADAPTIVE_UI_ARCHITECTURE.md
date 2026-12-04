@@ -255,7 +255,7 @@ fun MyScreenPreview() { ... }
 ## Связанные файлы
 
 - [Design System](DESIGN_SYSTEM.md) — дизайн-система приложения
-- [Memory: Tablet Optimization Plan](../.claude/projects/-Users-i-u-voronin-StudioProjects-SV-APP/memory/tablet-optimization-plan.md)
+- [Адаптация под foldable — аудит и статус](fold-adaptation-2026-12.md)
 
 ---
 

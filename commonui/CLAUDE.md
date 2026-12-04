@@ -264,10 +264,6 @@ ButtonWithLoader(
 
 Раскрывающийся текст с ограничением по высоте.
 
-### LoadableResultDialog
-
-Диалог с поддержкой состояний загрузки/ошибки.
-
 ### OneTimeEffect
 
 Обработка side-эффектов в Compose:
@@ -345,7 +341,6 @@ commonui/src/main/kotlin/su/sv/commonui/
 │   ├── ButtonWithLoader.kt
 │   ├── ExpandingText.kt
 │   ├── FullScreenError.kt
-│   ├── LoadableResultDialog.kt
 │   ├── LoadingIndicator.kt
 │   ├── OneTimeEffect.kt
 │   ├── shimmerBrush.kt

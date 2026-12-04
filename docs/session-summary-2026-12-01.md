@@ -71,3 +71,14 @@ deprecated).
 проверялась; instrumentation-тесты. PDF проверен 2026-12-04 на Pixel Fold AVD (API 35):
 4/137 до и после fold/unfold, Modo-стек и повторное открытие книги тоже сохраняют страницу.
 
+## Дополнение (2026-12-04)
+
+- **R8 включён в release** (`isMinifyEnabled`, `isShrinkResources`): APK 52.2 → 33.4 МБ
+  (−36%). Keep-правила для JNI, Gson и Retrofit — в `app/proguard-rules.pro` и
+  `consumer-rules.pro` модулей. Release проверен на эмуляторе API 35 (холодный старт, News,
+  Wiki, книги, смена темы, crash-буфер пуст). Подробности — `docs/technical-debt.md` и
+  `docs/RELEASE.md`.
+- Документация актуализирована под текущее состояние: baseline profile, адаптивные сетки,
+  `.kt`-имена, удалённые компоненты, статусы исторических планов.
+
+

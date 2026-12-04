@@ -56,8 +56,8 @@ cp scripts/rustore.env.example scripts/rustore.env
 
 ```kotlin
 defaultConfig {
-    versionCode = 16          // +1 к прошлому
-    versionName = "0.3.6"     // новый номер
+    versionCode = 17          // +1 к текущему (16)
+    versionName = "0.4.1"     // новый номер (текущий — 0.4.0)
 }
 ```
 
@@ -92,6 +92,23 @@ Baseline Profile — список «горячих» классов/методо
 
 Если keystore задан (п. 0.1), оба артефакта подпишутся автоматически. Если нет — release
 соберётся без подписи, и RuStore/сайт его не примут.
+
+### R8 и mapping
+
+Release собирается с R8: `isMinifyEnabled = true` и `isShrinkResources = true` в
+`app/build.gradle.kts`. Это удаляет неиспользуемый код/ресурсы и обфусцирует имена
+(APK ~33 МБ вместо ~52 МБ). Правила лежат в `app/proguard-rules.pro` и в
+`consumer-rules.pro` модулей (`fbreader` — JNI, `wiki`/`commonui`/`shpargalki` — Gson-модели).
+
+- Карта обфускации: `app/build/outputs/mapping/release/mapping.txt`.
+- Tracer сам загружает mapping (`uploadMapping = true` в блоке `tracer { ... }`) и нативные
+  символы (`uploadNativeSymbols = true`). Отдельно хранить mapping вручную не нужно, но при
+  разборе краша без Tracer он понадобится.
+- Если R8 сломал рефлексию (Gson/Retrofit/JNI/Modo), симптом — `ClassNotFoundException`,
+  `NoSuchMethodError` или пустые/некорректные данные в release; фикс — keep-правило в
+  соответствующем `consumer-rules.pro`, после чего пересобрать.
+- Перед публикацией соберите и **проверьте release на устройстве**: debug-сборка R8 не
+  применяет и такие поломки не ловит.
 
 ---
 

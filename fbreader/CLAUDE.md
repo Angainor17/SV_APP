@@ -758,7 +758,7 @@ Actions — это команды, которые привязывались к 
   `onActivityResult(...)` (оба package-private в Java → public в Kotlin). Статика (`MAX_LENGTH_FOR_TOAST`,
   `REQUEST_DICTIONARY`, `trimArticle`, `showError`) → `private companion object`. `switch (code)` →
   `when (code)`; `replaceAll("%s", word)` → `replace("%s", word!!)` (Java полагалась на non-null `word`).
-  Octal-escape `"\000"` (NUL) → `" "` (в Kotlin нет octal-escape). Java-lambda `v -> {...}` →
+  Octal-escape `"\000"` (NUL) → `"\u0000"` (в Kotlin нет octal-escape). Java-lambda `v -> {...}` →
   SAM-конверсия `View.OnClickListener` с `{ _ -> ... }`; неиспользуемая `finalText` отброшена.
   `startActivityForResult` (deprecated) оставлен как есть — предсуществующее поведение.
 

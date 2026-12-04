@@ -164,10 +164,10 @@ id файла. Добавить параметр `catalogBookId: String?` в `Re
 
 ### 4a. Замена цепочки extraction → диалог вместо clipboard+Intent
 
-Существующая логика извлечения `(text, title, author, page)` из выделения (`FBReaderView.java` →
+Существующая логика извлечения `(text, title, author, page)` из выделения (`FBReaderView.kt` →
 `selectionSVAction(...)`) переиспользуется как есть — меняется только то, что она передаёт наружу.
 
-**Изменить `bookreader/.../widgets/FBReaderView.java`:**
+**Изменить `bookreader/.../widgets/FBReaderView.kt`:**
 
 - `Listener`: заменить неявную зависимость от `OnBookPagerManager` на два метода —
   `onQuestionSelected(text, title, author, page)` / `onMisspellSelected(text, title, author, page)`.
@@ -217,16 +217,16 @@ id файла. Добавить параметр `catalogBookId: String?` в `Re
 
 ## 5. Читалка: подсветка текста с отвеченным вопросом
 
-**Решение: отдельный класс `QuestionsView` в `FBReaderView.java`, копия структуры `BookmarksView` (~
+**Решение: отдельный класс `QuestionsView` в `FBReaderView.kt`, копия структуры `BookmarksView` (~
 строки 1932-1983), а не флаг типа внутри неё.**
 
 Причина: `BookmarksView` работает с `Storage.Bookmark` — пользовательской, редактируемой,
 JSON-персистентной сущностью со своим жизненным циклом. Подсветка вопроса — read-only проекция
 синхронизированных с сервера данных (Room), с другим жизненным циклом (обновляется при синке, не
 редактируется в читалке) и другим действием по тапу (read-only просмотр вместо редактирования).
-Заводить общий флаг означало бы завязать `Storage.java` (и так помечен как legacy/в процессе
+Заводить общий флаг означало бы завязать `Storage.kt` (и так помечен как legacy/в процессе
 декомпозиции — см. `bookreader/CLAUDE.md`) на серверные данные без реальной экономии кода.
-`PagerWidget.kt`/`ScrollWidget.java` уже держат несколько независимых overlay-классов на страницу (
+`PagerWidget.kt`/`ScrollWidget.kt` уже держат несколько независимых overlay-классов на страницу (
 `BookmarksView`, `LinksView`, `TTSView` и т.п.) — добавление ещё одного такого же по форме класса —
 устоявшийся в этом коде приём, а не новый паттерн.
 
@@ -234,13 +234,13 @@ JSON-персистентной сущностью со своим жизнен�
 
 - `bookreader/.../widgets/QuestionHighlight.kt` —
   `data class QuestionHighlight(id, start: ZLTextPosition, end: ZLTextPosition, questionText, answerText, authorName)`.
-- В `FBReaderView.java`: поле `List<QuestionHighlight> questionHighlights`, метод листенера
+- В `FBReaderView.kt`: поле `List<QuestionHighlight> questionHighlights`, метод листенера
   `onQuestionHighlightClick(QuestionHighlight)`, класс `QuestionsView` — та же логика
   позиционирования через `Plugin.View.Selection.getBounds(page)` + `SelectionView.lines(rr)`, но *
   *отдельная цветовая схема**, явно отличимая от закладок/заметок (не из палитры `BOOKMARK_COLORS`,
   которую выбирает пользователь).
 
-**Изменить `PagerWidget.kt` (~строка 147) и `ScrollWidget.java` (~строка 596)** — по одной строке,
+**Изменить `PagerWidget.kt` (~строка 147) и `ScrollWidget.kt` (~строка 596)** — по одной строке,
 инстанцировать `QuestionsView` рядом с существующим `BookmarksView`.
 
 **Изменить `ReaderViewModel.kt`** — после загрузки книги с известным `catalogBookId`, подписаться на
@@ -331,7 +331,7 @@ bookTitle, page, selectedText, catalogBookId, позиция) + маппер + `
 
 ## Критичные файлы
 
-- `bookreader/.../widgets/FBReaderView.java` — сердце и extraction-цепочки, и нового
+- `bookreader/.../widgets/FBReaderView.kt` — сердце и extraction-цепочки, и нового
   `QuestionsView`; почти все reader-изменения проходят через него.
 - `bookreader/.../screens/viewmodel/ReaderViewModel.kt` — владеет `catalogBookId`, состоянием
   диалогов репорта, синком подсветок вопросов.
