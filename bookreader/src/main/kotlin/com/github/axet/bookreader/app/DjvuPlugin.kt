@@ -3,7 +3,6 @@ package com.github.axet.bookreader.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
-import android.util.SparseArray
 import androidx.core.graphics.createBitmap
 import com.github.axet.androidlibrary.app.Natives
 import com.github.axet.androidlibrary.widgets.CacheImagesAdapter
@@ -173,7 +172,7 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
     }
 
     class DjvuLibre(fd: FileDescriptor) : LibDjvu(fd) {
-        private val cache = SparseArray<Page>()
+        private val cache = HashMap<Int, Page>()
 
         override fun getPageInfo(index: Int): Page {
             var p = cache.get(index)
@@ -229,7 +228,7 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         var doc: DjvuLibre
         var start: SelectionPage? = null
         var end: SelectionPage? = null
-        val map = SparseArray<SelectionPage>()
+        val map = HashMap<Int, SelectionPage>()
 
         constructor(doc: DjvuLibre, page: Page, point: Point) {
             this.doc = doc
@@ -549,7 +548,7 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         var all: ArrayList<DjvuSearchResult> = ArrayList()
         var matchIndex: Int = -1
         var initialPage: Int = -1
-        val pages = SparseArray<DjvuSearchPage>()
+        val pages = HashMap<Int, DjvuSearchPage>()
 
         internal fun hasText(page: Int): Boolean {
             for (type in TYPES) {

@@ -7,7 +7,6 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.ParcelFileDescriptor
 import timber.log.Timber
-import android.util.SparseArray
 import androidx.core.graphics.createBitmap
 import com.github.axet.androidlibrary.widgets.CacheImagesAdapter
 import com.github.axet.bookreader.widgets.FBReaderView
@@ -230,7 +229,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         var document: PdfDocument
         var startPage: SelectionPage? = null
         var endPage: SelectionPage? = null
-        var map: SparseArray<SelectionPage> = SparseArray()
+        val map = HashMap<Int, SelectionPage>()
 
         constructor(document: PdfDocument, page: SelectionPage, point: Point) {
             this.document = document
@@ -474,7 +473,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
             // терпит double-close так же терпимо, как старый com.github.axet:pdfium).
             startPage = null
             endPage = null
-            for (i in 0 until map.size()) map.valueAt(i).close()
+            map.values.forEach { it.close() }
             map.clear()
         }
 
@@ -581,7 +580,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
 
     inner class PdfSearch(val document: PdfDocument, val str: String) : PluginView.Search() {
         var all: ArrayList<SearchResult> = ArrayList()
-        var pages: SparseArray<ArrayList<SearchResult>> = SparseArray()
+        val pages = HashMap<Int, ArrayList<SearchResult>>()
         var matchIndex: Int = -1
         var initialPage: Int = -1
 
