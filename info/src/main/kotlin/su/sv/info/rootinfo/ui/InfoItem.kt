@@ -48,6 +48,7 @@ fun InfoItem(item: UiLinkItem) {
     val context = LocalContext.current
     val dimensions = LocalAppDimensions.current
     val clipboardManager = LocalClipboardManager.current
+    val linkCopied = stringResource(R.string.link_copied)
 
     Row(
         modifier = Modifier
@@ -62,7 +63,7 @@ fun InfoItem(item: UiLinkItem) {
                     clipboardManager.setText(AnnotatedString(item.url))
                     Toast.makeText(
                         context,
-                        context.getString(R.string.link_copied),
+                        linkCopied,
                         Toast.LENGTH_SHORT
                     ).show()
                 }

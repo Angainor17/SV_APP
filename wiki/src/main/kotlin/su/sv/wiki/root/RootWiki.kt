@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -297,7 +298,7 @@ private fun HandleEffects(
     snackbarHostState: SnackbarHostState,
 ) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     OneTimeEffect(viewModel.oneTimeEffect) { effect ->
         when (effect) {
@@ -313,7 +314,7 @@ private fun HandleEffects(
             is WikiOneTimeEffect.ShowAddedToFavorites -> {
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.wiki_added_to_favorites, effect.title),
+                        message = resources.getString(R.string.wiki_added_to_favorites, effect.title),
                         duration = SnackbarDuration.Short,
                     )
                 }
@@ -322,7 +323,7 @@ private fun HandleEffects(
             is WikiOneTimeEffect.ShowRemovedFromFavorites -> {
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        message = context.getString(
+                        message = resources.getString(
                             R.string.wiki_removed_from_favorites,
                             effect.title
                         ),

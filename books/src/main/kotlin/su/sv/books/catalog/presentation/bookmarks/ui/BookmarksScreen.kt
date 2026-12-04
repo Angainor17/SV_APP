@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -313,6 +314,7 @@ fun BookNotesContent(
 @Composable
 private fun HandleEffects(viewModel: BookmarksViewModel) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val stackNavigation = LocalStackNavigation.current
 
     OneTimeEffect(viewModel.effect) { effect ->
@@ -352,7 +354,7 @@ private fun HandleEffects(viewModel: BookmarksViewModel) {
                     // Показываем сообщение что книга не найдена
                     Toast.makeText(
                         context,
-                        context.getString(R.string.bookmarks_book_not_found),
+                        resources.getString(R.string.bookmarks_book_not_found),
                         Toast.LENGTH_SHORT
                     ).show()
                 }

@@ -1,5 +1,6 @@
 package com.github.axet.bookreader.app
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.content.SharedPreferences
@@ -662,6 +663,11 @@ class Storage(context: Context) : AxetStorage(context) {
         fbook?.close()
     }
 
+    // Генерация обложки намеренно выполняется на фоновом потоке (вызывается из
+    // Dispatchers.IO в ReaderViewModel.openBook): создание/измерение View без окна и запись файла —
+    // тяжёлые операции. Lint не учитывает контекст корутин и считает смешение @UiThread- и
+    // @WorkerThread-вызовов ошибкой.
+    @SuppressLint("ThreadConstraint")
     fun createCover(fbook: FBook, cover: File) {
         var image = loadCover(fbook)
         if (image != null) {
