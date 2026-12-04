@@ -67,6 +67,7 @@ deprecated).
 | `BadgeManager`/`BooksApiModule` → DataStore, `GetInfoLinksUseCase` без `delay` | Сделано |
 | `docs/technical-debt.md` актуализирован | Сделано |
 
-Что осталось: ручная проверка foldable-чек-листа (позиция при unfold для текста и PDF, смена темы)
-и instrumentation-тесты — на устройстве/эмуляторе.
+Что осталось: текстовая книга (EPUB/FB2) на foldable — тот же код сохранения, отдельно не
+проверялась; instrumentation-тесты. PDF проверен 2026-12-04 на Pixel Fold AVD (API 35):
+4/137 до и после fold/unfold, Modo-стек и повторное открытие книги тоже сохраняют страницу.
 
