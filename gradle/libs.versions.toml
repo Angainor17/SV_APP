@@ -210,7 +210,6 @@ androidTest = [
     "androidx-junit",
     "androidx-espresso-core",
     "androidx-compose-ui-test-junit4",
-    "androidx-compose-ui-test-manifest",
     "hilt-android-testing",
     "androidx-test-runner",
     "androidx-test-rules",

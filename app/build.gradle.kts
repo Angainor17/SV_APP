@@ -69,6 +69,11 @@ android {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
     }
+    testOptions {
+        // Отключает анимации окон/переходов во время instrumented-тестов,
+        // чтобы Compose-тесты не ловили промежуточные кадры.
+        animationsDisabled = true
+    }
     signingConfigs {
         // Подпись release берётся из local.properties / env / gradle-свойств (см. secret()),
         // чтобы keystore и пароли не попадали в VCS. Пока keystore не задан — release unsigned.
@@ -253,75 +258,32 @@ dependencies {
 // UI Test Tasks
 // =====================================================
 
-/**
- * Запуск smoke-тестов (критичные сценарии)
- * ./gradlew runSmokeTests
- */
-tasks.register("runSmokeTests") {
-    group = "verification"
-    description = "Run smoke UI tests (critical scenarios)"
-
-    dependsOn("connectedAndroidTest")
-
-    doFirst {
-        project.extensions.extraProperties.set(
-            "android.testInstrumentationRunnerArguments.annotation",
-            "su.sv.app.testing.SmokeTest",
-        )
-    }
-}
-
-/**
- * Запуск release-тестов (перед релизом)
- * ./gradlew runReleaseTests
- */
-tasks.register("runReleaseTests") {
-    group = "verification"
-    description = "Run release UI tests (before release)"
-
-    dependsOn("connectedAndroidTest")
-
-    doFirst {
-        project.extensions.extraProperties.set(
-            "android.testInstrumentationRunnerArguments.annotation",
-            "su.sv.app.testing.ReleaseTest",
-        )
-    }
-}
-
-/**
- * Запуск тестов навигации
- * ./gradlew runNavigationTests
- */
-tasks.register("runNavigationTests") {
-    group = "verification"
-    description = "Run navigation UI tests"
-
-    dependsOn("connectedAndroidTest")
-
-    doFirst {
-        project.extensions.extraProperties.set(
-            "android.testInstrumentationRunnerArguments.annotation",
-            "su.sv.app.testing.NavigationTest",
-        )
-    }
-}
+// Категории UI-тестов (@SmokeTest / @ReleaseTest / @NavigationTest) запускаются
+// через scripts/run_ui_tests.sh — там аннотация передаётся аргументом раннера:
+//   ./scripts/run_ui_tests.sh smoke
+//   ./scripts/run_ui_tests.sh release
+//   ./scripts/run_ui_tests.sh navigation
+//
+// Раньше здесь были задачи runSmokeTests/runReleaseTests/runNavigationTests,
+// но они выставляли android.testInstrumentationRunnerArguments в doFirst —
+// уже после конфигурации connectedAndroidTest, поэтому фильтр не применялся
+// и запускались все тесты. Задачи удалены как вводящие в заблуждение.
 
 /**
  * Полный релизный пайплайн:
  * - Сборка release APK
- * - Запуск smoke-тестов
+ * - UI-тесты запускаются отдельно: ./scripts/run_ui_tests.sh release
  * ./gradlew releasePipeline
  */
 tasks.register("releasePipeline") {
     group = "build"
-    description = "Full release pipeline: build release APK and run smoke tests"
+    description = "Build release APK (run scripts/run_ui_tests.sh release separately)"
 
     dependsOn("assembleRelease")
-    dependsOn("runSmokeTests")
 
     doLast {
-        println("\n✅ Release pipeline completed!")
+        println("\n✅ Release APK собран")
         println("📱 APK: app/build/outputs/apk/release/app-release.apk")
+        println("🧪 UI-тесты: ./scripts/run_ui_tests.sh release")
     }
 }
