@@ -135,11 +135,8 @@ class NavigationTest : BaseUiTest() {
         // Переходим в Books
         navigateToBooksTab()
 
-        // Ждём загрузки книг; без сети каталог не загрузится — пропускаем
-        assumeTrue(
-            "Каталог книг не загрузился (нет сети)",
-            waitForItemsOrFalse(TestTags.BooksCatalog.ITEM),
-        )
+        // Каталог книг приходит из мока Books API (MockApiRule)
+        waitForItems(TestTags.BooksCatalog.ITEM)
 
         // Открываем детали книги
         composeRule
@@ -186,11 +183,8 @@ class NavigationTest : BaseUiTest() {
             .onNodeWithTag(TestTags.WikiRoot.SEARCH_FIELD, useUnmergedTree = true)
             .performTextInput("Маркс")
 
-        // Без сети подсказки не загрузятся — пропускаем
-        assumeTrue(
-            "Подсказки Wiki не загрузились (нет сети)",
-            waitForItemsOrFalse(TestTags.WikiRoot.SUGGESTION_ITEM),
-        )
+        // Подсказки приходят из мока Wiki API (MockApiRule)
+        waitForItems(TestTags.WikiRoot.SUGGESTION_ITEM)
 
         // Открываем статью
         composeRule
@@ -201,10 +195,7 @@ class NavigationTest : BaseUiTest() {
         composeRule.waitForIdle()
 
         // Ждём загрузки статьи (inline ArticleView)
-        assumeTrue(
-            "Статья Wiki не загрузилась (нет сети)",
-            waitForItemsOrFalse(TestTags.WikiArticle.ROOT),
-        )
+        waitForItems(TestTags.WikiArticle.ROOT)
 
         // Проверяем, что статья открыта
         composeRule

@@ -225,7 +225,9 @@ private fun NewsItemTablet(
                             text = item.description,
                             minimizedMaxLines = 8, // Увеличено для планшета
                             fontSize = MaterialTheme.typography.bodyMedium.fontSize,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag(NewsTestTags.ITEM_TITLE),
                         )
                     }
                 }

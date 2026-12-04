@@ -3,6 +3,7 @@ package su.sv.commonarchitecture.mock
 import okhttp3.Interceptor
 import okhttp3.Response
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,6 +33,15 @@ class MockInterceptor @Inject constructor(
 
         val request = chain.request()
         val url = request.url.toString()
+
+        if (MockConfig.MOCK_DELAY_MS > 0) {
+            Thread.sleep(MockConfig.MOCK_DELAY_MS)
+        }
+
+        if (MockConfig.FAIL_REQUESTS) {
+            Timber.i("MockInterceptor: Simulating network failure for $url")
+            throw IOException("Mock network failure")
+        }
 
         Timber.d("MockInterceptor: Intercepting request to $url")
 

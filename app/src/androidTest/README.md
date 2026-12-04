@@ -9,8 +9,10 @@ app/src/androidTest/kotlin/su/sv/app/
 │   ├── TestTags.kt           # TestTags для UI элементов
 │   ├── ScreenActions.kt      # Навигация по вкладкам
 │   ├── HiltTestRunner.kt     # Раннер (HiltTestApplication)
+│   ├── MockApiRule.kt        # Включение моков API на время теста
 │   └── BaseUiTest.kt         # Базовый класс для тестов
-├── news/                     # NewsScreenTest, NewsScreenExtendedTest
+├── news/                     # NewsScreenTest, NewsScreenExtendedTest,
+│                             # NewsLoadingTest, NewsErrorTest
 ├── books/                    # BooksCatalogTest, BooksCatalogExtendedTest
 ├── wiki/                     # WikiScreenTest, WikiScreenExtendedTest
 ├── info/                     # InfoScreenTest
@@ -153,11 +155,43 @@ val notificationPermissionRule: GrantPermissionRule =
 val composeRule = createAndroidComposeRule<MainActivity>()
 ```
 
+### Моки API
+
+`BaseUiTest` включает `MockApiRule`: запросы к Wiki (svremya.su), Books
+(svremya.org), VK (api.vk.com) и Qa подменяются моками из
+`commonarchitecture/mock/MockDataProvider`. Тесты не зависят от сети и данных
+продакшена. Правило стоит **до** compose-правила, потому что Activity стартует
+сразу и делает первые запросы. Заодно оно инициализирует `AndroidThreeTen`
+(в тестах запускается `HiltTestApplication`, а не `SvApp`).
+
+Если класс не наследует `BaseUiTest`, добавьте правило сам:
+
+```kotlin
+@get:Rule(order = 1)
+val mockApiRule = MockApiRule()
+
+@get:Rule(order = 2)
+val notificationPermissionRule: GrantPermissionRule =
+    GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+
+@get:Rule(order = 3)
+val composeRule = createAndroidComposeRule<MainActivity>()
+```
+
+Для детерминированных состояний у правила есть параметры:
+
+```kotlin
+MockApiRule(delayMs = 5000)      // поймать индикатор загрузки
+MockApiRule(failRequests = true) // проверить состояние ошибки
+```
+
+В release-сборке моки принудительно отключены (`MockConfig.isMockAllowed()`).
+
 ### Асинхронность
 
 Не используйте `Thread.sleep` — тестовые часы Compose автоматически продвигаются
-на `waitForIdle()`/`waitUntil()`. Для сетевых экранов (News, Wiki) задавайте
-таймаут с запасом (15 c) и пропускайте тест через `assumeTrue`, если данных нет.
+на `waitForIdle()`/`waitUntil()`. Данные из API приходят из моков, поэтому
+`waitForItems` с таймаутом 10–15 с достаточно; `assumeTrue` для сети не нужен.
 
 ## Отчёты тестов
 

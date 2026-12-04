@@ -49,14 +49,18 @@ abstract class BaseUiTest {
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
 
+    // Моки API включаются до запуска Activity: тесты не зависят от сети.
+    @get:Rule(order = 1)
+    val mockApiRule = MockApiRule()
+
     // Разрешение на уведомления выдаётся до запуска Activity, иначе системный
     // диалог запроса разрешения перекрывает UI и тесты не находят Compose-дерево.
-    @get:Rule(order = 1)
+    @get:Rule(order = 2)
     val notificationPermissionRule: GrantPermissionRule =
         GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
 
     // Compose правило с MainActivity
-    @get:Rule(order = 2)
+    @get:Rule(order = 3)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     // Экземпляр ScreenActions для повторяемых операций
@@ -84,42 +88,6 @@ abstract class BaseUiTest {
                 .size >= minCount
         }
     }
-
-    /**
-     * То же, что [waitForItems], но возвращает false вместо исключения при таймауте.
-     * Удобно для проверок, зависящих от сети: тест пропускается через assumeTrue.
-     */
-    protected fun waitForItemsOrFalse(
-        tag: String,
-        timeoutMs: Long = 15000,
-        minCount: Int = 1,
-    ): Boolean =
-        try {
-            waitForItems(tag, timeoutMs, minCount)
-            true
-        } catch (e: Throwable) {
-            false
-        }
-
-    /**
-     * Проверяет, загрузились ли новости. VK API может не отдавать данные в эмуляторе
-     * (нет сети/доступа к сервису), поэтому тесты, зависящие от списка новостей,
-     * пропускаются, если данных нет.
-     *
-     * @return true, если есть хотя бы один элемент списка новостей
-     */
-    protected fun newsItemsAvailable(timeoutMs: Long = 10000): Boolean =
-        try {
-            composeRule.waitUntil(timeoutMs) {
-                composeRule
-                    .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
-            }
-            true
-        } catch (e: Throwable) {
-            false
-        }
 
     // ==================== Navigation Helpers ====================
 

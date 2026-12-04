@@ -7,11 +7,12 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import su.sv.app.testing.BaseUiTest
 import su.sv.app.testing.ReleaseTest
@@ -72,11 +73,8 @@ class WikiScreenTest : BaseUiTest() {
             .onNodeWithTag(TestTags.WikiRoot.SEARCH_FIELD, useUnmergedTree = true)
             .performTextInput(searchQuery)
 
-        // Ждём появления suggestions; без сети подсказки не загрузятся — пропускаем
-        assumeTrue(
-            "Подсказки не загрузились (нет сети)",
-            waitForItemsOrFalse(TestTags.WikiRoot.SUGGESTION_ITEM),
-        )
+        // Подсказки приходят из мока Wiki API (MockApiRule)
+        waitForItems(TestTags.WikiRoot.SUGGESTION_ITEM)
 
         // Проверяем наличие suggestions
         composeRule
@@ -97,11 +95,8 @@ class WikiScreenTest : BaseUiTest() {
             .onNodeWithTag(TestTags.WikiRoot.SEARCH_FIELD, useUnmergedTree = true)
             .performTextInput("Маркс")
 
-        // Ждём suggestions; без сети подсказки не загрузятся — пропускаем
-        assumeTrue(
-            "Подсказки не загрузились (нет сети)",
-            waitForItemsOrFalse(TestTags.WikiRoot.SUGGESTION_ITEM),
-        )
+        // Подсказки приходят из мока Wiki API (MockApiRule)
+        waitForItems(TestTags.WikiRoot.SUGGESTION_ITEM)
 
         // Кликаем на первый suggestion
         composeRule
@@ -112,25 +107,25 @@ class WikiScreenTest : BaseUiTest() {
         composeRule.waitForIdle()
 
         // Проверяем, что статья открылась
-        composeRule
-            .onNodeWithTag(TestTags.WikiArticle.ROOT, useUnmergedTree = true)
-            .assertExists()
+        waitForItems(TestTags.WikiArticle.ROOT)
     }
 
     /**
      * Тест: История поиска отображается.
+     *
+     * История наполняется тестом: сначала открываем статью, затем очищаем поиск.
      */
     @Test
     @ReleaseTest
     fun wikiRoot_historyList_isVisible() {
-        navigateToWikiTab()
+        navigateToArticle()
 
-        // История может быть пустой при первом запуске — тогда пропускаем
-        val historyNodes =
-            composeRule
-                .onAllNodesWithTag(TestTags.WikiRoot.HISTORY_LIST, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-        assumeTrue("История поиска пуста", historyNodes.isNotEmpty())
+        composeRule
+            .onNodeWithTag(TestTags.WikiRoot.SEARCH_FIELD, useUnmergedTree = true)
+            .performTextClearance()
+        composeRule.waitForIdle()
+
+        waitForItems(TestTags.WikiRoot.HISTORY_LIST)
 
         composeRule
             .onNodeWithTag(TestTags.WikiRoot.HISTORY_LIST, useUnmergedTree = true)
@@ -207,16 +202,13 @@ class WikiScreenTest : BaseUiTest() {
     @Test
     @ReleaseTest
     fun wikiFavorites_isDisplayed_onNavigate() {
-        navigateToWikiTab()
-
-        // Кнопка избранного показывается только при наличии избранных статей
-        assumeTrue("Нет избранных статей", favoritesButtonAvailable())
+        ensureFavoriteArticle()
 
         composeRule
             .onNodeWithTag(TestTags.WikiRoot.FAVORITES_BUTTON, useUnmergedTree = true)
             .performClick()
 
-        composeRule.waitForIdle()
+        waitForItems(TestTags.WikiFavorites.ROOT)
 
         composeRule
             .onNodeWithTag(TestTags.WikiFavorites.ROOT, useUnmergedTree = true)
@@ -229,15 +221,13 @@ class WikiScreenTest : BaseUiTest() {
     @Test
     @ReleaseTest
     fun wikiFavorites_displays_list() {
-        navigateToWikiTab()
-
-        assumeTrue("Нет избранных статей", favoritesButtonAvailable())
+        ensureFavoriteArticle()
 
         composeRule
             .onNodeWithTag(TestTags.WikiRoot.FAVORITES_BUTTON, useUnmergedTree = true)
             .performClick()
 
-        composeRule.waitForIdle()
+        waitForItems(TestTags.WikiFavorites.LIST)
 
         // Проверяем наличие списка
         composeRule
@@ -251,16 +241,14 @@ class WikiScreenTest : BaseUiTest() {
     @Test
     @ReleaseTest
     fun wikiFavorites_itemClick_opensArticle() {
-        navigateToWikiTab()
-
-        assumeTrue("Нет избранных статей", favoritesButtonAvailable())
+        ensureFavoriteArticle()
 
         // Открываем избранное
         composeRule
             .onNodeWithTag(TestTags.WikiRoot.FAVORITES_BUTTON, useUnmergedTree = true)
             .performClick()
 
-        composeRule.waitForIdle()
+        waitForItems(TestTags.WikiFavorites.ITEM)
 
         // Кликаем на первую статью
         composeRule
@@ -271,9 +259,7 @@ class WikiScreenTest : BaseUiTest() {
         composeRule.waitForIdle()
 
         // Проверяем, что статья открылась
-        composeRule
-            .onNodeWithTag(TestTags.WikiArticle.ROOT, useUnmergedTree = true)
-            .assertExists()
+        waitForItems(TestTags.WikiArticle.ROOT)
     }
 
     /**
@@ -305,11 +291,27 @@ class WikiScreenTest : BaseUiTest() {
 
     // ==================== Helper Methods ====================
 
-    private fun favoritesButtonAvailable(): Boolean =
-        composeRule
-            .onAllNodesWithTag(TestTags.WikiRoot.FAVORITES_BUTTON, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+    /**
+     * Гарантирует, что открытая статья есть в избранном, и дожидается появления
+     * кнопки «Избранное» в верхней панели.
+     */
+    private fun ensureFavoriteArticle() {
+        navigateToArticle()
+
+        val addFavoriteDescription =
+            InstrumentationRegistry
+                .getInstrumentation()
+                .targetContext
+                .getString(su.sv.wiki.R.string.wiki_add_favorite)
+        if (favoriteDescription().contains(addFavoriteDescription)) {
+            composeRule
+                .onNodeWithTag(TestTags.WikiArticle.FAVORITE_BUTTON, useUnmergedTree = true)
+                .performClick()
+            composeRule.waitForIdle()
+        }
+
+        waitForItems(TestTags.WikiRoot.FAVORITES_BUTTON)
+    }
 
     /** contentDescription кнопки избранного отражает текущее состояние. */
     private fun favoriteDescription(): String =
@@ -329,11 +331,8 @@ class WikiScreenTest : BaseUiTest() {
             .onNodeWithTag(TestTags.WikiRoot.SEARCH_FIELD, useUnmergedTree = true)
             .performTextInput("Маркс")
 
-        // Ждём suggestions; без сети подсказки не загрузятся — пропускаем
-        assumeTrue(
-            "Подсказки не загрузились (нет сети)",
-            waitForItemsOrFalse(TestTags.WikiRoot.SUGGESTION_ITEM),
-        )
+        // Подсказки приходят из мока Wiki API (MockApiRule)
+        waitForItems(TestTags.WikiRoot.SUGGESTION_ITEM)
 
         // Кликаем на первый suggestion
         composeRule
@@ -344,11 +343,6 @@ class WikiScreenTest : BaseUiTest() {
         composeRule.waitForIdle()
 
         // Ждём загрузки контента статьи (inline ArticleView)
-        composeRule.waitUntil(15000) {
-            composeRule
-                .onAllNodesWithTag(TestTags.WikiArticle.CONTENT, useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .isNotEmpty()
-        }
+        waitForItems(TestTags.WikiArticle.CONTENT)
     }
 }

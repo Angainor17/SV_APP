@@ -149,6 +149,16 @@ class MockDataProvider @Inject constructor() {
                 "sCoverLink": "https://svg-shop2.ru/userfls/shop/large/92_nauka-pobezhdat-uchebnoe-po.png",
                 "sDownloadLink": "https://example.com/book2.pdf",
                 "sFilename": "2.pdf"
+            },
+            {
+                "ixBook": "3",
+                "sTitle": "Путеводитель по диалектическому материализму",
+                "sDescription": "Учебное пособие для начинающих: основные законы и категории диалектики на примерах.",
+                "sAuthor": "Богатырёва М. А.",
+                "sCategory": "Философия",
+                "sCoverLink": "https://example.com/guide-cover.png",
+                "sDownloadLink": "https://example.com/guide.fb2",
+                "sFilename": "guide.fb2"
             }
         ]
         """.trimIndent()
@@ -198,6 +208,20 @@ class MockDataProvider @Inject constructor() {
                                         {"type": "s", "url": "https://sun2.example.com/s.jpg", "width": 75, "height": 56},
                                         {"type": "m", "url": "https://sun2.example.com/m.jpg", "width": 130, "height": 97},
                                         {"type": "x", "url": "https://sun2.example.com/x.jpg", "width": 604, "height": 453}
+                                    ]
+                                }
+                            },
+                            {
+                                "type": "video",
+                                "video": {
+                                    "id": 456789,
+                                    "owner_id": "-12345678",
+                                    "text": "Документальный фильм о Владимире Ильиче Ленине",
+                                    "description": "Документальный фильм",
+                                    "access_key": "abc123",
+                                    "image": [
+                                        {"type": "s", "url": "https://sun2.example.com/video_s.jpg", "width": 130, "height": 97},
+                                        {"type": "m", "url": "https://sun2.example.com/video_m.jpg", "width": 320, "height": 240}
                                     ]
                                 }
                             }

@@ -154,6 +154,7 @@ fun WikiMasterDetailScreen(
                                 focusManager.clearFocus()
                                 stackNavigation.forward(FavoritesScreen())
                             },
+                            modifier = Modifier.testTag(WikiTestTags.FAVORITES_BUTTON),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Favorite,

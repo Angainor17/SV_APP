@@ -101,11 +101,8 @@ class ReaderScreenTest : BaseUiTest() {
         // Переходим на вкладку Books
         navigateToBooksTab()
 
-        // Ждём загрузки каталога; без сети каталог не загрузится — пропускаем
-        assumeTrue(
-            "Каталог книг не загрузился (нет сети)",
-            waitForItemsOrFalse(TestTags.BooksCatalog.ITEM),
-        )
+        // Каталог книг приходит из мока Books API (MockApiRule)
+        waitForItems(TestTags.BooksCatalog.ITEM)
 
         // Кнопка «Скачанные» видна только при наличии хотя бы одной скачанной книги
         val buttonExists =

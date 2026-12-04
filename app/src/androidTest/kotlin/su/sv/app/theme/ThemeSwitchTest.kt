@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performClick
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import su.sv.app.testing.BaseUiTest
 import su.sv.app.testing.ReleaseTest
@@ -192,8 +191,8 @@ class ThemeSwitchTest : BaseUiTest() {
 
         composeRule.waitForIdle()
 
-        // Пропускаем тест, если новости не загрузились (VK API не отдаёт данные в эмуляторе)
-        assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsItemsAvailable())
+        // Новости приходят из мока VK API (MockApiRule)
+        waitForItems(TestTags.News.ITEM)
 
         // Проверяем, что элементы отображаются
         composeRule

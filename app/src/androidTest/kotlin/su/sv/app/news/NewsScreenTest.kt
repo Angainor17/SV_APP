@@ -12,13 +12,12 @@ import androidx.test.rule.GrantPermissionRule
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import su.sv.app.MainActivity
+import su.sv.app.testing.MockApiRule
 import su.sv.app.testing.ReleaseTest
 import su.sv.app.testing.SmokeTest
 import su.sv.app.testing.TestTags
@@ -38,13 +37,17 @@ class NewsScreenTest {
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
 
+    // Моки API включаются до запуска Activity: тесты не зависят от сети.
+    @get:Rule(order = 1)
+    val mockApiRule = MockApiRule()
+
     // Разрешение на уведомления выдаётся до запуска Activity, иначе системный
     // диалог запроса разрешения перекрывает UI и тесты не находят Compose-дерево.
-    @get:Rule(order = 1)
+    @get:Rule(order = 2)
     val notificationPermissionRule: GrantPermissionRule =
         GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
 
-    @get:Rule(order = 2)
+    @get:Rule(order = 3)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Before
@@ -84,11 +87,7 @@ class NewsScreenTest {
     @Test
     @SmokeTest
     fun newsList_displaysItems_afterLoading() {
-        composeRule.waitForIdle()
-
-        // Новости грузятся из VK API; в эмуляторе данных может не быть.
-        // Пропускаем тест, если новости не загрузились.
-        assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsLoaded())
+        waitForNewsItems()
 
         // Проверяем, что есть хотя бы одна новость
         composeRule
@@ -109,17 +108,14 @@ class NewsScreenTest {
     @Test
     @ReleaseTest
     fun newsList_scroll_keepsItems() {
-        composeRule.waitForIdle()
-
-        // Пропускаем тест, если новости не загрузились
-        assumeTrue("Новости не загрузились (нет данных из VK API в эмуляторе)", newsLoaded())
+        waitForNewsItems()
 
         val items = composeRule.onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
         val initialCount = items.fetchSemanticsNodes().size
 
         composeRule
             .onNodeWithTag(TestTags.News.LIST, useUnmergedTree = true)
-            .performScrollToIndex(initialCount)
+            .performScrollToIndex((initialCount - 1).coerceAtLeast(0))
 
         composeRule.waitForIdle()
 
@@ -156,36 +152,21 @@ class NewsScreenTest {
 
     // ==================== Error Handling ====================
 
-    /**
-     * Тест: Сообщение об ошибке отображается при отсутствии интернета.
-     *
-     * Примечание: Для этого теста нужно эмулировать отсутствие сети.
-     * В реальных тестах используется тестовый API клиент.
-     */
-    @Test
-    @Ignore("Нужна подмена API-клиента на мок, возвращающий ошибку сети")
-    @ReleaseTest
-    fun newsList_showsError_onNetworkFailure() {
-        // Сценарий ошибки сети невозможно воспроизвести в реальном приложении без
-        // подмены API-клиента на мок, возвращающий ошибку.
-    }
+    // Состояние ошибки проверяется в NewsErrorTest, состояние загрузки — в
+    // NewsLoadingTest: обоим нужны собственные настройки моков (ошибка/задержка).
 
     // ==================== Helper Methods ====================
 
     /**
-     * Ожидает загрузки хотя бы одной новости. Возвращает false, если данные не
-     * пришли (VK API может не отдавать данные в эмуляторе).
+     * Ждёт появления хотя бы одной новости. Данные приходят из мока VK API
+     * (см. [MockApiRule]), поэтому ожидание детерминированное.
      */
-    private fun newsLoaded(): Boolean =
-        try {
-            composeRule.waitUntil(10000) {
-                composeRule
-                    .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
-                    .fetchSemanticsNodes()
-                    .isNotEmpty()
-            }
-            true
-        } catch (e: Throwable) {
-            false
+    private fun waitForNewsItems(timeoutMs: Long = 10000) {
+        composeRule.waitUntil(timeoutMs) {
+            composeRule
+                .onAllNodesWithTag(TestTags.News.ITEM, useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
+    }
 }

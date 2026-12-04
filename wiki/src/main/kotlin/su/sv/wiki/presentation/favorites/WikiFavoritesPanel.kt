@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import coil3.compose.SubcomposeAsyncImage
 import su.sv.commonui.ui.components.FullScreenEmpty
 import su.sv.wiki.R
 import su.sv.wiki.domain.model.WikiArticle
+import su.sv.wiki.testing.WikiTestTags
 
 /**
  * Панель списка избранного для использования в master-detail layout
@@ -70,7 +72,9 @@ fun WikiFavoritesPanel(
 
         else -> {
             LazyColumn(
-                modifier = modifier.fillMaxSize(),
+                modifier = modifier
+                    .fillMaxSize()
+                    .testTag(WikiTestTags.Favorites.LIST),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
@@ -108,7 +112,8 @@ private fun FavoriteArticleItem(
         modifier = modifier
             .padding(bottom = 8.dp)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .testTag(WikiTestTags.Favorites.ITEM),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

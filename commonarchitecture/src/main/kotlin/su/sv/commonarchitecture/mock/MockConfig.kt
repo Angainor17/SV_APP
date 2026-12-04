@@ -23,8 +23,33 @@ object MockConfig {
      *
      * **Действует только в debug-сборках.** В release-сборках моки
      * принудительно отключены независимо от значения этого флага.
+     *
+     * Изменяемый, чтобы instrumented-тесты могли включить моки на время
+     * прогона (см. `MockApiRule` в app androidTest) и не зависеть от сети.
      */
-    const val IS_MOCK_ENABLED = false
+    @Volatile
+    var IS_MOCK_ENABLED = false
+
+    /**
+     * Искусственная задержка мок-ответов в миллисекундах.
+     * Позволяет UI-тестам поймать состояние загрузки.
+     */
+    @Volatile
+    var MOCK_DELAY_MS = 0L
+
+    /**
+     * Если true, мок-перехватчик бросает [java.io.IOException] вместо ответа.
+     * Позволяет UI-тестам детерминированно проверять состояние ошибки.
+     */
+    @Volatile
+    var FAIL_REQUESTS = false
+
+    /** Сбрасывает тестовые настройки моков в значения по умолчанию. */
+    fun resetForTests() {
+        IS_MOCK_ENABLED = false
+        MOCK_DELAY_MS = 0L
+        FAIL_REQUESTS = false
+    }
 
     /**
      * Проверяет, разрешены ли моки в текущей сборке.

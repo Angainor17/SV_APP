@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +26,7 @@ import su.sv.wiki.presentation.root.model.UiWikiState
 import su.sv.wiki.presentation.root.ui.ArticleView
 import su.sv.wiki.presentation.root.viewmodel.RootWikiViewModel
 import su.sv.wiki.presentation.root.viewmodel.actions.WikiActions
+import su.sv.wiki.testing.WikiTestTags
 
 /**
  * Экран Избранного с master-detail layout для планшетов (Expanded)
@@ -44,6 +46,7 @@ fun FavoritesMasterDetailScreen(
     val stackNavigation = LocalStackNavigation.current
 
     Scaffold(
+        modifier = Modifier.testTag(WikiTestTags.Favorites.ROOT),
         contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             AppToolbarWithBack(
