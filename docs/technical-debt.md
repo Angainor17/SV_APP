@@ -1,7 +1,7 @@
 # Технический долг SV APP
 
 **Дата создания:** 2026-07-27
-**Последнее обновление:** 2026-12-04
+**Последнее обновление:** 2026-12-09
 
 ---
 
@@ -267,6 +267,28 @@ managers/
 
 ## Код и качество
 
+### ✅ (решено 2026-12-05): Декомпозиция God-файлов bookreader
+
+- `FBReaderView.kt` 2151 → ~1230 строк: вынесены `FBReaderViewActions.kt` (`registerActions`),
+  `SentenceContextExtractor.kt`, `ConfigShadow/LinksView/BookmarksView/SearchView.kt`.
+- `Storage.kt` 1700+ → ~1050 строк: `FBook/Book`, `RecentInfo`, `Bookmark/Bookmarks` стали
+  top-level классами (`StorageBook.kt`, `RecentInfo.kt`, `Bookmark.kt`).
+- `ScrollWidget.kt` → ~1470 строк: жесты вынесены в `ScrollGestures.kt`; `PageView`/`ScrollAdapter`
+  сильно связаны с виджетом и пока остаются вложенными.
+- `ScrollWidget`: `Handler()` без Looper → `Handler(Looper.getMainLooper())`.
+
+### ✅ (частично, 2026-12-05): Unit-тесты
+
+Добавлено ~100 JVM-тестов: `commonarchitecture`, `commonui`, `news`, `quiz`, `shpargalki`,
+`bugreport` (+ существующие в `wiki`). Не покрыты: `books`, `info`, `managers`, `bookreader`.
+Найден баг: `GetNewsListUseCase.toDomain` — `prevId?.toString() + id?.toString()` даёт id вида
+`"null123"` для не-репоста.
+
+### 🟡 P2: `!!` в bookreader/fbreader (~1200 → чистка идёт точечно)
+
+Наследие Java-миграции; основной источник возможных NPE. Горячие файлы (по числу `!!`):
+`ScrollWidget`, `PluginView`, `ZLTextView`, `FBReaderView`, `PagerWidget`, `Storage`.
+
 ### ✅ Удалить hardcoded строки в domain слое (исправлено 2026-08-12)
 
 - `GetLastReadBookUseCase` — `"Книга"` → параметр `defaultTitle`, передаётся из `R.string.default_book_title` (main)
@@ -351,8 +373,8 @@ scroll/two-column режим на затронутых устройствах.
 **Модуль:** bookreader
 **Файлы:**
 
-- `widgets/ScrollWidget.kt` — крупный виджет (наследие FBReader, ~1700 строк)
-- `widgets/FBReaderView.kt` — крупный виджет (наследие FBReader, ~2200 строк)
+- `widgets/ScrollWidget.kt` — крупный виджет (наследие FBReader, ~1470 строк)
+- `widgets/FBReaderView.kt` — крупный виджет (наследие FBReader, ~1230 строк)
 - `screens/ReaderScreen.kt` — интеграция
 
 **Решение:**
@@ -982,18 +1004,21 @@ listener настроек. Утечки при смене конфигураци
 
 **Что сделано:**
 
-- Зависимость: `com.squareup.leakcanary:leakcanary-android:2.14` (только debug)
-- `app/src/debug/AndroidManifest.xml` — `android:name=".DebugSvApp"`
-- `app/src/debug/…/DebugSvApp.kt` — инициализация LeakCanary + дублирует Hilt/Coil от SvApp
-- `app/build.gradle.kts` — `debug { applicationIdSuffix = ".debug" }` и
-  `debugImplementation(libs.leakcanary.android)`
+- Зависимость: `com.squareup.leakcanary:leakcanary-android:2.14` — только
+  `debugImplementation` в `app/build.gradle.kts` (~строка 255); в release не попадает.
+- LeakCanary 2.x инициализируется автоматически через свой ContentProvider
+  (`leakcanary.AppWatcherInstaller`) — отдельный `DebugSvApp` и debug-манифест НЕ нужны
+  (и их нет: `app/src/debug/` содержит только `res/values/ic_launcher_background.xml`).
+  Ранее тут значилось несуществующее `DebugSvApp` — устаревшая/ошибочная запись.
+- `app/build.gradle.kts` — `debug { applicationIdSuffix = ".dev" }`, поэтому debug-пакет
+  `su.sv.app.dev` (не `.debug`) и ставится рядом с release.
 - Документация: `docs/memory-leak-detection.md`
 
 **Как использовать:**
 
-1. Собрать/debug APK (`./gradlew assembleDebug`)
+1. Собрать debug APK (`./gradlew assembleDebug`)
 2. Установить на устройство
-3. Приложение запускается как `su.sv.app.debug` (вместо `su.sv.app`)
+3. Приложение запускается как `su.sv.app.dev` (рядом с release `su.sv.app`)
 4. При утечке Activity — уведомление с heap dump и MAL/Studio Profiler
 
 **Ограничения:**
@@ -1259,6 +1284,104 @@ Compose Compiler 2.x.
 
 > Часть пунктов из бэклога (закрыть P1-безопасность, обновить зависимости, MockConfig через
 > flavour, CI на PR) — это уже заведённые пункты техдолга выше, здесь не дублирую.
+
+---
+
+## Research и точечные исправления (2026-12-09)
+
+Полный research проекта выявил ряд проблем. Часть исправлена сразу (✅), часть вынесена
+в открытые пункты ниже. Исправления намеренно изолированы от активной параллельной работы
+в модулях `bookreader`, `bugreport`, `commonarchitecture`.
+
+### ✅ Исправлено (2026-12-09)
+
+| Проблема | Где | Что сделано |
+|----------|-----|-------------|
+| **News: id обычного поста `"null123"`** | `news/.../GetNewsListUseCase.kt` | `prevId?.toString() + id?.toString()` при `prevId=null` давало `"null123"` → ломало `.distinct()` и stability id. Заменено на `prevId?.toString().orEmpty() + id?.toString().orEmpty()`. Добавлен регрессионный тест `plain post id never contains null literal` + assert `id == "1"` в существующем тесте. |
+| **Timber DebugTree в release** | `app/.../SvApp.kt` + `ReleaseTree.kt` | `Timber.plant(DebugTree())` стоял безусловно — отладочные логи (`Timber.tag("voronin").d(...)`) попадали в Logcat релизного APK. Теперь `if (BuildConfig.DEBUG) DebugTree else ReleaseTree` (ReleaseTree пропускает только WARN/ERROR, остальное drop). |
+| **Неиспользуемые зависимости** | `gradle/libs.versions.toml`, `shpargalki`, `quiz` | Убран `retrofit2-kotlin-coroutines-adapter` (0 ссылок, Retrofit 3 поддерживает suspend нативно) из bundle + version + library; `libs.timber` из shpargalki и quiz (0 ссылок); `libs.androidx.material.icons.extended` из shpargalki (только core-иконки). `bookreader/build.gradle.kts` не трогался — там активная параллельная работа. |
+
+### 🟠 P1: Backup rules — выгрузка книг/прогресса в cloud без исключений
+
+**Файлы:** `app/src/main/AndroidManifest.xml` (`allowBackup="true"`),
+`app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`
+
+**Проблема:** оба XML — дефолтные шаблоны с закомментированным TODO-контентом. С
+`allowBackup="true"` скачанные книги, позиция чтения и другие данные пользователя
+автоматически выгружаются в cloud-бекап Google (и D2D-перенос) без исключений. Лишний
+трафик, риск утечки приватных данных и непредсказуемое поведение при restore.
+
+**Решение:** заполнить `<exclude>` для тяжёлых/кэшируемых путей (image_cache, скачанные
+книги, heap dumps) и определить `device-transfer` правила. Либо рассмотреть
+`allowBackup="false"`, если cloud-бекап не нужен.
+
+### 🟠 P1: Нет CI на PR/push в master
+
+**Файл:** `.github/workflows/publish-rustore.yml` — единственный workflow, срабатывает по
+тегу `v*` или `workflow_dispatch`.
+
+**Проблема:** на PR и push в master не запускается ни сборка, ни detekt/ktlint, ни
+unit-тесты. Регрессии (в т.ч. подобные `"null123"`) ловятся только в ручном релизном цикле.
+
+**Решение:** добавить `ci.yml` на `pull_request`/`push` в master с шагами `detekt`,
+`ktlintCheck`, `:app:assembleDebug`, `testDebugUnitTest` (unit-тесты, без эмулятора — не
+требует self-hosted runner) и покрывает основной регрессионный периметр.
+
+### 🟡 P2: HttpException → domain error mapping в RunCatchingApiRequest
+
+**Модуль:** `commonarchitecture` (`RunCatchingApiRequest.kt`)
+
+**Проблема:** сетевые ошибки сворачиваются в generic `Result.failure(Exception)` без
+различения 401/404/5xx/no-network — UI не может показать осмысленный текст ошибки.
+
+**Статус:** отложено — в `commonarchitecture` идёт активная параллельная работа
+(добавляются тесты `RunCatchingApiRequestTest`). Брать после завершения той задачи.
+
+**Решение:** маппить `HttpException` по `code()` в sealed `ApiError` и отдавать из
+`RunCatchingApiRequest` `Result.failure(ApiError.NotFound/Unauthorized/Server/Network)`.
+
+### 🟡 P2: Detekt — покрытие правил и baseline
+
+**Файл:** `config/detekt/detekt.yml`
+
+**Проблема:** включён базовый набор; часть правил (MagicNumber, ReturnCount, LongMethod в
+non-Compose, PotentialBug/Correctness) не настроены. Нет baseline, поэтому новые нарушения
+смешиваются с историческими.
+
+**Решение:** расширить конфиг, прогнать `detektBaseline` для фиксации исторических,
+далее fail-fast на новые.
+
+### 🟡 P2: R8 full mode + Modo keep rules
+
+**Файлы:** `gradle.properties` (`android.r8.strictFullModeForKeepRules=false` — compat mode),
+`app/proguard-rules.pro`
+
+**Проблема:** R8 работает в compat-режиме (не full). В `proguard-rules.pro` нет keep-правил
+для Modo (`Screen`, `@Parcelize` params) и других reflection-зависимых компонентов. Переход
+на full mode без этих правил рисканёт стрипнуть нужные классы в release.
+
+**Решение:** валидировать release под `android.r8.strictFullModeForKeepRules=true` (dev
+сборка), добавить недостающие `-keep` правила, прогнать smoke-тесты экранов.
+
+### 🟡 P2: hiltViewModel — deprecated импорт
+
+**Файлы:** `ARCHITECTURE.md`, `bookreader/.../ReaderContent.kt` (по данным session-summary
+остался deprecated импорт), возможно другие экраны.
+
+**Проблема:** `androidx.hilt.navigation.compose.hiltViewModel` deprecated в пользу
+`androidx.lifecycle.viewmodel.compose.hiltViewModel`. В `ARCHITECTURE.md` примеры используют
+старый импорт, что закрепляет неверное направление для новых экранов.
+
+**Решение:** обновить импорты в коде и примеры в `ARCHITECTURE.md`; сверить с
+`docs/deprecated-cleanup-2026-12.md`.
+
+### 🟢 P3: minSdk 24 → 26
+
+**Контекст:** `minSdk = 24`. `threetenabp` тянут только ради API 24 (java.time доступен с
+API 26). Подъём до 26 уберёт `threetenabp`, включит `java.time` нативно и ряд новых API.
+
+**Решение:** оценить долю устройств API 24-25 (RuStore), мигрировать `LocalDateTime` из
+`org.threeten.bp` → `java.time`, убрать зависимость. Отдельная задача с полным тест-прогоном.
 
 ---
 
