@@ -61,4 +61,7 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
 
     implementation(libs.threetenabp)
+
+    // ========== Test ==========
+    testImplementation(libs.bundles.test)
 }

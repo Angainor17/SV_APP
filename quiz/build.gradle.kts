@@ -47,11 +47,11 @@ dependencies {
     ksp(libs.hilt.android.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
 
-    // Logging
-    implementation(libs.timber)
-
     // UI-тесты
     androidTestImplementation(libs.bundles.androidTest)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    // ========== Test ==========
+    testImplementation(libs.bundles.test)
 }

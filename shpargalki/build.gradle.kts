@@ -36,7 +36,6 @@ dependencies {
     // Compose
     implementation(libs.bundles.compose)
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.material.icons.extended)
     debugImplementation(libs.androidx.ui.tooling)
 
     // Navigation
@@ -50,11 +49,11 @@ dependencies {
     // JSON
     implementation(libs.gson)
 
-    // Logging
-    implementation(libs.timber)
-
     // UI-тесты
     androidTestImplementation(libs.bundles.androidTest)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    // ========== Test ==========
+    testImplementation(libs.bundles.test)
 }

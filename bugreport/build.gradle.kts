@@ -64,4 +64,7 @@ dependencies {
 
     // OkHttp for Imgbb API
     implementation(libs.okhttp)
+
+    // ========== Test ==========
+    testImplementation(libs.bundles.test)
 }
