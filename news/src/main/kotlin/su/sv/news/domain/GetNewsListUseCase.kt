@@ -31,7 +31,10 @@ class GetNewsListUseCase @Inject constructor(
 
         val attachments = attachments.orEmpty()
         return NewsItem(
-            id = prevId?.toString() + id?.toString(),
+            // Идентификатор: для обычного поста — его id; для репоста — составной
+            // (id репоста + id оригинала), чтобы оригинал и его репост не склеились
+            // в distinct(). Без orEmpty() получался "null123" для обычных постов.
+            id = prevId?.toString().orEmpty() + id?.toString().orEmpty(),
             ownerId = ownerId,
             date = getDate(),
             description = text.orEmpty(),
