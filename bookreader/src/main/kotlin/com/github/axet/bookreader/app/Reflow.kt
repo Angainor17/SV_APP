@@ -23,7 +23,7 @@ class Reflow(
     h: Int,
     page: Int,
     private val custom: FBReaderView.CustomView,
-    private val info: Storage.RecentInfo
+    private val info: RecentInfo
 ) {
     var k2: K2PdfOpt? = null
     var page: Int = 0 // страница документа

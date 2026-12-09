@@ -6,7 +6,6 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.ParcelFileDescriptor
-import timber.log.Timber
 import androidx.core.graphics.createBitmap
 import com.github.axet.androidlibrary.widgets.CacheImagesAdapter
 import com.github.axet.bookreader.widgets.FBReaderView
@@ -18,11 +17,14 @@ import io.legere.pdfiumandroid.PdfiumCore
 import io.legere.pdfiumandroid.api.AlreadyClosedBehavior
 import io.legere.pdfiumandroid.api.Bookmark
 import io.legere.pdfiumandroid.api.Config
+import java.io.File
+import java.io.IOException
+import java.text.Normalizer
+import java.util.Locale
 import org.geometerplus.fbreader.book.AbstractBook
 import org.geometerplus.fbreader.book.BookUtil
 import org.geometerplus.fbreader.bookmodel.BookModel
 import org.geometerplus.fbreader.bookmodel.TOCTree
-import org.geometerplus.fbreader.formats.BookReadingException
 import org.geometerplus.fbreader.formats.BuiltinFormatPlugin
 import org.geometerplus.zlibrary.core.encodings.EncodingCollection
 import org.geometerplus.zlibrary.core.filesystem.ZLFile
@@ -34,10 +36,7 @@ import org.geometerplus.zlibrary.text.model.ZLTextParagraph
 import org.geometerplus.zlibrary.text.view.ZLTextFixedPosition
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import org.geometerplus.zlibrary.ui.android.image.ZLBitmapImage
-import java.io.File
-import java.io.IOException
-import java.text.Normalizer
-import java.util.Locale
+import timber.log.Timber
 
 /**
  * PDF-плагин на базе io.legere:pdfiumandroid (современная сборка Google PDFium,
@@ -68,7 +67,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         fun create(info: Storage.Info): PDFPlugin = PDFPlugin(info)
     }
 
-    override fun create(book: Storage.FBook): Plugin.View {
+    override fun create(book: FBook): Plugin.View {
         val file = BookUtil.fileByBook(book.book)
         return PdfiumView(file)
     }

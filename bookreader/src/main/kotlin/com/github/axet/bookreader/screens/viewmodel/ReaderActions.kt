@@ -1,8 +1,8 @@
 package com.github.axet.bookreader.screens.viewmodel
 
 import android.net.Uri
-import com.github.axet.bookreader.app.Storage
-import com.github.axet.bookreader.widgets.FBReaderView
+import com.github.axet.bookreader.app.Bookmark
+import com.github.axet.bookreader.widgets.ZLTextIndexPosition
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 
 /**
@@ -22,7 +22,7 @@ sealed class ReaderActions {
      */
     data class LoadBook(
         val uri: Uri,
-        val position: FBReaderView.ZLTextIndexPosition? = null,
+        val position: ZLTextIndexPosition? = null,
         val bookCoverUrl: String? = null,
         val bookTitle: String? = null,
         val bookAuthor: String? = null
@@ -149,28 +149,28 @@ sealed class ReaderActions {
     /**
      * Открыть редактирование закладки
      */
-    data class EditBookmark(val bookmark: Storage.Bookmark) : ReaderActions()
+    data class EditBookmark(val bookmark: Bookmark) : ReaderActions()
 
     /**
      * Сохранить изменения закладки
      */
-    data class SaveBookmarkEdit(val bookmark: Storage.Bookmark, val name: String, val color: Int) :
+    data class SaveBookmarkEdit(val bookmark: Bookmark, val name: String, val color: Int) :
         ReaderActions()
 
     /**
      * Добавить закладку
      */
-    data class AddBookmark(val bookmark: Storage.Bookmark) : ReaderActions()
+    data class AddBookmark(val bookmark: Bookmark) : ReaderActions()
 
     /**
      * Удалить закладку
      */
-    data class DeleteBookmark(val bookmark: Storage.Bookmark) : ReaderActions()
+    data class DeleteBookmark(val bookmark: Bookmark) : ReaderActions()
 
     /**
      * Перейти к закладке
      */
-    data class GoToBookmark(val bookmark: Storage.Bookmark) : ReaderActions()
+    data class GoToBookmark(val bookmark: Bookmark) : ReaderActions()
 
     // === Шрифты ===
 

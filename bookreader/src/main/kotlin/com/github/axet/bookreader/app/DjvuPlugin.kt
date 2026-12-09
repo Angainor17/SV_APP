@@ -9,11 +9,16 @@ import com.github.axet.androidlibrary.widgets.CacheImagesAdapter
 import com.github.axet.bookreader.widgets.FBReaderView
 import com.github.axet.bookreader.widgets.ScrollWidget
 import com.github.axet.djvulibre.Config
+import com.github.axet.djvulibre.DjvuLibre as LibDjvu
+import java.io.File
+import java.io.FileDescriptor
+import java.io.FileInputStream
+import java.io.IOException
+import java.util.Locale
 import org.geometerplus.fbreader.book.AbstractBook
 import org.geometerplus.fbreader.book.BookUtil
 import org.geometerplus.fbreader.bookmodel.BookModel
 import org.geometerplus.fbreader.bookmodel.TOCTree
-import org.geometerplus.fbreader.formats.BookReadingException
 import org.geometerplus.fbreader.formats.BuiltinFormatPlugin
 import org.geometerplus.zlibrary.core.encodings.EncodingCollection
 import org.geometerplus.zlibrary.core.filesystem.ZLFile
@@ -25,12 +30,6 @@ import org.geometerplus.zlibrary.text.model.ZLTextParagraph
 import org.geometerplus.zlibrary.text.view.ZLTextFixedPosition
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import org.geometerplus.zlibrary.ui.android.image.ZLBitmapImage
-import java.io.File
-import java.io.FileDescriptor
-import java.io.FileInputStream
-import java.io.IOException
-import java.util.Locale
-import com.github.axet.djvulibre.DjvuLibre as LibDjvu
 
 class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
 
@@ -83,7 +82,7 @@ class DjvuPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         }
     }
 
-    override fun create(book: Storage.FBook): Plugin.View {
+    override fun create(book: FBook): Plugin.View {
         return DjvuView(BookUtil.fileByBook(book.book))
     }
 

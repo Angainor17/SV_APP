@@ -19,8 +19,11 @@ Legacy Activity/Fragment из оригинального FBReader удалены
 - `screens/ui/*` — диалоги и панели: оглавление (`TocDialog`), закладки (`BookmarksComposeDialog`,
   `BookmarkBottomSheet`), поиск (`SearchComposePanel`), выделение (`SelectionComposePanel`)
 - `screens/viewmodel/ReaderViewModel.kt` — MVI-состояние и действия читалки
-- `widgets/FBReaderView.kt` — главный виджет чтения; `PagerWidget`/`ScrollWidget` — режимы листания
-- `app/Storage.kt` — библиотека файлов, recent-позиции, закладки; ошибки — `StorageException`
+- `widgets/FBReaderView.kt` — главный виджет чтения; `PagerWidget`/`ScrollWidget` — режимы листания;
+  регистрация действий — `FBReaderViewActions.kt`, контекст предложения для закладок —
+  `SentenceContextExtractor.kt`, жесты скролла — `ScrollGestures.kt`
+- `app/Storage.kt` — библиотека файлов; модели вынесены в `StorageBook.kt` (`FBook`, `Book`),
+  `RecentInfo.kt`, `Bookmark.kt` (`Bookmark`, `Bookmarks`); ошибки — `StorageException`
 - `app/PermissionHelper.kt` — разрешения на доступ к файлам (`object`, версии API 24+)
 
 ### Поддерживаемые форматы
@@ -34,9 +37,9 @@ Legacy Activity/Fragment из оригинального FBReader удалены
 
 ## Закладки
 
-### Storage.Bookmark
+### Bookmark
 
-Kotlin-класс (вложенный в `Storage`), мигрирован из Java:
+Kotlin-класс верхнего уровня (`app/Bookmark.kt`), мигрирован из Java:
 
 ```kotlin
 open class Bookmark {
@@ -89,10 +92,10 @@ fun cleanBookmarkText(text: String): String {
 ```kotlin
 @Composable
 fun BookmarksComposeDialog(
-    book: Storage.Book?,
+    book: Book?,
     fbReaderView: FBReaderView?,
     onDismiss: () -> Unit,
-    onDelete: (Storage.Bookmark) -> Unit,
+    onDelete: (Bookmark) -> Unit,
 )
 ```
 
@@ -112,7 +115,10 @@ bookreader/src/main/kotlin/com/github/axet/bookreader/
 │   ├── PluginView.kt            # PluginView + Selection/Link/Search — вынесены из Plugin.kt
 │   ├── ReaderPreferences.kt
 │   ├── Reflow.kt
-│   ├── Storage.kt             # Класс Storage с Bookmark (мигрирован из Java)
+│   ├── Storage.kt             # Класс Storage (файлы библиотеки, позиции)
+│   ├── StorageBook.kt         # FBook, Book
+│   ├── RecentInfo.kt          # RecentInfo (позиция, масштаб, шрифт)
+│   ├── Bookmark.kt            # Bookmark, Bookmarks
 │   ├── TTFManager.kt
 │   └── TextFormatter.kt
 ├── domain/
@@ -142,7 +148,11 @@ bookreader/src/main/kotlin/com/github/axet/bookreader/
 │   ├── ActiveAreasView.kt
 │   ├── BrightnessGesture.kt
 │   ├── FBFooterView.kt
-│   ├── FBReaderView.kt           # Мигрирован из Java (главный виджет)
+│   ├── BookmarksView.kt / LinksView.kt / SearchView.kt / ConfigShadow.kt  # вынесены из FBReaderView
+│   ├── FBReaderView.kt           # Главный виджет чтения
+│   ├── FBReaderViewActions.kt    # registerActions(): действия FBReader (ссылки, меню, выделение)
+│   ├── ScrollGestures.kt         # Жесты ScrollWidget (выделение, зум, яркость)
+│   ├── SentenceContextExtractor.kt # Предложения до/после закладки
 │   ├── PagerWidget.kt
 │   ├── ScrollWidget.kt          # Мигрирован из Java (RecyclerView-виджет прокрутки)
 │   ├── SelectionCoordinates.kt

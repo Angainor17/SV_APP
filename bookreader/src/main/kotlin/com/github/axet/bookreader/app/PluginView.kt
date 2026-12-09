@@ -12,6 +12,7 @@ import androidx.core.graphics.ColorUtils
 import com.github.axet.bookreader.widgets.FBReaderView
 import com.github.axet.bookreader.widgets.ScrollWidget
 import com.github.axet.bookreader.widgets.SelectionView
+import java.io.IOException
 import org.geometerplus.android.fbreader.libraryService.BookCollectionShadow
 import org.geometerplus.fbreader.bookmodel.TOCTree
 import org.geometerplus.fbreader.fbreader.FBReaderApp
@@ -20,7 +21,6 @@ import org.geometerplus.zlibrary.text.view.ZLTextFixedPosition
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import org.geometerplus.zlibrary.text.view.ZLTextView
 import timber.log.Timber
-import java.io.IOException
 
 /**
  * Базовый класс View для отображения книги.
@@ -311,7 +311,7 @@ open class PluginView {
         h: Int,
         index: ZLViewEnums.PageIndex,
         custom: FBReaderView.CustomView,
-        info: Storage.RecentInfo
+        info: RecentInfo
     ) {
         val canvas = Canvas(bitmap)
         drawOnCanvas(context, canvas, w, h, index, custom, info)
@@ -342,7 +342,7 @@ open class PluginView {
         h: Int,
         index: ZLViewEnums.PageIndex,
         custom: FBReaderView.CustomView,
-        info: Storage.RecentInfo
+        info: RecentInfo
     ) {
         var index = index
         if (reflow) {

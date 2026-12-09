@@ -4,11 +4,11 @@ import android.view.MotionEvent
 import com.github.axet.androidlibrary.widgets.ThemeUtils
 
 open class BrightnessGesture(private val fb: FBReaderView) {
-    private var myStartY: Int = 0
-    private var myIsBrightnessAdjustmentInProgress: Boolean = false
-    private var myStartBrightness: Int = 0
+    private var startY: Int = 0
+    private var isBrightnessAdjustmentInProgress: Boolean = false
+    private var startBrightness: Int = 0
     var areaWidth: Int = ThemeUtils.dp2px(fb.context, 36f)
-    private var myColorLevel: Int? = null
+    private var colorLevel: Int? = null
 
     fun onTouchEvent(e: MotionEvent): Boolean {
         val x = e.x.toInt()
@@ -16,30 +16,30 @@ open class BrightnessGesture(private val fb: FBReaderView) {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (fb.app!!.miscOptions.allowScreenBrightnessAdjustment.getValue() && x < areaWidth) {
-                    myIsBrightnessAdjustmentInProgress = true
-                    myStartY = y
-                    myStartBrightness = fb.widget!!.getScreenBrightness()
+                    isBrightnessAdjustmentInProgress = true
+                    startY = y
+                    startBrightness = fb.widget!!.getScreenBrightness()
                     return true
                 }
             }
 
             MotionEvent.ACTION_MOVE -> {
-                if (myIsBrightnessAdjustmentInProgress) {
+                if (isBrightnessAdjustmentInProgress) {
                     if (x >= areaWidth * 2) {
-                        myIsBrightnessAdjustmentInProgress = false
+                        isBrightnessAdjustmentInProgress = false
                         return false
                     } else {
                         val delta =
-                            ((myStartBrightness + 30) * (myStartY - y) / fb.height).toFloat()
-                        fb.widget!!.setScreenBrightness((myStartBrightness + delta).toInt())
+                            ((startBrightness + 30) * (startY - y) / fb.height).toFloat()
+                        fb.widget!!.setScreenBrightness((startBrightness + delta).toInt())
                         return true
                     }
                 }
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (myIsBrightnessAdjustmentInProgress) {
-                    myIsBrightnessAdjustmentInProgress = false
+                if (isBrightnessAdjustmentInProgress) {
+                    isBrightnessAdjustmentInProgress = false
                     return true
                 }
             }
@@ -57,22 +57,22 @@ open class BrightnessGesture(private val fb: FBReaderView) {
         val level: Float
         if (percent >= 25) {
             level = .01f + (percent - 25) * .99f / 75
-            myColorLevel = null
+            colorLevel = null
         } else {
             level = .01f
-            myColorLevel = 0x60 + ((0xFF - 0x60) * kotlin.math.max(percent, 0) / 25)
+            colorLevel = 0x60 + ((0xFF - 0x60) * kotlin.math.max(percent, 0) / 25)
         }
 
         val attrs = fb.w!!.attributes
         attrs.screenBrightness = level
         fb.w!!.attributes = attrs
 
-        return myColorLevel
+        return colorLevel
     }
 
     fun getScreenBrightness(): Int {
-        if (myColorLevel != null)
-            return (myColorLevel!! - 0x60) * 25 / (0xFF - 0x60)
+        if (colorLevel != null)
+            return (colorLevel!! - 0x60) * 25 / (0xFF - 0x60)
 
         var level = fb.w!!.attributes.screenBrightness
         level = if (level >= 0) level else .5f

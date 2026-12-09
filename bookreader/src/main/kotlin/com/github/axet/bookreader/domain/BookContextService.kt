@@ -2,16 +2,17 @@ package com.github.axet.bookreader.domain
 
 import android.content.Context
 import android.net.Uri
+import com.github.axet.bookreader.app.FBook
 import com.github.axet.bookreader.app.Storage
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.withContext
 import org.geometerplus.fbreader.bookmodel.BookModel
 import org.geometerplus.fbreader.formats.BookReadingException
 import org.geometerplus.zlibrary.text.model.ZLTextParagraph
 import su.sv.commonarchitecture.di.module.DispatcherProvider
 import timber.log.Timber
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Позиция заметки в тексте книги
@@ -89,7 +90,7 @@ class BookContextService @Inject constructor(
         position: NotePosition,
         noteText: String,
     ): NoteContextResult? {
-        var fbook: Storage.FBook? = null
+        var fbook: FBook? = null
         try {
             // 1. Загружаем книгу через Storage
             val storageBook = storage.load(bookUri)

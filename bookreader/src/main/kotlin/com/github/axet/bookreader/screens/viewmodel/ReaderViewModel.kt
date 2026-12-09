@@ -3,17 +3,24 @@ package com.github.axet.bookreader.screens.viewmodel
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import androidx.preference.PreferenceManager
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.preference.PreferenceManager
 import com.github.axet.bookreader.R
+import com.github.axet.bookreader.app.Book
 import com.github.axet.bookreader.app.BookReaderInitializer
+import com.github.axet.bookreader.app.Bookmark
+import com.github.axet.bookreader.app.FBook
 import com.github.axet.bookreader.app.ReaderPreferences
+import com.github.axet.bookreader.app.RecentInfo
 import com.github.axet.bookreader.app.Storage
 import com.github.axet.bookreader.widgets.FBReaderView
+import com.github.axet.bookreader.widgets.ZLTextIndexPosition
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.lang.ref.WeakReference
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,8 +33,6 @@ import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import su.sv.commonarchitecture.managers.ResourcesRepository
 import su.sv.managers.OnBookPagerManager
 import timber.log.Timber
-import java.lang.ref.WeakReference
-import javax.inject.Inject
 
 /**
  * ViewModel для экрана чтения книги.
@@ -55,8 +60,8 @@ class ReaderViewModel @Inject constructor(
     }
 
     private var storage: Storage = Storage(context)
-    private var currentBook: Storage.Book? = null
-    private var currentFBook: Storage.FBook? = null
+    private var currentBook: Book? = null
+    private var currentFBook: FBook? = null
 
     /** Слабая ссылка на FBReaderView — ViewModel не должен удерживать View. */
     private var fbReaderViewRef: WeakReference<FBReaderView>? = null
@@ -128,8 +133,8 @@ class ReaderViewModel @Inject constructor(
 
     fun getOnBookPagerManager(): OnBookPagerManager = onBookPagerManager
 
-    fun getFBook(): Storage.FBook? = currentFBook
-    fun getCurrentBook(): Storage.Book? = currentBook
+    fun getFBook(): FBook? = currentFBook
+    fun getCurrentBook(): Book? = currentBook
 
     fun getSavedPosition(): ZLTextPosition? = savedPosition
 
@@ -277,7 +282,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     private sealed interface LoadResult {
-        class Opened(val book: Storage.Book, val fbook: Storage.FBook) : LoadResult
+        class Opened(val book: Book, val fbook: FBook) : LoadResult
         class Failure(val message: String) : LoadResult
     }
 
@@ -314,7 +319,7 @@ class ReaderViewModel @Inject constructor(
         _state.value = ReaderState.Error(e.message ?: resourcesRepository.getString(R.string.sv_error_open_book))
     }
 
-    private fun ensureCoverCreated(book: Storage.Book?, fbook: Storage.FBook?) {
+    private fun ensureCoverCreated(book: Book?, fbook: FBook?) {
         if (book == null || fbook == null) return
         try {
             var needSave = false
@@ -354,7 +359,7 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { persistPosition(book, save) }
     }
 
-    private fun snapshotPosition(): Pair<Storage.Book, Storage.RecentInfo>? {
+    private fun snapshotPosition(): Pair<Book, RecentInfo>? {
         val book = currentBook ?: return null
         val fb = fbReaderView ?: return null
         val fbBook = fb.book ?: return null
@@ -363,7 +368,7 @@ class ReaderViewModel @Inject constructor(
             // ZLTextIndexPosition: каст к подклассу давал null, и позиция не восстанавливалась
             // при пересоздании экрана (fold/unfold, смена конфигурации).
             savedPosition = fb.position
-            val save = Storage.RecentInfo(fbBook.info!!)
+            val save = RecentInfo(fbBook.info!!)
             save.position = fb.position
             // fbBook.info создаётся до ensureCoverCreated и не знает о метаданных, добавленных позже.
             book.info?.let { cur ->
@@ -379,12 +384,12 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    private fun persistPosition(book: Storage.Book, save: Storage.RecentInfo) = synchronized(saveLock) {
+    private fun persistPosition(book: Book, save: RecentInfo) = synchronized(saveLock) {
         try {
             val uri = storage.recentUri(book)
             if (Storage.exists(context, uri)) {
                 val info = try {
-                    Storage.RecentInfo(context, uri)
+                    RecentInfo(context, uri)
                 } catch (e: RuntimeException) {
                     Timber.w(e, "Unable to load JSON, quarantining")
                     storage.quarantine(uri)
@@ -413,8 +418,10 @@ class ReaderViewModel @Inject constructor(
         fbReaderView?.gotoPosition(position)
     }
 
-    private fun goToBookmark(bookmark: Storage.Bookmark) {
-        fbReaderView?.gotoPosition(FBReaderView.ZLTextIndexPosition(bookmark.start, bookmark.end))
+    private fun goToBookmark(bookmark: Bookmark) {
+        val start = bookmark.start ?: return
+        val end = bookmark.end ?: return
+        fbReaderView?.gotoPosition(ZLTextIndexPosition(start, end))
     }
 
     // ==================== Диалоги ====================

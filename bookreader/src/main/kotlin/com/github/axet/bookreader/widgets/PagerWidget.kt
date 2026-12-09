@@ -23,7 +23,7 @@ import timber.log.Timber
 class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
     ZoomGestureHandler.ZoomListener {
 
-    val brightness: FBReaderView.BrightnessGesture
+    val brightness: BrightnessGesture
     private val zoomHandler: ZoomGestureHandler
 
     private var multiTouch = false
@@ -33,9 +33,9 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
     private var selectionPage: ZLTextPosition? = null
 
     private val infos = ReflowMap<Reflow.Info>()
-    private val links = ReflowMap<FBReaderView.LinksView>()
-    private val bookmarks = ReflowMap<FBReaderView.BookmarksView>()
-    private val searchs = ReflowMap<FBReaderView.SearchView>()
+    private val links = ReflowMap<LinksView>()
+    private val bookmarks = ReflowMap<BookmarksView>()
+    private val searchs = ReflowMap<SearchView>()
 
     init {
         zlApplication = object : ZLApplicationInstance() {
@@ -48,7 +48,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
             PageTurningOptions.FingerScrollingType.byTapAndFlick
         )
 
-        brightness = FBReaderView.BrightnessGesture(fb)
+        brightness = BrightnessGesture(fb)
         zoomHandler = ZoomGestureHandler(fb.context, this)
     }
 
@@ -119,7 +119,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
     override fun getScreenBrightness(): Int = brightness.getScreenBrightness()
 
     override fun setScreenBrightness(percent: Int) {
-        myColorLevel = brightness.setScreenBrightness(percent)
+        colorLevel = brightness.setScreenBrightness(percent)
         postInvalidate()
         updateColorLevel()
     }
@@ -159,14 +159,14 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
             }
             val dst = getPageRect()
             val page = fb.pluginview!!.selectPage(position, info, dst.width(), dst.height())
-            val l = FBReaderView.LinksView(fb, fb.pluginview!!.getLinks(page), info)
+            val l = LinksView(fb, fb.pluginview!!.getLinks(page), info)
             val lold = links.put(position, l)
             lold?.close()
-            val b = FBReaderView.BookmarksView(fb, page, fb.book!!.info!!.bookmarks, info)
+            val b = BookmarksView(fb, page, fb.book!!.info!!.bookmarks, info)
             val bold = bookmarks.put(position, b)
             bold?.close()
             if (fb.search != null) {
-                val s = FBReaderView.SearchView(fb, fb.search!!.getBounds(page), info)
+                val s = SearchView(fb, fb.search!!.getBounds(page), info)
                 val sold = searchs.put(position, s)
                 sold?.close()
             }

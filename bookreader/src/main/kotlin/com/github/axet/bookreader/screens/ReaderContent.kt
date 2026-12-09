@@ -32,7 +32,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.axet.bookreader.R
-import com.github.axet.bookreader.app.Storage
+import com.github.axet.bookreader.app.Bookmark
+import com.github.axet.bookreader.app.RecentInfo
+import com.github.axet.bookreader.screens.testing.ReaderTestTags
 import com.github.axet.bookreader.screens.ui.BatteryReceiver
 import com.github.axet.bookreader.screens.ui.BookmarkBottomSheet
 import com.github.axet.bookreader.screens.ui.BookmarksComposeDialog
@@ -40,13 +42,13 @@ import com.github.axet.bookreader.screens.ui.FontsComposeBottomSheet
 import com.github.axet.bookreader.screens.ui.NavigationComposeDialog
 import com.github.axet.bookreader.screens.ui.ReaderTopBar
 import com.github.axet.bookreader.screens.ui.SelectionComposePanel
-import com.github.axet.bookreader.screens.testing.ReaderTestTags
 import com.github.axet.bookreader.screens.ui.TocComposeDialog
 import com.github.axet.bookreader.screens.ui.VolumeKeysHandler
 import com.github.axet.bookreader.screens.viewmodel.ReaderActions
 import com.github.axet.bookreader.screens.viewmodel.ReaderState
 import com.github.axet.bookreader.screens.viewmodel.ReaderViewModel
 import com.github.axet.bookreader.widgets.FBReaderView
+import com.github.axet.bookreader.widgets.ZLTextIndexPosition
 import kotlinx.coroutines.delay
 import org.geometerplus.zlibrary.core.view.ZLViewEnums
 import org.geometerplus.zlibrary.text.view.ZLTextFixedPosition
@@ -84,7 +86,7 @@ fun ReaderContent(
         if (viewModel.getCurrentBook() == null) {
             // Создаём позицию из BookmarkPosition если она есть
             val position = bookmarkPosition?.let { pos ->
-                FBReaderView.ZLTextIndexPosition(
+                ZLTextIndexPosition(
                     ZLTextFixedPosition(pos.startParagraph, pos.startElement, pos.startChar),
                     ZLTextFixedPosition(pos.endParagraph, pos.endElement, pos.endChar)
                 )
@@ -304,7 +306,7 @@ fun ReaderContent(
                                     }
 
                                     override fun onDismissDialog() {}
-                                    override fun onEditBookmark(bookmark: Storage.Bookmark) {
+                                    override fun onEditBookmark(bookmark: Bookmark) {
                                         viewModel.onAction(ReaderActions.EditBookmark(bookmark))
                                     }
 
@@ -373,7 +375,7 @@ fun ReaderContent(
                                         if (savedPos != null) {
                                             viewModel.clearSavedPosition()
                                             if (fbook.info == null) fbook.info =
-                                                Storage.RecentInfo()
+                                                RecentInfo()
                                             fbook.info!!.position = savedPos
                                         }
 

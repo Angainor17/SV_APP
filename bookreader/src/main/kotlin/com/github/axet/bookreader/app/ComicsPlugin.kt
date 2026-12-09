@@ -13,6 +13,12 @@ import com.github.axet.bookreader.widgets.ScrollWidget
 import de.innosystec.unrar.Archive
 import de.innosystec.unrar.NativeStorage
 import de.innosystec.unrar.exception.RarException
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.Collections
+import java.util.regex.Pattern
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.FileHeader
 import org.apache.commons.io.IOUtils
@@ -30,12 +36,6 @@ import org.geometerplus.zlibrary.text.model.ZLTextModel
 import org.geometerplus.zlibrary.text.model.ZLTextParagraph
 import org.geometerplus.zlibrary.ui.android.image.ZLBitmapImage
 import timber.log.Timber
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.util.Collections
-import java.util.regex.Pattern
 
 /**
  * Плагин для чтения комиксов (CBZ/CBR форматы).
@@ -74,7 +74,7 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
     /**
      * Создаёт View для отображения комикса.
      */
-    override fun create(book: Storage.FBook): Plugin.View {
+    override fun create(book: FBook): Plugin.View {
         return ComicsView(BookUtil.fileByBook(book.book))
     }
 

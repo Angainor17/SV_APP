@@ -15,7 +15,7 @@ interface Plugin {
     /**
      * Создаёт View для отображения книги.
      */
-    fun create(book: Storage.FBook): View
+    fun create(book: FBook): View
 
     /**
      * Прямоугольник с координатами.

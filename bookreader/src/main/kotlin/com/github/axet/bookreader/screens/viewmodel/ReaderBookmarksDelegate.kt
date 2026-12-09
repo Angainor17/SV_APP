@@ -1,7 +1,11 @@
 package com.github.axet.bookreader.screens.viewmodel
 
+import com.github.axet.bookreader.app.Book
+import com.github.axet.bookreader.app.Bookmark
+import com.github.axet.bookreader.app.Bookmarks
 import com.github.axet.bookreader.app.Storage
 import com.github.axet.bookreader.widgets.FBReaderView
+import com.github.axet.bookreader.widgets.extractSentenceContext
 import timber.log.Timber
 
 /**
@@ -16,7 +20,7 @@ class ReaderBookmarksDelegate(
     private val getState: () -> ReaderState.Content?,
     private val updateState: (ReaderState.Content) -> Unit,
     private val getFBReaderView: () -> FBReaderView?,
-    private val getCurrentBook: () -> Storage.Book?,
+    private val getCurrentBook: () -> Book?,
     private val getStorage: () -> Storage,
     private val onSavePosition: () -> Unit,
 ) {
@@ -32,7 +36,7 @@ class ReaderBookmarksDelegate(
         getStorage().save(book)
     }
 
-    fun edit(bookmark: Storage.Bookmark) {
+    fun edit(bookmark: Bookmark) {
         val currentState = getState() ?: return
         updateState(
             currentState.copy(
@@ -45,7 +49,7 @@ class ReaderBookmarksDelegate(
         )
     }
 
-    fun saveEdit(bookmark: Storage.Bookmark, name: String, color: Int) {
+    fun saveEdit(bookmark: Bookmark, name: String, color: Int) {
         bookmark.name = name.ifBlank { null }
         bookmark.color = color
         bookmark.last = System.currentTimeMillis()
@@ -65,7 +69,7 @@ class ReaderBookmarksDelegate(
         hideEditDialog()
     }
 
-    fun add(bookmark: Storage.Bookmark) {
+    fun add(bookmark: Bookmark) {
         val book = getCurrentBook() ?: return
 
         Timber.tag("voronin2").d("========== СОЗДАНИЕ ЗАМЕТКИ ==========")
@@ -87,7 +91,7 @@ class ReaderBookmarksDelegate(
         onSavePosition()
     }
 
-    fun delete(bookmark: Storage.Bookmark) {
+    fun delete(bookmark: Bookmark) {
         val book = getCurrentBook() ?: return
 
         val index = book.info!!.bookmarks!!.indexOfFirst {
@@ -96,7 +100,7 @@ class ReaderBookmarksDelegate(
         if (index >= 0) {
             book.info!!.bookmarks!!.removeAt(index)
         }
-        val newBookmarks = Storage.Bookmarks()
+        val newBookmarks = Bookmarks()
         newBookmarks.addAll(book.info!!.bookmarks!!)
         book.info!!.bookmarks = newBookmarks
 
@@ -145,14 +149,14 @@ class ReaderBookmarksDelegate(
         }
 
         if (needSave) {
-            book.info!!.bookmarks = Storage.Bookmarks().apply { addAll(fbookBookmarks) }
+            book.info!!.bookmarks = Bookmarks().apply { addAll(fbookBookmarks) }
             getStorage().save(book)
             getFBReaderView()?.bookmarksUpdate()
         }
         Timber.tag("voronin2").d("=== migrateBookmarksContext END ===")
     }
 
-    private fun extractSentenceContext(bookmark: Storage.Bookmark): Pair<String?, String?>? {
+    private fun extractSentenceContext(bookmark: Bookmark): Pair<String?, String?>? {
         return try {
             getFBReaderView()?.extractSentenceContext(bookmark)
         } catch (e: Exception) {

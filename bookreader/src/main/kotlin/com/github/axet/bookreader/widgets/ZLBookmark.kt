@@ -1,13 +1,13 @@
 package com.github.axet.bookreader.widgets
 
-import com.github.axet.bookreader.app.Storage
+import com.github.axet.bookreader.app.Bookmark
 import org.geometerplus.fbreader.fbreader.FBView
 import org.geometerplus.zlibrary.core.util.ZLColor
 import org.geometerplus.zlibrary.text.view.ZLTextSimpleHighlighting
 
 open class ZLBookmark(
     val view: FBView,
-    val b: Storage.Bookmark
+    val b: Bookmark
 ) : ZLTextSimpleHighlighting(view, b.start!!, b.end!!) {
 
     override fun getForegroundColor(): ZLColor? = null

@@ -40,7 +40,7 @@ class ImagesProvider : StorageProvider() {
         fun getImageSize(image: ZLFileImage): Long {
             return try {
                 val aa =
-                    AssetsDexLoader.getPrivateField(image.javaClass, "myLengths")[image] as IntArray
+                    AssetsDexLoader.getPrivateField(image.javaClass, "lengths")[image] as IntArray
                 var c = 0
                 for (a in aa)
                     c += a

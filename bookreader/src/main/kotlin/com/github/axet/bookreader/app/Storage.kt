@@ -3,9 +3,7 @@ package com.github.axet.bookreader.app
 import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
-import android.content.SharedPreferences
 import android.content.res.AssetFileDescriptor
-import android.database.Cursor
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
@@ -15,7 +13,6 @@ import android.preference.PreferenceManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
-import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
@@ -31,46 +28,37 @@ import com.github.axet.bookreader.widgets.FBReaderView
 import com.github.axet.wget.SpeedInfo
 import de.innosystec.unrar.Archive
 import de.innosystec.unrar.NativeStorage
-import de.innosystec.unrar.rarfile.FileHeader
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.UncheckedIOException
+import java.util.ArrayList
+import java.util.Locale
+import java.util.regex.Pattern
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.apache.commons.io.IOUtils
 import org.geometerplus.fbreader.book.Book as FbBook
 import org.geometerplus.fbreader.book.BookUtil
-import org.geometerplus.fbreader.fbreader.FBView
 import org.geometerplus.fbreader.formats.BookReadingException
 import org.geometerplus.fbreader.formats.FormatPlugin
 import org.geometerplus.fbreader.formats.PluginCollection
-import org.geometerplus.zlibrary.core.filesystem.ZLFile
 import org.geometerplus.zlibrary.core.image.ZLFileImageProxy
 import org.geometerplus.zlibrary.core.image.ZLImage
 import org.geometerplus.zlibrary.core.image.ZLStreamImage
 import org.geometerplus.zlibrary.core.util.SystemInfo
-import org.geometerplus.zlibrary.core.view.ZLPaintContext
 import org.geometerplus.zlibrary.text.view.ZLTextFixedPosition
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import org.geometerplus.zlibrary.text.view.ZLTextViewBase
 import org.geometerplus.zlibrary.ui.android.image.ZLBitmapImage
 import org.json.JSONArray
 import org.json.JSONException
-import org.json.JSONObject
 import timber.log.Timber
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileNotFoundException
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.io.UncheckedIOException
-import java.nio.charset.Charset
-import java.util.ArrayList
-import java.util.HashMap
-import java.util.Locale
-import java.util.TreeMap
-import java.util.regex.Pattern
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class Storage(context: Context) : AxetStorage(context) {
     companion object {
@@ -116,15 +104,16 @@ class Storage(context: Context) : AxetStorage(context) {
 
         fun getPlugin(info: Info, b: FBook): FormatPlugin {
             val c = PluginCollection.Instance(info)
-            val f = BookUtil.fileByBook(b.book!!)
+            val fb = b.requireBook()
+            val f = BookUtil.fileByBook(fb)
             return when (f.getExtension()) {
                 PDFPlugin.EXT -> PDFPlugin.create(info)
                 DjvuPlugin.EXT -> DjvuPlugin.create(info)
                 ComicsPlugin.CBZ, ComicsPlugin.CBR -> ComicsPlugin(info)
                 else -> try {
-                    BookUtil.getPlugin(c, b.book!!)
+                    BookUtil.getPlugin(c, fb)
                 } catch (e: BookReadingException) {
-                    throw StorageException("Unable to get format plugin for ${b.book!!.getPath()}", e)
+                    throw StorageException("Unable to get format plugin for ${fb.getPath()}", e)
                 }
             }
         }
@@ -151,7 +140,7 @@ class Storage(context: Context) : AxetStorage(context) {
         }
 
         fun getTitle(book: Book, fbook: FBook): String? {
-            var t: String? = fbook.book!!.getTitle()
+            var t: String? = fbook.requireBook().getTitle()
             if (t == book.md5)
                 t = null
             return t
@@ -159,24 +148,26 @@ class Storage(context: Context) : AxetStorage(context) {
 
         fun getTitle(info: RecentInfo): String {
             var s = ""
-            if (info.authors != null && info.authors!!.isNotEmpty())
-                s += info.authors!!
-            if (info.title != null && info.title!!.isNotEmpty()) {
+            val authors = info.authors
+            if (!authors.isNullOrEmpty())
+                s += authors
+            val title = info.title
+            if (!title.isNullOrEmpty()) {
                 if (s.isNotEmpty())
                     s += " - "
-                s += info.title!!
+                s += title
             }
             return s
         }
 
         fun coverFile(context: Context, book: Book): File {
-            return CacheImagesAdapter.cacheUri(context, book.url!!)
+            return CacheImagesAdapter.cacheUri(context, book.requireUrl())
         }
 
         fun recentFile(book: Book): File {
-            val f = AxetStorage.getFile(book.url!!)
+            val f = AxetStorage.getFile(book.requireUrl())
             val p = f.parentFile
-            return File(p, book.md5!! + "." + JSON_EXT)
+            return File(p, book.requireMd5() + "." + JSON_EXT)
         }
 
         fun loadPosition(s: String?): ZLTextPosition? {
@@ -225,10 +216,11 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     fun recentUri(book: Book): Uri {
-        val s = book.url!!.scheme
+        val url = book.requireUrl()
+        val s = url.scheme
         return if (s == ContentResolver.SCHEME_CONTENT) {
-            val id = book.md5!! + "." + JSON_EXT
-            val doc = AxetStorage.getDocumentParent(context, book.url!!)
+            val id = book.requireMd5() + "." + JSON_EXT
+            val doc = AxetStorage.getDocumentParent(context, url)
             AxetStorage.child(context, doc, id)
         } else if (s == ContentResolver.SCHEME_FILE) {
             Uri.fromFile(recentFile(book))
@@ -239,6 +231,7 @@ class Storage(context: Context) : AxetStorage(context) {
 
     fun recentUris(book: Book): List<Uri> {
         val list = ArrayList<Uri>()
+        val md5 = book.requireMd5()
         val storage = storagePath
         val s = storage.scheme
         if (s == ContentResolver.SCHEME_CONTENT) {
@@ -253,7 +246,7 @@ class Storage(context: Context) : AxetStorage(context) {
                         val tIdx = childCursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                         val t = if (tIdx >= 0) childCursor.getString(tIdx) else ""
                         val e = AxetStorage.getExt(t).lowercase(Locale.ROOT)
-                        if (t.startsWith(book.md5!!) && e == JSON_EXT) {
+                        if (t.startsWith(md5) && e == JSON_EXT) {
                             val k = DocumentsContract.buildDocumentUriUsingTree(storage, id)
                             list.add(k)
                         }
@@ -266,7 +259,7 @@ class Storage(context: Context) : AxetStorage(context) {
             val dir = AxetStorage.getFile(storage)
             val ff = dir.listFiles { _, name ->
                 val e = AxetStorage.getExt(name).lowercase(Locale.ROOT)
-                name.startsWith(book.md5!!) && e == JSON_EXT
+                name.startsWith(md5) && e == JSON_EXT
             }
             if (ff != null) {
                 for (f in ff)
@@ -279,7 +272,7 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     fun save(book: Book) {
-        val info = book.info!!
+        val info = book.requireInfo()
         info.last = System.currentTimeMillis()
         // Сериализуем до открытия файла: ошибка сериализации не должна обнулить существующий JSON.
         val bytes = info.save(context).toString(2).toByteArray(Charsets.UTF_8)
@@ -296,7 +289,7 @@ class Storage(context: Context) : AxetStorage(context) {
             val o = AxetStorage.createFile(context, root, path)
             try {
                 // "rwt" обрезает файл: иначе при более коротком JSON в хвосте остаётся мусор старой версии.
-                val fd = context.contentResolver.openFileDescriptor(o, "rwt")!!
+                val fd = checkNotNull(context.contentResolver.openFileDescriptor(o, "rwt")) { "Unable to open $o" }
                 ParcelFileDescriptor.AutoCloseOutputStream(fd).use { it.write(bytes) }
             } catch (e: Exception) {
                 throw StorageException("Unable to write recent info to $u", e)
@@ -355,7 +348,7 @@ class Storage(context: Context) : AxetStorage(context) {
     fun load(uri: Uri, progress: Progress?): Book {
         val book: Book
         var contentDisposition: String? = null
-        val s = uri.scheme
+        val s = checkNotNull(uri.scheme) { "Uri has no scheme: $uri" }
         if (s == ContentResolver.SCHEME_CONTENT) {
             val resolver = context.contentResolver
             try {
@@ -373,7 +366,7 @@ class Storage(context: Context) : AxetStorage(context) {
                         meta.close()
                     }
                 }
-                val fd = resolver.openAssetFileDescriptor(uri, "r")!!
+                val fd = checkNotNull(resolver.openAssetFileDescriptor(uri, "r")) { "Unable to open $uri" }
                 var stream: InputStream = AssetFileDescriptor.AutoCloseInputStream(fd)
                 val len = fd.length
                 stream = BufferedInputStream(stream)
@@ -384,7 +377,7 @@ class Storage(context: Context) : AxetStorage(context) {
             } catch (e: IOException) {
                 throw UncheckedIOException(e)
             }
-        } else if (s!!.startsWith(WebViewCustom.SCHEME_HTTP)) {
+        } else if (s.startsWith(WebViewCustom.SCHEME_HTTP)) {
             try {
                 val client = HttpClient()
                 val w = client.getResponse(null, uri.toString())
@@ -428,14 +421,10 @@ class Storage(context: Context) : AxetStorage(context) {
                 Timber.tag(TAG).e(e, "Unable to load info")
             }
         }
-        if (book.info == null) {
-            book.info = RecentInfo()
-            book.info!!.created = System.currentTimeMillis()
-        }
+        val info = book.info ?: newInfo().also { book.info = it }
         load(book)
-        val info = book.info!!
-        if (info.title == null || info.title!!.isEmpty() || info.title == book.md5) {
-            if (contentDisposition != null && contentDisposition!!.isNotEmpty())
+        if (info.title.isNullOrEmpty() || info.title == book.md5) {
+            if (!contentDisposition.isNullOrEmpty())
                 info.title = contentDisposition
             else
                 info.title = AxetStorage.getNameNoExt(uri.lastPathSegment)
@@ -477,7 +466,7 @@ class Storage(context: Context) : AxetStorage(context) {
                 file = AxetStorage.getFile(u)
             } else {
                 file = createTempBook("tmp")
-                os = BufferedOutputStream(FileOutputStream(file!!))
+                os = BufferedOutputStream(FileOutputStream(file))
                 tmp = true
             }
 
@@ -490,14 +479,14 @@ class Storage(context: Context) : AxetStorage(context) {
                     book.ext = d.ext
                     if (d is FileTypeDetector.FileTypeDetectorZipExtract.Handler) {
                         if (!tmp) { // !tmp
-                            val z = file!!
+                            val z = file
                             file = createTempBook("tmp")
-                            book.md5 = d.extract(z, file!!)
+                            book.md5 = d.extract(z, file)
                             tmp = true // force to delete 'fbook.file'
                         } else { // tmp
                             val tt = createTempBook("tmp")
-                            book.md5 = d.extract(file!!, tt)
-                            file!!.delete() // delete old
+                            book.md5 = d.extract(file, tt)
+                            file?.delete() // delete old
                             file = tt // tmp = true
                         }
                     }
@@ -511,10 +500,10 @@ class Storage(context: Context) : AxetStorage(context) {
             if (book.ext == ComicsPlugin.CBR) { // handling cbz solid archives
                 var cbz: File? = null
                 try {
-                    val archive = Archive(NativeStorage(file!!))
+                    val archive = Archive(NativeStorage(file))
                     if (archive.mainHeader.isSolid) {
                         cbz = createTempBook("tmp")
-                        val out = ZipOutputStream(BufferedOutputStream(FileOutputStream(cbz!!)))
+                        val out = ZipOutputStream(BufferedOutputStream(FileOutputStream(cbz)))
                         val list = archive.fileHeaders
                         for (h in list) {
                             if (h.isDirectory)
@@ -527,7 +516,7 @@ class Storage(context: Context) : AxetStorage(context) {
                         }
                         out.close()
                         if (tmp)
-                            file!!.delete()
+                            file?.delete()
                         book.ext = ComicsPlugin.CBZ
                         file = cbz
                         tmp = true
@@ -560,14 +549,14 @@ class Storage(context: Context) : AxetStorage(context) {
                         }
                     }
                 }
-                val id = book.md5!! + "." + book.ext!!
+                val id = book.requireMd5() + "." + book.requireExt()
                 val o = AxetStorage.createFile(context, storage, id)
                 val resolver = context.contentResolver
 
-                val fd = resolver.openFileDescriptor(o, "rw")!!
+                val fd = checkNotNull(resolver.openFileDescriptor(o, "rw")) { "Unable to open $o" }
 
                 val out = fd.fileDescriptor
-                val fis = FileInputStream(file!!)
+                val fis = FileInputStream(file)
                 val fos = BufferedOutputStream(FileOutputStream(out))
                 IOUtils.copy(fis, fos)
                 fis.close()
@@ -576,46 +565,48 @@ class Storage(context: Context) : AxetStorage(context) {
                 book.url = o
 
                 if (tmp)
-                    file!!.delete()
+                    file?.delete()
             } else if (s == ContentResolver.SCHEME_FILE) {
                 val f = AxetStorage.getFile(storage)
-                val ff = f.listFiles { _, name -> name.startsWith(book.md5!!) }
+                val md5 = book.requireMd5()
+                val ff = f.listFiles { _, name -> name.startsWith(md5) }
                 if (ff != null) {
                     for (k in ff) {
                         if (!AxetStorage.getExt(k).equals(JSON_EXT, ignoreCase = true))
                             k.delete()
                     }
                 }
-                val to = File(f, book.md5!! + "." + book.ext!!)
+                val to = File(f, md5 + "." + book.requireExt())
                 if (tmp)
-                    AxetStorage.move(file!!, to)
+                    AxetStorage.move(file, to)
                 else
-                    AxetStorage.copy(file!!, to)
+                    AxetStorage.copy(file, to)
                 book.url = Uri.fromFile(to)
             } else {
                 throw AxetStorage.UnknownUri()
             }
         } catch (e: RuntimeException) {
-            if (tmp && file != null)
-                file!!.delete()
+            if (tmp)
+                file?.delete()
             throw e
         } catch (e: Exception) {
-            if (tmp && file != null)
-                file!!.delete()
+            if (tmp)
+                file?.delete()
             throw StorageException("Unable to save book $u", e)
         }
         return book
     }
 
     fun loadCover(book: FBook): ZLImage? {
+        val fb = book.requireBook()
         return try {
             val plugin = getPlugin(Info(context), book)
-            val file = BookUtil.fileByBook(book.book!!)
+            val file = BookUtil.fileByBook(fb)
             plugin.readCover(file)
         } catch (e: RuntimeException) {
             throw e
         } catch (e: Exception) {
-            throw StorageException("Unable to load cover for ${book.book!!.getPath()}", e)
+            throw StorageException("Unable to load cover for ${fb.getPath()}", e)
         }
     }
 
@@ -629,21 +620,16 @@ class Storage(context: Context) : AxetStorage(context) {
                     Timber.tag(TAG).e(e, "Unable to load info")
                 }
         }
-        if (book.info == null) {
-            book.info = RecentInfo()
-            book.info!!.created = System.currentTimeMillis()
-        }
+        val info = book.info ?: newInfo().also { book.info = it }
         var fbook: FBook? = null
-        val info = book.info!!
-        if (info.authors == null || info.authors!!.isEmpty()) {
-            if (fbook == null)
-                fbook = read(book)
-            info.authors = fbook!!.book!!.authorsString(", ")
+        if (info.authors.isNullOrEmpty()) {
+            val fb = read(book)
+            fbook = fb
+            info.authors = fb.requireBook().authorsString(", ")
         }
-        if (info.title == null || info.title!!.isEmpty() || info.title == book.md5) {
-            if (fbook == null)
-                fbook = read(book)
-            info.title = getTitle(book, fbook!!)
+        if (info.title.isNullOrEmpty() || info.title == book.md5) {
+            val fb = fbook ?: read(book).also { fbook = it }
+            info.title = getTitle(book, fb)
         }
         fbook?.close()
     }
@@ -668,17 +654,18 @@ class Storage(context: Context) : AxetStorage(context) {
             if (image is ZLBitmapImage) {
                 bm = image.getBitmap()
             }
-            val authors = fbook.book!!.authors()
+            val fbBook = fbook.requireBook()
+            val authors = fbBook.authors()
             val a = authors != null && authors.isNotEmpty()
-            val title = fbook.book!!.getTitle()
+            val title = fbBook.getTitle()
             val t = title != null && title.isNotEmpty()
             if (bm == null && (a || t)) {
                 val inflater = LayoutInflater.from(context)
                 val v = inflater.inflate(R.layout.cover_generate, null)
                 val aa = v.findViewById<TextView>(R.id.author)
-                aa.text = fbook.book!!.authorsString(", ")
+                aa.text = fbBook.authorsString(", ")
                 val tt = v.findViewById<TextView>(R.id.title)
-                tt.text = fbook.book!!.getTitle()
+                tt.text = fbBook.getTitle()
                 bm = renderView(v)
             }
             if (bm == null) {
@@ -731,10 +718,8 @@ class Storage(context: Context) : AxetStorage(context) {
                     Timber.tag(TAG).d(e, "Unable to load info")
                 }
             }
-            if (b.info == null) {
-                b.info = RecentInfo()
-                b.info!!.created = System.currentTimeMillis()
-            }
+            if (b.info == null)
+                b.info = newInfo()
             list.add(b)
         }
     }
@@ -778,10 +763,8 @@ class Storage(context: Context) : AxetStorage(context) {
                                             Timber.tag(TAG).e(e, "Unable to load info")
                                         }
                                     }
-                                    if (b.info == null) {
-                                        b.info = RecentInfo()
-                                        b.info!!.created = System.currentTimeMillis()
-                                    }
+                                    if (b.info == null)
+                                        b.info = newInfo()
                                     list.add(b)
                                     break // break dd
                                 }
@@ -802,7 +785,7 @@ class Storage(context: Context) : AxetStorage(context) {
     }
 
     fun delete(book: Book) {
-        AxetStorage.delete(context, book.url!!)
+        AxetStorage.delete(context, book.requireUrl())
         book.cover?.delete()
         try {
             AxetStorage.delete(context, recentUri(book))
@@ -810,6 +793,7 @@ class Storage(context: Context) : AxetStorage(context) {
             Timber.tag(TAG).e(e, "failed to delete json") // not exists? IllegalArgument if not exists
         }
         // delete all md5.* files (old, cover images, and sync conflicts files)
+        val md5 = book.requireMd5()
         val storage = storagePath
         val s = storage.scheme
         if (s == ContentResolver.SCHEME_CONTENT) {
@@ -823,7 +807,7 @@ class Storage(context: Context) : AxetStorage(context) {
                         val id = if (idIdx >= 0) childCursor.getString(idIdx) else ""
                         val tIdx = childCursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                         val t = if (tIdx >= 0) childCursor.getString(tIdx) else ""
-                        if (t.startsWith(book.md5!!)) { // delete all but json
+                        if (t.startsWith(md5)) { // delete all but json
                             val k = DocumentsContract.buildDocumentUriUsingTree(storage, id)
                             AxetStorage.delete(context, k)
                         }
@@ -834,7 +818,7 @@ class Storage(context: Context) : AxetStorage(context) {
             }
         } else if (s == ContentResolver.SCHEME_FILE) {
             val dir = AxetStorage.getFile(storage)
-            val ff = dir.listFiles { _, name -> name.startsWith(book.md5!!) }
+            val ff = dir.listFiles { _, name -> name.startsWith(md5) }
             if (ff != null) {
                 for (f in ff) {
                     f.delete()
@@ -848,24 +832,25 @@ class Storage(context: Context) : AxetStorage(context) {
     fun read(b: Book): FBook {
         try {
             val fbook = FBook()
-            if (b.info != null)
-                fbook.info = RecentInfo(b.info!!)
+            b.info?.let { fbook.info = RecentInfo(it) }
 
             var file: File
 
-            val s = b.url!!.scheme
+            val url = b.requireUrl()
+            val s = url.scheme
             if (s == ContentResolver.SCHEME_CONTENT) {
-                val ext = AxetStorage.getExt(context, b.url!!)
-                fbook.tmp = createTempBook(ext)
-                val os = BufferedOutputStream(FileOutputStream(fbook.tmp!!))
+                val ext = AxetStorage.getExt(context, url)
+                val tmpFile = createTempBook(ext)
+                fbook.tmp = tmpFile
+                val os = BufferedOutputStream(FileOutputStream(tmpFile))
                 val resolver = context.contentResolver
-                val inputStream = resolver.openInputStream(b.url!!)!!
+                val inputStream = checkNotNull(resolver.openInputStream(url)) { "Unable to open $url" }
                 IOUtils.copy(inputStream, os)
-                file = fbook.tmp!!
+                file = tmpFile
                 inputStream.close()
                 os.close()
             } else if (s == ContentResolver.SCHEME_FILE) {
-                file = AxetStorage.getFile(b.url!!)
+                file = AxetStorage.getFile(url)
             } else {
                 throw AxetStorage.UnknownUri()
             }
@@ -900,10 +885,11 @@ class Storage(context: Context) : AxetStorage(context) {
                 }
             }
 
-            fbook.book = FbBook(-1L, file.path, null, null, null)
+            val fbBook = FbBook(-1L, file.path, null, null, null)
+            fbook.book = fbBook
             val plugin = getPlugin(Info(context), fbook)
             try {
-                plugin.readMetainfo(fbook.book!!)
+                plugin.readMetainfo(fbBook)
             } catch (e: BookReadingException) {
                 throw StorageException("Unable to read metadata of $file", e)
             }
@@ -984,9 +970,9 @@ class Storage(context: Context) : AxetStorage(context) {
             val s = u.scheme
             if (s == ContentResolver.SCHEME_CONTENT) {
                 val resolver = context.contentResolver
-                inputStream = resolver.openInputStream(u)!!
+                inputStream = checkNotNull(resolver.openInputStream(u)) { "Unable to open $u" }
                 n = AxetStorage.createFile(context, dir, AxetStorage.getDocumentChildPath(n))
-                os = resolver.openOutputStream(n)!!
+                os = checkNotNull(resolver.openOutputStream(n)) { "Unable to open $n" }
             } else if (s == ContentResolver.SCHEME_FILE) {
                 inputStream = FileInputStream(AxetStorage.getFile(u))
                 os = BufferedOutputStream(FileOutputStream(AxetStorage.getFile(n)))
@@ -1059,352 +1045,20 @@ class Storage(context: Context) : AxetStorage(context) {
 
     open class FileCbr : FileTypeDetector.FileRar(ComicsPlugin.CBR) { // we not treating all rar archives as comics, ext must be cbr
     }
-
-    open class FBook {
-        var tmp: File? = null
-
-        var book: FbBook? = null
-
-        var info: RecentInfo? = null
-
-        open fun close() {
-            if (tmp != null) {
-                tmp!!.delete()
-                tmp = null
-            }
-            book = null
-        }
-    }
-
-    open class Book {
-        var url: Uri? = null
-
-        var ext: String? = null
-
-        var md5: String? = null // can be filename if user renamed file
-
-        var info: RecentInfo? = null
-
-        var cover: File? = null
-
-        constructor()
-
-        constructor(context: Context, u: Uri) {
-            val name = AxetStorage.getName(context, u)
-            url = u
-            md5 = AxetStorage.getNameNoExt(name)
-            ext = AxetStorage.getExt(name)
-        }
-    }
-
-    open class RecentInfo {
-        var created: Long = 0 // date added to the my readings
-
-        var last: Long = 0 // last write time
-
-        var position: ZLTextPosition? = null
-
-        var authors: String? = null
-
-        var title: String? = null
-
-        var coverUrl: String? = null // путь к обложке книги
-
-        var bookFileUri: String? = null // URI файла книги для навигации
-
-        var scales: MutableMap<String, ZLPaintContext.ScalingType> = HashMap() // individual scales
-
-        var scale: ZLTextViewBase.ImageFitting? = null // all images
-
-        var fontsize: Int? = null // FBView size or Reflow / 100
-
-        var fontsizes: MutableMap<String, Int> = TreeMap() // per device fontsize
-
-        var bookmarks: Bookmarks? = null
-
-        constructor()
-
-        constructor(info: RecentInfo) {
-            created = info.created
-            last = info.last
-            if (info.position != null)
-                position = ZLTextFixedPosition(info.position!!)
-            authors = info.authors
-            title = info.title
-            coverUrl = info.coverUrl
-            bookFileUri = info.bookFileUri
-            scale = info.scale
-            scales = HashMap(info.scales)
-            fontsize = info.fontsize
-            if (info.bookmarks != null)
-                bookmarks = Bookmarks(info.bookmarks!!)
-        }
-
-        constructor(context: Context, f: File) {
-            try {
-                val inputStream = FileInputStream(f)
-                load(context, inputStream)
-            } catch (e: Exception) {
-                throw StorageException("Unable to load recent info from $f", e)
-            }
-        }
-
-        constructor(context: Context, u: Uri) {
-            try {
-                val resolver = context.contentResolver
-                val inputStream: InputStream
-                val s = u.scheme
-                if (s == ContentResolver.SCHEME_CONTENT) {
-                    inputStream = resolver.openInputStream(u)!!
-                } else if (s == ContentResolver.SCHEME_FILE) {
-                    inputStream = FileInputStream(AxetStorage.getFile(u))
-                } else {
-                    throw AxetStorage.UnknownUri()
-                }
-                load(context, inputStream)
-            } catch (e: Exception) {
-                throw StorageException("Unable to load recent info from $u", e)
-            }
-        }
-
-        constructor(context: Context, o: JSONObject) {
-            load(context, o)
-        }
-
-        fun load(context: Context, inputStream: InputStream) {
-            val json = IOUtils.toString(inputStream, Charset.defaultCharset())
-            val j = JSONObject(json)
-            load(context, j)
-            inputStream.close()
-        }
-
-        fun load(context: Context, o: JSONObject) {
-            created = o.optLong("created", 0)
-            last = o.getLong("last")
-            authors = o.optString("authors", null)
-            title = o.optString("title", null)
-            position = loadPosition(o.optJSONArray("position"))
-            coverUrl = o.optString("coverUrl", null)
-            bookFileUri = o.optString("bookFileUri", null)
-            val scaleStr = o.optString("scale")
-            if (scaleStr != null && scaleStr.isNotEmpty())
-                scale = imageFittingValueOf(scaleStr)
-            val scalesObj = o.opt("scales")
-            if (scalesObj != null) {
-                val map = WebViewCustom.toMap(scalesObj as JSONObject)
-                for (key in map.keys) {
-                    val v = map[key] as String
-                    scales[key] = ZLPaintContext.ScalingType.valueOf(v)
-                }
-            }
-            val fontsizeId = "fontsize_" + getAndroidId(context)
-            fontsize = o.optInt(fontsizeId, -1)
-            if (fontsize == -1)
-                fontsize = null
-            val kk = o.keys()
-            while (kk.hasNext()) {
-                val k = kk.next()
-                if (k.startsWith("fontsize_") && k != fontsizeId)
-                    fontsizes[k] = o.optInt(k)
-            }
-            val b = o.optJSONArray("bookmarks")
-            if (b != null && b.length() > 0)
-                bookmarks = Bookmarks(b)
-        }
-
-        fun save(context: Context): JSONObject {
-            val o = JSONObject()
-            o.put("created", created)
-            o.put("last", last)
-            o.put("authors", authors)
-            o.put("title", title)
-            if (coverUrl != null)
-                o.put("coverUrl", coverUrl)
-            if (bookFileUri != null)
-                o.put("bookFileUri", bookFileUri)
-            val p = savePosition(position)
-            if (p != null)
-                o.put("position", p)
-            if (scale != null)
-                o.put("scale", scale!!.name)
-            if (!scales.isEmpty())
-                o.put("scales", WebViewCustom.toJSON(scales))
-            if (fontsize != null)
-                o.put("fontsize_" + getAndroidId(context), fontsize)
-            for (k in fontsizes.keys)
-                o.put(k, fontsizes[k])
-            if (bookmarks != null && bookmarks!!.size > 0)
-                o.put("bookmarks", bookmarks!!.save())
-            return o
-        }
-
-        fun merge(info: RecentInfo) {
-            if (created > info.created)
-                created = info.created
-            if (position == null || last < info.last)
-                position = ZLTextFixedPosition(info.position!!)
-            if (authors == null || last < info.last)
-                authors = info.authors
-            if (title == null || last < info.last)
-                title = info.title
-            if (scale == null || last < info.last)
-                scale = info.scale
-            for (k in info.scales.keys) {
-                val v = info.scales[k]!!
-                if (last < info.last) // replace with new values
-                    scales[k] = v
-                else if (!scales.containsKey(k)) // only add non existent values to the list
-                    scales[k] = v
-            }
-            if (fontsize == null || last < info.last)
-                fontsize = info.fontsize
-            merge(info.fontsizes, info.last)
-            if (bookmarks == null) {
-                bookmarks = info.bookmarks
-            } else if (info.bookmarks != null) {
-                for (b in info.bookmarks!!) {
-                    var found = false
-                    for (i in 0 until bookmarks!!.size) {
-                        val m = bookmarks!![i]
-                        if (b.start!!.samePositionAs(m.start!!) && b.end!!.samePositionAs(m.end!!) && m.last < b.last) {
-                            found = true
-                            bookmarks!![i] = b
-                        }
-                    }
-                    if (!found)
-                        bookmarks!!.add(b)
-                }
-            }
-        }
-
-        fun merge(fontsizes: MutableMap<String, Int>, last: Long) {
-            for (k in fontsizes.keys) {
-                if (!this.fontsizes.containsKey(k) || this.last < last)
-                    this.fontsizes[k] = fontsizes[k]!!
-            }
-        }
-    }
-
-    open class Bookmark {
-        var last: Long = 0 // last change event
-
-        var name: String? = null
-
-        var text: String? = null
-
-        var color: Int = 0
-
-        var start: ZLTextPosition? = null
-
-        var end: ZLTextPosition? = null
-
-        var coverUrl: String? = null // обложка книги на момент создания закладки
-
-        var bookFileUri: String? = null // URI файла книги для навигации
-
-        var sentenceBefore: String? = null // текст предложения до заметки (для контекста)
-
-        var sentenceAfter: String? = null // текст предложения после заметки (для контекста)
-
-        constructor()
-
-        constructor(b: Bookmark) {
-            last = b.last
-            name = b.name
-            text = b.text
-            color = b.color
-            start = b.start
-            end = b.end
-            coverUrl = b.coverUrl
-            bookFileUri = b.bookFileUri
-            sentenceBefore = b.sentenceBefore
-            sentenceAfter = b.sentenceAfter
-        }
-
-        constructor(t: String, s: ZLTextPosition, e: ZLTextPosition) {
-            last = System.currentTimeMillis()
-            text = t
-            start = s
-            end = e
-        }
-
-        constructor(j: JSONObject) {
-            load(j)
-        }
-
-        fun load(j: JSONObject) {
-            last = j.optLong("last")
-            name = j.optString("name")
-            text = j.optString("text")
-            color = j.optInt("color")
-            start = loadPosition(j.optJSONArray("start"))
-            end = loadPosition(j.optJSONArray("end"))
-            coverUrl = j.optString("coverUrl", null)
-            bookFileUri = j.optString("bookFileUri", null)
-            sentenceBefore = j.optString("sentenceBefore", null)
-            sentenceAfter = j.optString("sentenceAfter", null)
-        }
-
-        fun save(): JSONObject {
-            val j = JSONObject()
-            j.put("last", last)
-            if (name != null)
-                j.put("name", name)
-            j.put("text", text)
-            j.put("color", color)
-            val s = savePosition(start)
-            if (s != null)
-                j.put("start", s)
-            val e = savePosition(end)
-            if (e != null)
-                j.put("end", e)
-            if (coverUrl != null)
-                j.put("coverUrl", coverUrl)
-            if (bookFileUri != null)
-                j.put("bookFileUri", bookFileUri)
-            if (sentenceBefore != null)
-                j.put("sentenceBefore", sentenceBefore)
-            if (sentenceAfter != null)
-                j.put("sentenceAfter", sentenceAfter)
-            return j
-        }
-    }
-
-    open class Bookmarks : ArrayList<Bookmark> {
-        constructor() : super()
-
-        constructor(bb: Bookmarks) : super() {
-            for (b in bb)
-                add(Bookmark(b))
-        }
-
-        constructor(a: JSONArray) : super() {
-            load(a)
-        }
-
-        fun save(): JSONArray {
-            val a = JSONArray()
-            for (b in this)
-                a.put(b.save())
-            return a
-        }
-
-        fun load(json: JSONArray) {
-            for (i in 0 until json.length())
-                add(Bookmark(json.getJSONObject(i)))
-        }
-
-        fun getBookmarks(page: PluginView.Selection.Page): ArrayList<Bookmark> {
-            val list = ArrayList<Bookmark>()
-            for (b in this) {
-                if (b.start!!.paragraphIndex == page.page || b.end!!.paragraphIndex == page.page)
-                    list.add(b)
-            }
-            return list
-        }
-    }
 }
 
 /** Восстанавливает сохранённый в JSON режим масштабирования; неизвестное имя → null. */
-private fun imageFittingValueOf(name: String): ZLTextViewBase.ImageFitting? =
+internal fun imageFittingValueOf(name: String): ZLTextViewBase.ImageFitting? =
     ZLTextViewBase.ImageFitting.entries.firstOrNull { it.name == name }
+
+private fun Book.requireUrl(): Uri = checkNotNull(url) { "Book.url is not set" }
+
+private fun Book.requireMd5(): String = checkNotNull(md5) { "Book.md5 is not set" }
+
+private fun Book.requireExt(): String = checkNotNull(ext) { "Book.ext is not set" }
+
+private fun Book.requireInfo(): RecentInfo = checkNotNull(info) { "Book.info is not loaded" }
+
+private fun FBook.requireBook(): FbBook = checkNotNull(book) { "FBook.book is not set" }
+
+private fun newInfo(): RecentInfo = RecentInfo().also { it.created = System.currentTimeMillis() }

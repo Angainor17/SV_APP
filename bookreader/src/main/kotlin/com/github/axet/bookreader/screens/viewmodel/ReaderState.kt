@@ -1,6 +1,7 @@
 package com.github.axet.bookreader.screens.viewmodel
 
-import com.github.axet.bookreader.app.Storage
+import com.github.axet.bookreader.app.Book
+import com.github.axet.bookreader.app.Bookmark
 
 /**
  * Состояние экрана чтения книги
@@ -15,14 +16,14 @@ sealed class ReaderState {
      * Контент книги загружен
      */
     data class Content(
-        val book: Storage.Book,
+        val book: Book,
         val positionText: String = "",
         val isFullscreen: Boolean = false,
         val showToc: Boolean = false,
         val showBookmarks: Boolean = false,
         val showFontSettings: Boolean = false,
         val showBookmarkEdit: Boolean = false,
-        val editingBookmark: Storage.Bookmark? = null,
+        val editingBookmark: Bookmark? = null,
         val showNavigation: Boolean = false,
         val showSelection: Boolean = false,
         val selectionStartY: Int = 0,

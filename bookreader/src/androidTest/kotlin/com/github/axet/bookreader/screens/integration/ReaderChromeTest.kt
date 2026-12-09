@@ -24,6 +24,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.github.axet.bookreader.app.Book
+import com.github.axet.bookreader.app.RecentInfo
 
 /**
  * Изолированные UI-тесты «хрома» экрана чтения (топ-бар и диалоги).
@@ -558,7 +560,7 @@ class ReaderChromeTest {
 
     private fun contentState(): ReaderState.Content = ReaderState.Content(book = testBook())
 
-    private fun testBook(): Storage.Book = Storage.Book().apply {
-        info = Storage.RecentInfo().apply { title = "Moby Dick" }
+    private fun testBook(): Book = Book().apply {
+        info = RecentInfo().apply { title = "Moby Dick" }
     }
 }

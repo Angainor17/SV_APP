@@ -29,7 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.github.axet.bookreader.R
-import com.github.axet.bookreader.app.Storage
+import com.github.axet.bookreader.app.Book
+import com.github.axet.bookreader.app.Bookmark
 import com.github.axet.bookreader.domain.cleanBookmarkText
 import com.github.axet.bookreader.screens.testing.ReaderTestTags
 import com.github.axet.bookreader.widgets.FBReaderView
@@ -42,15 +43,15 @@ import su.sv.commonui.theme.LocalAppDimensions
  */
 @Composable
 fun BookmarksComposeDialog(
-    book: Storage.Book?,
+    book: Book?,
     fbReaderView: FBReaderView?,
     onDismiss: () -> Unit,
-    onDelete: (Storage.Bookmark) -> Unit,
+    onDelete: (Bookmark) -> Unit,
 ) {
     val dimensions = LocalAppDimensions.current
 
     // Локальный список для анимации удаления
-    val bookmarksState = remember { mutableStateListOf<Storage.Bookmark>() }
+    val bookmarksState = remember { mutableStateListOf<Bookmark>() }
 
     // Инициализируем список из book
     val sourceBookmarks = book?.info?.bookmarks?.toList() ?: emptyList()
