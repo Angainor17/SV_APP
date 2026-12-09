@@ -32,8 +32,13 @@ class SvApp :
         // Инициализация ThreeTenABP
         AndroidThreeTen.init(this)
 
-        // Инициализация логирования
-        Timber.plant(Timber.DebugTree())
+        // Инициализация логирования: DebugTree — только в debug-сборках,
+        // в release сажаем ReleaseTree, чтобы отладочные логи не попадали в Logcat.
+        if (BuildConfig.DEBUG) {
+            Timber.plant(Timber.DebugTree())
+        } else {
+            Timber.plant(ReleaseTree())
+        }
 
         // Инициализация RuStore push-уведомлений
         initPush()
