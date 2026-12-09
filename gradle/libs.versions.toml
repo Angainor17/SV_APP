@@ -16,7 +16,6 @@ ksp = "2.3.12"
 pagingCompose = "3.5.3"
 retrofit = "3.0.0"
 gson = "2.14.0"
-retrofit2KotlinCoroutinesAdapter = "0.9.2"
 threetenabp = "1.4.9"
 timber = "5.0.1"
 navigationRuntimeKtx = "2.10.2"
@@ -88,7 +87,6 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 retrofit-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
-retrofit2-kotlin-coroutines-adapter = { module = "com.jakewharton.retrofit:retrofit2-kotlin-coroutines-adapter", version.ref = "retrofit2KotlinCoroutinesAdapter" }
 
 # Room
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
@@ -186,7 +184,6 @@ retrofit = [
     "retrofit",
     "retrofit-gson",
     "gson",
-    "retrofit2-kotlin-coroutines-adapter",
 ]
 
 coil = [
