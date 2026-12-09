@@ -23,15 +23,15 @@ import org.geometerplus.zlibrary.core.library.ZLibrary
 import java.util.Collections
 import java.util.HashMap
 
-abstract class ZLResourceFile protected constructor(private val myPath: String) : ZLFile() {
+abstract class ZLResourceFile protected constructor(private val path: String) : ZLFile() {
     init {
         `init`()
     }
 
-    override fun getPath(): String = myPath
+    override fun getPath(): String = path
 
     override fun getLongName(): String =
-        myPath.substring(myPath.lastIndexOf('/') + 1)
+        path.substring(path.lastIndexOf('/') + 1)
 
     override fun getPhysicalFile(): ZLPhysicalFile? = null
 

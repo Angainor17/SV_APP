@@ -23,46 +23,46 @@ import java.io.IOException
 import java.io.InputStream
 
 class HexInputStream(
-    private val myBaseStream: InputStream,
+    private val baseStream: InputStream,
 ) : InputStream() {
-    private val myBuffer = ByteArray(32768)
-    private var myBufferOffset: Int = 0
-    private var myBufferLength: Int = 0
+    private val buffer = ByteArray(32768)
+    private var bufferOffset: Int = 0
+    private var bufferLength: Int = 0
 
     override fun available(): Int =
-        (myBufferLength + myBaseStream.available()) / 2
+        (bufferLength + baseStream.available()) / 2
 
     override fun skip(n: Long): Long {
-        var offset = myBufferOffset
-        var available = myBufferLength
+        var offset = bufferOffset
+        var available = bufferLength
         var skipped = 0L
         while (skipped < 2 * n) {
             while (skipped < 2 * n && available > 0) {
                 available--
-                if (decode(myBuffer[offset++]) != -1) {
+                if (decode(buffer[offset++]) != -1) {
                     ++skipped
                 }
             }
             if (skipped < 2 * n) {
                 fillBuffer()
-                available = myBufferLength
+                available = bufferLength
                 if (available == -1) {
                     return skipped / 2
                 }
                 offset = 0
             }
         }
-        myBufferLength = available
-        myBufferOffset = offset
+        bufferLength = available
+        bufferOffset = offset
         return n
     }
 
     override fun read(): Int {
         var first = -1
-        while (myBufferLength >= 0) {
-            while (myBufferLength > 0) {
-                myBufferLength--
-                val digit = decode(myBuffer[myBufferOffset++])
+        while (bufferLength >= 0) {
+            while (bufferLength > 0) {
+                bufferLength--
+                val digit = decode(buffer[bufferOffset++])
                 if (digit != -1) {
                     if (first == -1) {
                         first = digit
@@ -77,18 +77,18 @@ class HexInputStream(
     }
 
     override fun close() {
-        myBaseStream.close()
+        baseStream.close()
     }
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
-        var offset = myBufferOffset
-        var available = myBufferLength
+        var offset = bufferOffset
+        var available = bufferLength
         var first = -1
         var ready = 0
         while (ready < len) {
             while (ready < len && available > 0) {
                 available--
-                val digit = decode(myBuffer[offset++])
+                val digit = decode(buffer[offset++])
                 if (digit != -1) {
                     if (first == -1) {
                         first = digit
@@ -100,21 +100,21 @@ class HexInputStream(
             }
             if (ready < len) {
                 fillBuffer()
-                available = myBufferLength
+                available = bufferLength
                 if (available == -1) {
                     return if (ready == 0) -1 else ready
                 }
                 offset = 0
             }
         }
-        myBufferLength = available
-        myBufferOffset = offset
+        bufferLength = available
+        bufferOffset = offset
         return len
     }
 
     private fun fillBuffer() {
-        myBufferLength = myBaseStream.read(myBuffer)
-        myBufferOffset = 0
+        bufferLength = baseStream.read(buffer)
+        bufferOffset = 0
     }
 
     companion object {

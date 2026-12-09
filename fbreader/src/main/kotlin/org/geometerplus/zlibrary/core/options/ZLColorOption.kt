@@ -24,27 +24,27 @@ import org.geometerplus.zlibrary.core.util.ZLColor
 class ZLColorOption(group: String, optionName: String, defaultValue: ZLColor?) :
     ZLOption(group, optionName, stringColorValue(defaultValue)) {
 
-    private var myValue: ZLColor? = null
-    private var myStringValue: String? = null
+    private var value: ZLColor? = null
+    private var stringValue: String? = null
 
     fun getValue(): ZLColor? {
-        val stringValue = getConfigValue()
-        if (stringValue != myStringValue) {
-            myStringValue = stringValue
-            val parsed = stringValue.toIntOrNull()
+        val rawValue = getConfigValue()
+        if (rawValue != stringValue) {
+            stringValue = rawValue
+            val parsed = rawValue.toIntOrNull()
             if (parsed != null) {
-                myValue = if (parsed != -1) ZLColor(parsed) else null
+                this.value = if (parsed != -1) ZLColor(parsed) else null
             }
         }
-        return myValue
+        return value
     }
 
     fun setValue(value: ZLColor?) {
         if (value == null) {
             return
         }
-        myValue = value
-        myStringValue = stringColorValue(value)
+        this.value = value
+        stringValue = stringColorValue(value)
         setConfigValue(stringColorValue(value))
     }
 

@@ -26,17 +26,17 @@ abstract class ZLFileImageProxy protected constructor(
 ) : ZLImageSimpleProxy() {
 
     @Volatile
-    private var myImage: ZLFileImage? = null
+    private var image: ZLFileImage? = null
 
     override val realImage: ZLFileImage?
-        get() = myImage
+        get() = image
 
     override fun getURI(): String = "cover:" + File.getPath()
 
     @Synchronized
     override fun synchronize() {
-        if (myImage == null) {
-            myImage = retrieveRealImage()
+        if (image == null) {
+            image = retrieveRealImage()
             setSynchronized()
         }
     }

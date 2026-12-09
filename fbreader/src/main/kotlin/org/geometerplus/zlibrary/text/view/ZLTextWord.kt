@@ -26,9 +26,9 @@ class ZLTextWord : ZLTextElement {
     val offset: Int
     val length: Int
 
-    private var myWidth: Int = -1
-    private var myMark: Mark? = null
-    private var myParagraphOffset: Int
+    private var width: Int = -1
+    private var mark: Mark? = null
+    private var paragraphOffset: Int
 
     constructor(word: String, paragraphOffset: Int) :
             this(word.toCharArray(), 0, word.length, paragraphOffset)
@@ -37,7 +37,7 @@ class ZLTextWord : ZLTextElement {
         this.data = data
         this.offset = offset
         this.length = length
-        myParagraphOffset = paragraphOffset
+        this.paragraphOffset = paragraphOffset
     }
 
     fun isASpace(): Boolean {
@@ -49,33 +49,33 @@ class ZLTextWord : ZLTextElement {
         return true
     }
 
-    fun getMark(): Mark? = myMark
+    fun getMark(): Mark? = mark
 
-    fun getParagraphOffset(): Int = myParagraphOffset
+    fun getParagraphOffset(): Int = paragraphOffset
 
     fun addMark(start: Int, length: Int) {
-        val mark = Mark(start, length)
-        val existingMark = myMark
+        val newMark = Mark(start, length)
+        val existingMark = mark
         if (existingMark == null || existingMark.Start > start) {
-            mark.setNext(existingMark)
-            myMark = mark
+            newMark.setNext(existingMark)
+            mark = newMark
         } else {
             var current = existingMark!!
             while (current.getNext() != null && current.getNext()!!.Start < start) {
                 current = current.getNext()!!
             }
-            mark.setNext(current.getNext())
-            current.setNext(mark)
+            newMark.setNext(current.getNext())
+            current.setNext(newMark)
         }
     }
 
     fun getWidth(context: ZLPaintContext): Int {
-        var width = myWidth
-        if (width <= 1) {
-            width = context.getStringWidth(data, offset, length)
-            myWidth = width
+        var computed = width
+        if (computed <= 1) {
+            computed = context.getStringWidth(data, offset, length)
+            width = computed
         }
-        return width
+        return computed
     }
 
     override fun toString(): String = getString()
@@ -86,12 +86,12 @@ class ZLTextWord : ZLTextElement {
         val Start: Int,
         val Length: Int,
     ) {
-        private var myNext: Mark? = null
+        private var next: Mark? = null
 
-        fun getNext(): Mark? = myNext
+        fun getNext(): Mark? = next
 
         internal fun setNext(mark: Mark?) {
-            myNext = mark
+            next = mark
         }
     }
 }

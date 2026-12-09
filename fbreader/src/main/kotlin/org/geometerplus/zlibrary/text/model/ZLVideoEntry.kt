@@ -20,11 +20,11 @@
 package org.geometerplus.zlibrary.text.model
 
 class ZLVideoEntry {
-    private val mySources: MutableMap<String, String> = HashMap()
+    private val sources: MutableMap<String, String> = HashMap()
 
     fun addSource(mime: String, path: String) {
-        mySources[mime] = path
+        sources[mime] = path
     }
 
-    fun sources(): Map<String, String> = mySources.toMap()
+    fun sources(): Map<String, String> = sources.toMap()
 }

@@ -36,17 +36,17 @@ class ZLTextPage {
 
     var paintState: Int = PaintStateEnum.NOTHING_TO_PAINT
 
-    private var myColumnWidth: Int = 0
-    private var myHeight: Int = 0
-    private var myTwoColumnView: Boolean = false
+    private var columnWidth: Int = 0
+    private var height: Int = 0
+    private var twoColumnView: Boolean = false
 
     fun setSize(columnWidth: Int, height: Int, twoColumnView: Boolean, keepEndNotStart: Boolean) {
-        if (myColumnWidth == columnWidth && myHeight == height && myColumnWidth == columnWidth) {
+        if (this.columnWidth == columnWidth && this.height == height && this.columnWidth == columnWidth) {
             return
         }
-        myColumnWidth = columnWidth
-        myHeight = height
-        myTwoColumnView = twoColumnView
+        this.columnWidth = columnWidth
+        this.height = height
+        this.twoColumnView = twoColumnView
 
         if (paintState != PaintStateEnum.NOTHING_TO_PAINT) {
             lineInfos.clear()
@@ -111,11 +111,11 @@ class ZLTextPage {
         paintState = PaintStateEnum.END_IS_KNOWN
     }
 
-    fun getTextWidth(): Int = myColumnWidth
+    fun getTextWidth(): Int = columnWidth
 
-    fun getTextHeight(): Int = myHeight
+    fun getTextHeight(): Int = height
 
-    fun twoColumnView(): Boolean = myTwoColumnView
+    fun twoColumnView(): Boolean = twoColumnView
 
     fun isEmptyPage(): Boolean {
         for (info in lineInfos) {
@@ -173,7 +173,7 @@ class ZLTextPage {
             cursor.reset()
             return
         }
-        var height = myHeight * percent / 100
+        var remaining = height * percent / 100
         var visibleLineOccured = false
         var info: ZLTextLineInfo? = null
         for (i in lineInfos) {
@@ -181,8 +181,8 @@ class ZLTextPage {
             if (info.isVisible) {
                 visibleLineOccured = true
             }
-            height -= info.height + info.descent + info.vSpaceAfter
-            if (visibleLineOccured && height <= 0) {
+            remaining -= info.height + info.descent + info.vSpaceAfter
+            if (visibleLineOccured && remaining <= 0) {
                 break
             }
         }

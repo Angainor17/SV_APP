@@ -28,21 +28,21 @@ import java.util.HashMap
 import java.util.TreeSet
 
 internal class ZLTextTeXHyphenator : ZLTextHyphenator() {
-    private val myPatternTable =
+    private val patternTable =
         HashMap<ZLTextTeXHyphenationPattern, ZLTextTeXHyphenationPattern>()
-    private var myMaxPatternLength: Int = 0
-    private var myLanguage: String? = null
-    private var myLanguageCodes: List<String>? = null
+    private var maxPatternLength: Int = 0
+    private var language: String? = null
+    private var languageCodes: List<String>? = null
 
     fun addPattern(pattern: ZLTextTeXHyphenationPattern) {
-        myPatternTable[pattern] = pattern
-        if (myMaxPatternLength < pattern.length()) {
-            myMaxPatternLength = pattern.length()
+        patternTable[pattern] = pattern
+        if (maxPatternLength < pattern.length()) {
+            maxPatternLength = pattern.length()
         }
     }
 
     override fun languageCodes(): List<String> {
-        var codes = myLanguageCodes
+        var codes = languageCodes
         if (codes == null) {
             val set = TreeSet<String>()
             val patternsFile = ZLResourceFile.createResourceFile("hyphenationPatterns")
@@ -55,37 +55,37 @@ internal class ZLTextTeXHyphenator : ZLTextHyphenator() {
 
             set.add("zh")
             codes = ArrayList(set)
-            myLanguageCodes = codes
+            languageCodes = codes
         }
 
         return Collections.unmodifiableList(codes)
     }
 
     override fun load(languageCode: String?) {
-        var language = languageCode
-        if (language == null || Language.OTHER_CODE == language) {
-            language = ZLLanguageUtil.defaultLanguageCode()
+        var code = languageCode
+        if (code == null || Language.OTHER_CODE == code) {
+            code = ZLLanguageUtil.defaultLanguageCode()
         }
-        if (language == null || language == myLanguage) {
+        if (code == null || code == language) {
             return
         }
-        myLanguage = language
+        language = code
         unload()
 
-        if (language != null) {
+        if (code != null) {
             ZLTextHyphenationReader(this).readQuietly(
-                ZLResourceFile.createResourceFile("hyphenationPatterns/$language.pattern")
+                ZLResourceFile.createResourceFile("hyphenationPatterns/$code.pattern")
             )
         }
     }
 
     override fun unload() {
-        myPatternTable.clear()
-        myMaxPatternLength = 0
+        patternTable.clear()
+        maxPatternLength = 0
     }
 
     override fun hyphenate(stringToHyphenate: CharArray, mask: BooleanArray, length: Int) {
-        if (myPatternTable.isEmpty()) {
+        if (patternTable.isEmpty()) {
             for (i in 0 until length - 1) {
                 mask[i] = false
             }
@@ -96,11 +96,11 @@ internal class ZLTextTeXHyphenator : ZLTextHyphenator() {
 
         val pattern = ZLTextTeXHyphenationPattern(stringToHyphenate, 0, length, false)
         for (offset in 0 until length - 1) {
-            var len = minOf(length - offset, myMaxPatternLength)
+            var len = minOf(length - offset, maxPatternLength)
             pattern.update(stringToHyphenate, offset, len)
             while (len > 0) {
                 pattern.reset(len)
-                val toApply = myPatternTable[pattern]
+                val toApply = patternTable[pattern]
                 if (toApply != null) {
                     toApply.apply(values, offset)
                 }

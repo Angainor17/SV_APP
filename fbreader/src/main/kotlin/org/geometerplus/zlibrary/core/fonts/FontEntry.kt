@@ -24,7 +24,7 @@ import java.util.HashMap
 
 class FontEntry private constructor(
     val Family: String,
-    private val myFileInfos: Array<FileInfo?>?
+    private val fileInfos: Array<FileInfo?>?
 ) {
 
     constructor(
@@ -37,16 +37,16 @@ class FontEntry private constructor(
 
     private constructor(family: String) : this(family, null)
 
-    fun isSystem(): Boolean = myFileInfos == null
+    fun isSystem(): Boolean = fileInfos == null
 
     fun fileInfo(bold: Boolean, italic: Boolean): FileInfo? =
-        myFileInfos?.get((if (bold) 1 else 0) + (if (italic) 2 else 0))
+        fileInfos?.get((if (bold) 1 else 0) + (if (italic) 2 else 0))
 
     override fun toString(): String {
         val builder = StringBuilder("FontEntry[")
         builder.append(Family)
-        if (myFileInfos != null) {
-            for (info in myFileInfos) {
+        if (fileInfos != null) {
+            for (info in fileInfos) {
                 builder.append(';').append(info?.Path ?: "null")
             }
         }
@@ -63,14 +63,14 @@ class FontEntry private constructor(
         if (!ComparisonUtil.equal(Family, other.Family)) {
             return false
         }
-        if (myFileInfos == null) {
-            return other.myFileInfos == null
+        if (fileInfos == null) {
+            return other.fileInfos == null
         }
-        if (other.myFileInfos == null) {
+        if (other.fileInfos == null) {
             return false
         }
-        for (i in myFileInfos.indices) {
-            if (!ComparisonUtil.equal(myFileInfos[i], other.myFileInfos[i])) {
+        for (i in fileInfos.indices) {
+            if (!ComparisonUtil.equal(fileInfos[i], other.fileInfos[i])) {
                 return false
             }
         }

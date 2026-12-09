@@ -23,8 +23,8 @@ import org.geometerplus.zlibrary.core.filesystem.tar.ZLTarEntryFile
 import java.util.Collections
 
 abstract class ZLArchiveEntryFile protected constructor(
-    protected val myParent: ZLFile,
-    protected val myName: String,
+    private val parent: ZLFile,
+    protected val name: String,
 ) : ZLFile() {
     init {
         init()
@@ -32,14 +32,14 @@ abstract class ZLArchiveEntryFile protected constructor(
 
     override fun isDirectory(): Boolean = false
 
-    override fun getPath(): String = myParent.getPath() + ":" + myName
+    override fun getPath(): String = parent.getPath() + ":" + name
 
-    override fun getLongName(): String = myName
+    override fun getLongName(): String = name
 
-    override fun getParent(): ZLFile = myParent
+    override fun getParent(): ZLFile = parent
 
     override fun getPhysicalFile(): ZLPhysicalFile? {
-        var ancestor: ZLFile? = myParent
+        var ancestor: ZLFile? = parent
         while (ancestor != null && ancestor !is ZLPhysicalFile) {
             ancestor = ancestor.getParent()
         }
@@ -79,7 +79,7 @@ abstract class ZLArchiveEntryFile protected constructor(
                 return null
             }
             val name = normalizeEntryName(entryName)
-            return when (archive.myArchiveType and ZLFile.ArchiveType.ARCHIVE) {
+            return when (archive.archiveType and ZLFile.ArchiveType.ARCHIVE) {
                 ZLFile.ArchiveType.ZIP -> ZLZipEntryFile(archive, name)
                 ZLFile.ArchiveType.TAR -> ZLTarEntryFile(archive, name)
                 else -> null
@@ -87,7 +87,7 @@ abstract class ZLArchiveEntryFile protected constructor(
         }
 
         fun archiveEntries(archive: ZLFile): List<ZLFile> =
-            when (archive.myArchiveType and ZLFile.ArchiveType.ARCHIVE) {
+            when (archive.archiveType and ZLFile.ArchiveType.ARCHIVE) {
                 ZLFile.ArchiveType.ZIP -> ZLZipEntryFile.archiveEntries(archive)
                 ZLFile.ArchiveType.TAR -> ZLTarEntryFile.archiveEntries(archive)
                 else -> Collections.emptyList()

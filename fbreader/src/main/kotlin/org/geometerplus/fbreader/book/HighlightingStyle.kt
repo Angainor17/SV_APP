@@ -24,29 +24,28 @@ import org.geometerplus.zlibrary.core.util.ZLColor
 class HighlightingStyle(
     val Id: Int,
     val LastUpdateTimestamp: Long,
-    name: String?,
+    private var name: String?,
     bgColor: ZLColor?,
     fgColor: ZLColor?
 ) {
-    private var myName: String? = name
-    private var myBackgroundColor: ZLColor? = bgColor
-    private var myForegroundColor: ZLColor? = fgColor
+    private var backgroundColor: ZLColor? = bgColor
+    private var foregroundColor: ZLColor? = fgColor
 
-    fun getNameOrNull(): String? = if (myName == "") null else myName
+    fun getNameOrNull(): String? = if (name == "") null else name
 
     fun setName(name: String?) {
-        myName = name
+        this.name = name
     }
 
-    fun getBackgroundColor(): ZLColor? = myBackgroundColor
+    fun getBackgroundColor(): ZLColor? = backgroundColor
 
     fun setBackgroundColor(bgColor: ZLColor?) {
-        myBackgroundColor = bgColor
+        backgroundColor = bgColor
     }
 
-    fun getForegroundColor(): ZLColor? = myForegroundColor
+    fun getForegroundColor(): ZLColor? = foregroundColor
 
     fun setForegroundColor(fgColor: ZLColor?) {
-        myForegroundColor = fgColor
+        foregroundColor = fgColor
     }
 }

@@ -26,7 +26,7 @@ import java.nio.charset.CharsetDecoder
 import java.nio.charset.CodingErrorAction
 
 class EncodingConverter(@JvmField val name: String) {
-    private val myDecoder: CharsetDecoder = Charset.forName(name).newDecoder()
+    private val decoder: CharsetDecoder = Charset.forName(name).newDecoder()
         .onMalformedInput(CodingErrorAction.REPLACE)
         .onUnmappableCharacter(CodingErrorAction.REPLACE)
 
@@ -35,11 +35,11 @@ class EncodingConverter(@JvmField val name: String) {
     fun convert(bytes: ByteArray, inOffset: Int, inLength: Int, out: CharArray): Int {
         val inBuffer = ByteBuffer.wrap(bytes, inOffset, inLength)
         val outBuffer = CharBuffer.wrap(out, 0, out.size)
-        myDecoder.decode(inBuffer, outBuffer, false)
+        decoder.decode(inBuffer, outBuffer, false)
         return outBuffer.position()
     }
 
     fun reset() {
-        myDecoder.reset()
+        decoder.reset()
     }
 }

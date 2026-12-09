@@ -31,41 +31,41 @@ abstract class PopupPanel(fbReader: FBReaderApp) : ZLApplication.PopupPanel(fbRe
     var startPosition: ZLTextWordCursor? = null
 
     @Volatile
-    protected var myWindow: SimplePopupWindow? = null
+    protected var window: SimplePopupWindow? = null
 
     @Volatile
-    private var myActivity: Activity? = null
+    private var activity: Activity? = null
 
     @Volatile
-    private var myRoot: RelativeLayout? = null
+    private var root: RelativeLayout? = null
 
     protected fun getReader(): FBReaderApp = Application as FBReaderApp
 
     public override fun show_() {
-        val activity = myActivity
-        if (activity != null) {
-            createControlPanel(activity, myRoot)
+        val currentActivity = activity
+        if (currentActivity != null) {
+            createControlPanel(currentActivity, root)
         }
-        val window = myWindow
-        if (window != null) {
-            window.show()
+        val currentWindow = window
+        if (currentWindow != null) {
+            currentWindow.show()
         }
     }
 
     public override fun hide_() {
-        val window = myWindow
-        if (window != null) {
-            window.hide()
+        val currentWindow = window
+        if (currentWindow != null) {
+            currentWindow.hide()
         }
     }
 
     private fun removeWindow(activity: Activity) {
-        val window = myWindow ?: return
-        if (activity === window.getContext()) {
-            val root = window.getParent() as ViewGroup
-            window.hide()
-            root.removeView(window)
-            myWindow = null
+        val currentWindow = window ?: return
+        if (activity === currentWindow.getContext()) {
+            val root = currentWindow.getParent() as ViewGroup
+            currentWindow.hide()
+            root.removeView(currentWindow)
+            window = null
         }
     }
 
@@ -85,8 +85,8 @@ abstract class PopupPanel(fbReader: FBReaderApp) : ZLApplication.PopupPanel(fbRe
     }
 
     fun setPanelInfo(activity: Activity, root: RelativeLayout?) {
-        myActivity = activity
-        myRoot = root
+        this.activity = activity
+        this.root = root
     }
 
     abstract fun createControlPanel(activity: Activity, root: RelativeLayout?)

@@ -28,20 +28,20 @@ import org.geometerplus.zlibrary.ui.android.view.ViewUtil
 import kotlin.math.abs
 
 class SlideAnimationProvider(bitmapManager: BitmapManager) : SimpleAnimationProvider(bitmapManager) {
-    private val myDarkPaint = Paint()
-    private val myPaint = Paint()
+    private val darkPaint = Paint()
+    private val paint = Paint()
 
     private fun setDarkFilter(visible: Int, full: Int) {
         var darkColorLevel = 145 + 100 * abs(visible) / full
-        val colorLevel = myColorLevel
+        val colorLevel = this.colorLevel
         if (colorLevel != null) {
             darkColorLevel = darkColorLevel * colorLevel / 0xFF
         }
-        ViewUtil.setColorLevel(myDarkPaint, darkColorLevel)
+        ViewUtil.setColorLevel(darkPaint, darkColorLevel)
     }
 
     override fun setFilter() {
-        ViewUtil.setColorLevel(myPaint, myColorLevel)
+        ViewUtil.setColorLevel(paint, colorLevel)
     }
 
     private fun drawShadowHorizontal(canvas: Canvas, left: Int, right: Int, dY: Int) {
@@ -57,7 +57,7 @@ class SlideAnimationProvider(bitmapManager: BitmapManager) : SimpleAnimationProv
         if (dY > 0) {
             gradient.setBounds(left, dY - 16, right, dY)
         } else {
-            gradient.setBounds(left, myHeight + dY, right, myHeight + dY + 16)
+            gradient.setBounds(left, height + dY, right, height + dY + 16)
         }
         gradient.draw(canvas)
     }
@@ -75,24 +75,24 @@ class SlideAnimationProvider(bitmapManager: BitmapManager) : SimpleAnimationProv
         if (dX > 0) {
             gradient.setBounds(dX - 16, top, dX, bottom)
         } else {
-            gradient.setBounds(myWidth + dX, top, myWidth + dX + 16, bottom)
+            gradient.setBounds(width + dX, top, width + dX + 16, bottom)
         }
         gradient.draw(canvas)
     }
 
     override fun drawInternal(canvas: Canvas) {
-        if (myDirection!!.IsHorizontal) {
-            val dX = myEndX - myStartX
-            setDarkFilter(dX, myWidth)
-            drawBitmapTo(canvas, 0, 0, myDarkPaint)
-            drawBitmapFrom(canvas, dX, 0, myPaint)
-            drawShadowVertical(canvas, 0, myHeight, dX)
+        if (direction!!.IsHorizontal) {
+            val dX = endX - startX
+            setDarkFilter(dX, width)
+            drawBitmapTo(canvas, 0, 0, darkPaint)
+            drawBitmapFrom(canvas, dX, 0, paint)
+            drawShadowVertical(canvas, 0, height, dX)
         } else {
-            val dY = myEndY - myStartY
-            setDarkFilter(dY, myHeight)
-            drawBitmapTo(canvas, 0, 0, myDarkPaint)
-            drawBitmapFrom(canvas, 0, dY, myPaint)
-            drawShadowHorizontal(canvas, 0, myWidth, dY)
+            val dY = endY - startY
+            setDarkFilter(dY, height)
+            drawBitmapTo(canvas, 0, 0, darkPaint)
+            drawBitmapFrom(canvas, 0, dY, paint)
+            drawShadowHorizontal(canvas, 0, width, dY)
         }
     }
 
@@ -114,20 +114,20 @@ class SlideAnimationProvider(bitmapManager: BitmapManager) : SimpleAnimationProv
     }
 
     override fun drawFooterBitmapInternal(canvas: Canvas, footerBitmap: Bitmap, voffset: Int) {
-        if (myDirection!!.IsHorizontal) {
-            val dX = myEndX - myStartX
-            setDarkFilter(dX, myWidth)
+        if (direction!!.IsHorizontal) {
+            val dX = endX - startX
+            setDarkFilter(dX, width)
             val h = footerBitmap.height
             if (dX > 0) {
-                drawBitmapInternal(canvas, footerBitmap, 0, dX, h, voffset, myDarkPaint)
-                drawBitmapInternal(canvas, footerBitmap, dX, myWidth, h, voffset, myPaint)
+                drawBitmapInternal(canvas, footerBitmap, 0, dX, h, voffset, darkPaint)
+                drawBitmapInternal(canvas, footerBitmap, dX, width, h, voffset, paint)
             } else {
-                drawBitmapInternal(canvas, footerBitmap, myWidth + dX, myWidth, h, voffset, myDarkPaint)
-                drawBitmapInternal(canvas, footerBitmap, 0, myWidth + dX, h, voffset, myPaint)
+                drawBitmapInternal(canvas, footerBitmap, width + dX, width, h, voffset, darkPaint)
+                drawBitmapInternal(canvas, footerBitmap, 0, width + dX, h, voffset, paint)
             }
             drawShadowVertical(canvas, voffset, voffset + h, dX)
         } else {
-            canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), myPaint)
+            canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), paint)
         }
     }
 }

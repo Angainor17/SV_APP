@@ -27,18 +27,11 @@ class Book(
     language: String?,
 ) : AbstractBook(id, title, encoding, language) {
 
-    private val myPath: String
+    private val path: String = path ?: throw IllegalArgumentException("Creating book with no file")
 
-    init {
-        if (path == null) {
-            throw IllegalArgumentException("Creating book with no file")
-        }
-        myPath = path
-    }
+    override fun getPath(): String = path
 
-    override fun getPath(): String = myPath
-
-    override fun hashCode(): Int = myPath.hashCode()
+    override fun hashCode(): Int = path.hashCode()
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {
@@ -47,6 +40,6 @@ class Book(
         if (other !is Book) {
             return false
         }
-        return myPath == other.myPath
+        return path == other.path
     }
 }

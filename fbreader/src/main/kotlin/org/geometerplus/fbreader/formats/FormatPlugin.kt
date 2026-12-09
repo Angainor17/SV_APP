@@ -34,11 +34,11 @@ abstract class FormatPlugin protected constructor(
 ) {
     val systemInfo: SystemInfo = systemInfo
 
-    private val myFileType: String = fileType
+    private val fileType: String = fileType
 
-    fun supportedFileType(): String = myFileType
+    fun supportedFileType(): String = fileType
 
-    fun name(): String = ZLResource.resource("format").getResource(myFileType).getValue()
+    fun name(): String = ZLResource.resource("format").getResource(fileType).getValue()
 
     open fun realBookFile(file: ZLFile): ZLFile = file
 

@@ -26,7 +26,7 @@ import java.util.TreeMap
 
 class FileTypeCollection private constructor() {
 
-    private val myTypes = TreeMap<String, FileType>()
+    private val types = TreeMap<String, FileType>()
 
     init {
         addType(FileTypeFB2())
@@ -43,12 +43,12 @@ class FileTypeCollection private constructor() {
     }
 
     private fun addType(type: FileType) {
-        myTypes[type.Id.lowercase(Locale.ROOT)] = type
+        types[type.Id.lowercase(Locale.ROOT)] = type
     }
 
-    fun types(): Collection<FileType> = myTypes.values
+    fun types(): Collection<FileType> = types.values
 
-    fun typeById(id: String): FileType? = myTypes[id.lowercase(Locale.ROOT)]
+    fun typeById(id: String): FileType? = types[id.lowercase(Locale.ROOT)]
 
     fun typeForFile(file: ZLFile): FileType? {
         for (type in types()) {

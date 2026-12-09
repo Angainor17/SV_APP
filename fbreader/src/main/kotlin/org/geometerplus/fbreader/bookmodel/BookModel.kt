@@ -42,20 +42,20 @@ class BookModel private constructor(book: Book) {
 
     val fontManager: FontManager = FontManager()
 
-    protected val myImageMap = HashMap<String, ZLImage>()
-    protected val myFootnotes = HashMap<String, ZLTextModel>()
-    protected var myInternalHyperlinks: CachedCharStorage? = null
-    protected var myBookTextModel: ZLTextModel? = null
-    private var myResolver: LabelResolver? = null
-    private var myCurrentTree: TOCTree = tocTree
+    protected val imageMap = HashMap<String, ZLImage>()
+    protected val footnotes = HashMap<String, ZLTextModel>()
+    protected var internalHyperlinks: CachedCharStorage? = null
+    private var bookTextModel: ZLTextModel? = null
+    private var resolver: LabelResolver? = null
+    private var currentTree: TOCTree = tocTree
 
     fun setLabelResolver(resolver: LabelResolver) {
-        myResolver = resolver
+        this.resolver = resolver
     }
 
     fun getLabel(id: String): Label? {
         var label = getLabelInternal(id)
-        val resolver = myResolver
+        val resolver = this.resolver
         if (label == null && resolver != null) {
             for (candidate in resolver.getCandidates(id)) {
                 label = getLabelInternal(candidate)
@@ -102,42 +102,42 @@ class BookModel private constructor(book: Book) {
             id, language, paragraphsNumber,
             entryIndices, entryOffsets,
             paragraphLenghts, textSizes, paragraphKinds,
-            directoryName, fileExtension, blocksNumber, myImageMap, fontManager,
+            directoryName, fileExtension, blocksNumber, imageMap, fontManager,
         )
 
     fun setBookTextModel(model: ZLTextModel) {
-        myBookTextModel = model
+        bookTextModel = model
     }
 
     fun setFootnoteModel(model: ZLTextModel) {
-        myFootnotes[model.getId()!!] = model
+        footnotes[model.getId()!!] = model
     }
 
     val textModel: ZLTextModel?
-        get() = myBookTextModel
+        get() = bookTextModel
 
-    fun getFootnoteModel(id: String): ZLTextModel? = myFootnotes[id]
+    fun getFootnoteModel(id: String): ZLTextModel? = footnotes[id]
 
     fun addImage(id: String, image: ZLImage) {
-        myImageMap[id] = image
+        imageMap[id] = image
     }
 
     fun initInternalHyperlinks(directoryName: String, fileExtension: String, blocksNumber: Int) {
-        myInternalHyperlinks = CachedCharStorage(directoryName, fileExtension, blocksNumber)
+        internalHyperlinks = CachedCharStorage(directoryName, fileExtension, blocksNumber)
     }
 
     fun addTOCItem(text: String, reference: Int) {
-        myCurrentTree = TOCTree(myCurrentTree)
-        myCurrentTree.text = text
-        myCurrentTree.setReference(myBookTextModel, reference)
+        currentTree = TOCTree(currentTree)
+        currentTree.text = text
+        currentTree.setReference(bookTextModel, reference)
     }
 
     fun leaveTOCItem() {
-        myCurrentTree = myCurrentTree.parent ?: tocTree
+        currentTree = currentTree.parent ?: tocTree
     }
 
     private fun getLabelInternal(id: String): Label? {
-        val storage = myInternalHyperlinks!!
+        val storage = internalHyperlinks!!
         val len = id.length
         val size = storage.size()
         for (i in 0 until size) {

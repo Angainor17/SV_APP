@@ -30,10 +30,10 @@ import java.util.HashMap
 import java.util.Locale
 
 abstract class ZLFile : InputStreamHolder {
-    internal var myArchiveType: Int = 0
-    private var myExtension: String = ""
-    private var myShortName: String = ""
-    private var myIsCached: Boolean = false
+    internal var archiveType: Int = 0
+    private var extension: String = ""
+    private var shortName: String = ""
+    private var isCached: Boolean = false
 
     companion object {
         private val ourCachedFiles = HashMap<String, ZLFile>()
@@ -99,7 +99,7 @@ abstract class ZLFile : InputStreamHolder {
             val index = current.lastIndexOf(':')
             if (index > 1) {
                 val archive = createFileByPath(current.substring(0, index))
-                if (archive != null && archive.myArchiveType != 0) {
+                if (archive != null && archive.archiveType != 0) {
                     return ZLArchiveEntryFile.createArchiveEntryFile(archive, current.substring(index + 1))
                 }
             }
@@ -110,36 +110,36 @@ abstract class ZLFile : InputStreamHolder {
     protected fun init() {
         val name = getLongName()
         val index = name.lastIndexOf('.')
-        myExtension =
+        extension =
             if (index > 0) name.substring(index + 1).lowercase(Locale.ROOT).intern() else ""
-        myShortName = name.substring(name.lastIndexOf('/') + 1)
+        shortName = name.substring(name.lastIndexOf('/') + 1)
 
         /*
         if (lowerCaseName.endsWith(".gz")) {
-            myNameWithoutExtension = myNameWithoutExtension.substring(0, myNameWithoutExtension.length() - 3);
+            nameWithoutExtension = nameWithoutExtension.substring(0, nameWithoutExtension.length() - 3);
             lowerCaseName = lowerCaseName.substring(0, lowerCaseName.length() - 3);
-            myArchiveType = myArchiveType | ArchiveType.GZIP;
+            archiveType = archiveType | ArchiveType.GZIP;
         }
         if (lowerCaseName.endsWith(".bz2")) {
-            myNameWithoutExtension = myNameWithoutExtension.substring(0, myNameWithoutExtension.length() - 4);
+            nameWithoutExtension = nameWithoutExtension.substring(0, nameWithoutExtension.length() - 4);
             lowerCaseName = lowerCaseName.substring(0, lowerCaseName.length() - 4);
-            myArchiveType = myArchiveType | ArchiveType.BZIP2;
+            archiveType = archiveType | ArchiveType.BZIP2;
         }
         */
-        var archiveType = ArchiveType.NONE
-        if (myExtension === "zip") {
-            archiveType = archiveType or ArchiveType.ZIP
-        } else if (myExtension === "oebzip") {
-            archiveType = archiveType or ArchiveType.ZIP
-        } else if (myExtension === "epub") {
-            archiveType = archiveType or ArchiveType.ZIP
-        } else if (myExtension === "tar") {
-            archiveType = archiveType or ArchiveType.TAR
+        var detectedType = ArchiveType.NONE
+        if (extension === "zip") {
+            detectedType = detectedType or ArchiveType.ZIP
+        } else if (extension === "oebzip") {
+            detectedType = detectedType or ArchiveType.ZIP
+        } else if (extension === "epub") {
+            detectedType = detectedType or ArchiveType.ZIP
+        } else if (extension === "tar") {
+            detectedType = detectedType or ArchiveType.TAR
             //} else if (lowerCaseName.endsWith(".tgz")) {
-            //nothing to-do myNameWithoutExtension = myNameWithoutExtension.substr(0, myNameWithoutExtension.length() - 3) + "tar";
-            //myArchiveType = myArchiveType | ArchiveType.TAR | ArchiveType.GZIP;
+            //nothing to-do nameWithoutExtension = nameWithoutExtension.substr(0, nameWithoutExtension.length() - 3) + "tar";
+            //archiveType = archiveType | ArchiveType.TAR | ArchiveType.GZIP;
         }
-        myArchiveType = archiveType
+        archiveType = detectedType
     }
 
     abstract fun size(): Long
@@ -175,15 +175,15 @@ abstract class ZLFile : InputStreamHolder {
 
     open fun isReadable(): Boolean = true
 
-    fun isCompressed(): Boolean = 0 != (myArchiveType and ArchiveType.COMPRESSED)
+    fun isCompressed(): Boolean = 0 != (archiveType and ArchiveType.COMPRESSED)
 
-    fun isArchive(): Boolean = 0 != (myArchiveType and ArchiveType.ARCHIVE)
+    fun isArchive(): Boolean = 0 != (archiveType and ArchiveType.ARCHIVE)
 
     abstract fun getLongName(): String
 
-    fun getShortName(): String = myShortName
+    fun getShortName(): String = shortName
 
-    fun getExtension(): String = myExtension
+    fun getExtension(): String = extension
 
     protected open fun directoryEntries(): List<ZLFile> = Collections.emptyList()
 
@@ -212,15 +212,15 @@ abstract class ZLFile : InputStreamHolder {
 
     override fun toString(): String = "ZLFile [" + getPath() + "]"
 
-    internal fun isCached(): Boolean = myIsCached
+    internal fun isCached(): Boolean = isCached
 
     fun setCached(cached: Boolean) {
-        myIsCached = cached
+        isCached = cached
         if (cached) {
             ourCachedFiles[getPath()] = this
         } else {
             ourCachedFiles.remove(getPath())
-            if (0 != (myArchiveType and ArchiveType.ZIP)) {
+            if (0 != (archiveType and ArchiveType.ZIP)) {
                 ZLZipEntryFile.removeFromCache(this)
             }
         }

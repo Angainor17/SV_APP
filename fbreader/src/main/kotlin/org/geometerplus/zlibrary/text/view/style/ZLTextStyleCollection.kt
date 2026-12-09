@@ -29,16 +29,16 @@ import java.util.Collections
 class ZLTextStyleCollection(screen: String) {
     val screen: String = screen
 
-    private val myDescriptionList: List<ZLTextNGStyleDescription>
-    private val myDescriptionMap = arrayOfNulls<ZLTextNGStyleDescription>(256)
-    private var myBaseStyle: ZLTextBaseStyle? = null
+    private val descriptionList: List<ZLTextNGStyleDescription>
+    private val descriptionMap = arrayOfNulls<ZLTextNGStyleDescription>(256)
+    private var loadedBaseStyle: ZLTextBaseStyle? = null
 
     init {
         val descriptions =
             SimpleCSSReader().read(ZLResourceFile.createResourceFile("default/styles.css"))
-        myDescriptionList = Collections.unmodifiableList(ArrayList(descriptions.values))
+        descriptionList = Collections.unmodifiableList(ArrayList(descriptions.values))
         for (entry in descriptions.entries) {
-            myDescriptionMap[entry.key and 0xFF] = entry.value
+            descriptionMap[entry.key and 0xFF] = entry.value
         }
         XmlUtil.parseQuietly(
             ZLResourceFile.createResourceFile("default/styles.xml"),
@@ -47,12 +47,12 @@ class ZLTextStyleCollection(screen: String) {
     }
 
     val baseStyle: ZLTextBaseStyle
-        get() = myBaseStyle!!
+        get() = loadedBaseStyle!!
 
-    fun getDescriptionList(): List<ZLTextNGStyleDescription> = myDescriptionList
+    fun getDescriptionList(): List<ZLTextNGStyleDescription> = descriptionList
 
     fun getDescription(kind: Byte): ZLTextNGStyleDescription? =
-        myDescriptionMap[kind.toInt() and 0xFF]
+        descriptionMap[kind.toInt() and 0xFF]
 
     private inner class TextStyleReader : DefaultHandler() {
         private fun intValue(attributes: Attributes, name: String, defaultValue: Int): Int {
@@ -73,7 +73,7 @@ class ZLTextStyleCollection(screen: String) {
             attributes: Attributes,
         ) {
             if ("base" == localName && screen == attributes.getValue("screen")) {
-                myBaseStyle = ZLTextBaseStyle(
+                loadedBaseStyle = ZLTextBaseStyle(
                     screen,
                     attributes.getValue("family"),
                     intValue(attributes, "fontSize", 0),

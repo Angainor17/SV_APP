@@ -26,19 +26,19 @@ class ZLTextHyperlink(
     val Type: Byte,
     val Id: String?
 ) {
-    private var myElementIndexes: MutableList<Int>? = null
+    private var elementIndexes: MutableList<Int>? = null
 
     fun addElementIndex(elementIndex: Int) {
-        var indexes = myElementIndexes
+        var indexes = elementIndexes
         if (indexes == null) {
             indexes = LinkedList()
-            myElementIndexes = indexes
+            elementIndexes = indexes
         }
         indexes.add(elementIndex)
     }
 
     fun elementIndexes(): List<Int> {
-        val indexes = myElementIndexes ?: return emptyList()
+        val indexes = elementIndexes ?: return emptyList()
         return Collections.unmodifiableList(indexes)
     }
 

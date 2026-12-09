@@ -24,19 +24,19 @@ import org.geometerplus.zlibrary.core.util.MimeType
 
 class SimpleFileType(
     id: String,
-    private val myExtension: String,
-    private val myMimeTypes: List<MimeType>
+    private val extension: String,
+    private val mimeTypes: List<MimeType>
 ) : FileType(id) {
 
     override fun acceptsFile(file: ZLFile): Boolean =
-        myExtension.equals(file.getExtension(), ignoreCase = true)
+        extension.equals(file.getExtension(), ignoreCase = true)
 
-    override fun mimeTypes(): List<MimeType> = myMimeTypes
+    override fun mimeTypes(): List<MimeType> = mimeTypes
 
     override fun mimeType(file: ZLFile): MimeType =
-        if (acceptsFile(file)) myMimeTypes[0] else MimeType.NULL
+        if (acceptsFile(file)) mimeTypes[0] else MimeType.NULL
 
-    override fun defaultExtension(mime: MimeType): String = myExtension
+    override fun defaultExtension(mime: MimeType): String = extension
 
     override fun toString(): String = "SimpleFileType [$Id]"
 }

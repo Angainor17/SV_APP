@@ -44,33 +44,32 @@ import kotlin.math.max
 import kotlin.math.min
 
 abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(application) {
-    val mySelection: ZLTextSelection = ZLTextSelection(this)
-    private val myLineInfoCache = HashMap<ZLTextLineInfo?, ZLTextLineInfo?>()
-    private val myHighlightings: MutableSet<ZLTextHighlighting> =
+    val selection: ZLTextSelection = ZLTextSelection(this)
+    private val lineInfoCache = HashMap<ZLTextLineInfo?, ZLTextLineInfo?>()
+    private val highlightings: MutableSet<ZLTextHighlighting> =
         Collections.synchronizedSet(
             TreeSet<ZLTextHighlighting>()
         )
-    private val myLettersBuffer = CharArray(512)
-    var myCurrentPage: ZLTextPage = ZLTextPage()
+    private val lettersBuffer = CharArray(512)
+    var currentPage: ZLTextPage = ZLTextPage()
     var rtlDetected: Boolean = false
     var rtlMode: Boolean = false
-    private var myModel: ZLTextModel? = null
-    private var myScrollingMode = 0
-    private var myOverlappingValue = 0
-    private var myPreviousPage = ZLTextPage()
-    private var myNextPage = ZLTextPage()
-    private var myOutlinedRegionSoul: Soul? = null
-    private var myShowOutline = true
-    private var myCursorManager: CursorManager? = null
-    private var myLettersBufferLength = 0
-    private var myLettersModel: ZLTextModel? = null
-    private var myCharWidth = -1f
+    private var scrollingMode = 0
+    private var overlappingValue = 0
+    private var previousPage = ZLTextPage()
+    private var nextPage = ZLTextPage()
+    private var outlinedRegionSoul: Soul? = null
+    private var showOutline = true
+    private var cursorManager: CursorManager? = null
+    private var lettersBufferLength = 0
+    private var lettersModel: ZLTextModel? = null
+    private var charWidth = -1f
 
     @Volatile
-    private var myCachedWord: ZLTextWord? = null
+    private var cachedWord: ZLTextWord? = null
 
     @Volatile
-    private var myCachedInfo: ZLTextHyphenationInfo? = null
+    private var cachedInfo: ZLTextHyphenationInfo? = null
 
     /**
      * Индекс марки, к которой курсор перешёл при последнем search()/findNext()/findPrevious(),
@@ -80,25 +79,24 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         private set
 
     @set:Synchronized
-    open var model: ZLTextModel?
-        get() = myModel
-        set(model) {
-            myCursorManager =
-                if (model != null) CursorManager(model, this.extensionManager) else null
+    open var model: ZLTextModel? = null
+        set(value) {
+            cursorManager =
+                if (value != null) CursorManager(value, this.extensionManager) else null
 
-            mySelection.clear()
-            myHighlightings.clear()
+            selection.clear()
+            highlightings.clear()
 
-            myModel = model
-            myCurrentPage.reset()
-            myPreviousPage.reset()
-            myNextPage.reset()
-            if (myModel != null) {
-                val paragraphsNumber = myModel!!.getParagraphsNumber()
+            field = value
+            currentPage.reset()
+            previousPage.reset()
+            nextPage.reset()
+            if (value != null) {
+                val paragraphsNumber = value.getParagraphsNumber()
                 if (paragraphsNumber > 0) {
-                    myCurrentPage.moveStartCursor(myCursorManager!!.get(0)!!)
+                    currentPage.moveStartCursor(cursorManager!!.get(0)!!)
                 }
-                val ln = myModel!!.getLanguage()
+                val ln = value.getLanguage()
                 if (ln != null) rtlMode =
                     ln.startsWith("ar") || ln.startsWith("ps") || ln.startsWith("fa") || ln.startsWith(
                         "iw"
@@ -110,18 +108,18 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     val startCursor: ZLTextWordCursor
         get() {
-            if (myCurrentPage.startCursor.isNull()) {
-                preparePaintInfo(myCurrentPage)
+            if (currentPage.startCursor.isNull()) {
+                preparePaintInfo(currentPage)
             }
-            return myCurrentPage.startCursor
+            return currentPage.startCursor
         }
 
     val endCursor: ZLTextWordCursor
         get() {
-            if (myCurrentPage.endCursor.isNull()) {
-                preparePaintInfo(myCurrentPage)
+            if (currentPage.endCursor.isNull()) {
+                preparePaintInfo(currentPage)
             }
-            return myCurrentPage.endCursor
+            return currentPage.endCursor
         }
 
     @Synchronized
@@ -130,34 +128,34 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
             return
         }
 
-        myPreviousPage.reset()
-        myNextPage.reset()
+        previousPage.reset()
+        nextPage.reset()
         var doRepaint = false
-        if (myCurrentPage.startCursor.isNull()) {
+        if (currentPage.startCursor.isNull()) {
             doRepaint = true
-            preparePaintInfo(myCurrentPage)
+            preparePaintInfo(currentPage)
         }
-        if (myCurrentPage.startCursor.isNull()) {
+        if (currentPage.startCursor.isNull()) {
             return
         }
-        if (myCurrentPage.startCursor.paragraphIndex != mark.paragraphIndex ||
-            myCurrentPage.startCursor.getMark()!!.compareTo(mark) > 0
+        if (currentPage.startCursor.paragraphIndex != mark.paragraphIndex ||
+            currentPage.startCursor.getMark()!!.compareTo(mark) > 0
         ) {
             doRepaint = true
             gotoPosition(mark.paragraphIndex, 0, 0)
-            preparePaintInfo(myCurrentPage)
+            preparePaintInfo(currentPage)
         }
-        if (myCurrentPage.endCursor.isNull()) {
-            preparePaintInfo(myCurrentPage)
+        if (currentPage.endCursor.isNull()) {
+            preparePaintInfo(currentPage)
         }
-        while (mark.compareTo(myCurrentPage.endCursor.getMark()!!) > 0) {
+        while (mark.compareTo(currentPage.endCursor.getMark()!!) > 0) {
             doRepaint = true
             turnPage(true, ScrollingMode.NO_OVERLAPPING, 0)
-            preparePaintInfo(myCurrentPage)
+            preparePaintInfo(currentPage)
         }
         if (doRepaint) {
-            if (myCurrentPage.startCursor.isNull()) {
-                preparePaintInfo(myCurrentPage)
+            if (currentPage.startCursor.isNull()) {
+                preparePaintInfo(currentPage)
             }
             Application.getViewWidget()!!.reset()
             Application.getViewWidget()!!.repaint()
@@ -166,31 +164,31 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     fun gotoHighlighting(highlighting: ZLTextHighlighting) {
-        myPreviousPage.reset()
-        myNextPage.reset()
+        previousPage.reset()
+        nextPage.reset()
         var doRepaint = false
-        if (myCurrentPage.startCursor.isNull()) {
+        if (currentPage.startCursor.isNull()) {
             doRepaint = true
-            preparePaintInfo(myCurrentPage)
+            preparePaintInfo(currentPage)
         }
-        if (myCurrentPage.startCursor.isNull()) {
+        if (currentPage.startCursor.isNull()) {
             return
         }
-        if (!highlighting.intersects(myCurrentPage)) {
+        if (!highlighting.intersects(currentPage)) {
             gotoPosition(highlighting.getStartPosition()!!.paragraphIndex, 0, 0)
-            preparePaintInfo(myCurrentPage)
+            preparePaintInfo(currentPage)
         }
-        if (myCurrentPage.endCursor.isNull()) {
-            preparePaintInfo(myCurrentPage)
+        if (currentPage.endCursor.isNull()) {
+            preparePaintInfo(currentPage)
         }
-        while (!highlighting.intersects(myCurrentPage)) {
+        while (!highlighting.intersects(currentPage)) {
             doRepaint = true
             turnPage(true, ScrollingMode.NO_OVERLAPPING, 0)
-            preparePaintInfo(myCurrentPage)
+            preparePaintInfo(currentPage)
         }
         if (doRepaint) {
-            if (myCurrentPage.startCursor.isNull()) {
-                preparePaintInfo(myCurrentPage)
+            if (currentPage.startCursor.isNull()) {
+                preparePaintInfo(currentPage)
             }
             Application.getViewWidget()!!.reset()
             Application.getViewWidget()!!.repaint()
@@ -205,29 +203,29 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         backward: Boolean,
         thisSectionOnly: Boolean
     ): Int {
-        if (myModel == null || text.length == 0) {
+        if (model == null || text.length == 0) {
             return 0
         }
         val startIndex = 0
-        val endIndex = myModel!!.getParagraphsNumber()
+        val endIndex = model!!.getParagraphsNumber()
         if (thisSectionOnly) {
             // TODO: implement
         }
-        val count = myModel!!.search(text, startIndex, endIndex, ignoreCase)
-        myPreviousPage.reset()
-        myNextPage.reset()
+        val count = model!!.search(text, startIndex, endIndex, ignoreCase)
+        previousPage.reset()
+        nextPage.reset()
         this.searchMarkIndex = -1
-        if (!myCurrentPage.startCursor.isNull()) {
+        if (!currentPage.startCursor.isNull()) {
             rebuildPaintInfo()
             if (count > 0) {
-                val mark = myCurrentPage.startCursor.getMark()
+                val mark = currentPage.startCursor.getMark()
                 val target =
-                    if (wholeText) (if (backward) myModel!!.getLastMark() else myModel!!.getFirstMark()) else (if (backward) myModel!!.getPreviousMark(
+                    if (wholeText) (if (backward) model!!.getLastMark() else model!!.getFirstMark()) else (if (backward) model!!.getPreviousMark(
                         mark!!
-                    ) else myModel!!.getNextMark(mark!!))
+                    ) else model!!.getNextMark(mark!!))
                 gotoMark(target)
                 if (target != null) {
-                    this.searchMarkIndex = myModel!!.getMarks().indexOf(target)
+                    this.searchMarkIndex = model!!.getMarks().indexOf(target)
                 }
             }
             Application.getViewWidget()!!.reset()
@@ -237,42 +235,42 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     fun canFindNext(): Boolean {
-        val end = myCurrentPage.endCursor
-        return !end.isNull() && (myModel != null) && (myModel!!.getNextMark(end.getMark()!!) != null)
+        val end = currentPage.endCursor
+        return !end.isNull() && (model != null) && (model!!.getNextMark(end.getMark()!!) != null)
     }
 
     @Synchronized
     fun findNext() {
-        val end = myCurrentPage.endCursor
+        val end = currentPage.endCursor
         if (!end.isNull()) {
-            val target = myModel!!.getNextMark(end.getMark()!!)
+            val target = model!!.getNextMark(end.getMark()!!)
             gotoMark(target)
             if (target != null) {
-                this.searchMarkIndex = myModel!!.getMarks().indexOf(target)
+                this.searchMarkIndex = model!!.getMarks().indexOf(target)
             }
         }
     }
 
     fun canFindPrevious(): Boolean {
-        val start = myCurrentPage.startCursor
-        return !start.isNull() && (myModel != null) && (myModel!!.getPreviousMark(start.getMark()!!) != null)
+        val start = currentPage.startCursor
+        return !start.isNull() && (model != null) && (model!!.getPreviousMark(start.getMark()!!) != null)
     }
 
     @Synchronized
     fun findPrevious() {
-        val start = myCurrentPage.startCursor
+        val start = currentPage.startCursor
         if (!start.isNull()) {
-            val target = myModel!!.getPreviousMark(start.getMark()!!)
+            val target = model!!.getPreviousMark(start.getMark()!!)
             gotoMark(target)
             if (target != null) {
-                this.searchMarkIndex = myModel!!.getMarks().indexOf(target)
+                this.searchMarkIndex = model!!.getMarks().indexOf(target)
             }
         }
     }
 
     fun clearFindResults() {
         if (!findResultsAreEmpty()) {
-            myModel!!.removeAllMarks()
+            model!!.removeAllMarks()
             rebuildPaintInfo()
             Application.getViewWidget()!!.reset()
             Application.getViewWidget()!!.repaint()
@@ -280,7 +278,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     fun findResultsAreEmpty(): Boolean {
-        return myModel == null || myModel!!.getMarks().isEmpty()
+        return model == null || model!!.getMarks().isEmpty()
     }
 
     @Synchronized
@@ -288,42 +286,42 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         when (pageIndex) {
             PageIndex.current -> {}
             PageIndex.previous -> {
-                val swap = myNextPage
-                myNextPage = myCurrentPage
-                myCurrentPage = myPreviousPage
-                myPreviousPage = swap
-                myPreviousPage.reset()
-                if (myCurrentPage.paintState == PaintStateEnum.NOTHING_TO_PAINT) {
-                    preparePaintInfo(myNextPage)
-                    myCurrentPage.endCursor.setCursor(myNextPage.startCursor)
-                    myCurrentPage.paintState = PaintStateEnum.END_IS_KNOWN
-                } else if (!myCurrentPage.endCursor.isNull() && !myNextPage.startCursor.isNull() && !myCurrentPage.endCursor.samePositionAs(
-                        myNextPage.startCursor
+                val swap = nextPage
+                nextPage = currentPage
+                currentPage = previousPage
+                previousPage = swap
+                previousPage.reset()
+                if (currentPage.paintState == PaintStateEnum.NOTHING_TO_PAINT) {
+                    preparePaintInfo(nextPage)
+                    currentPage.endCursor.setCursor(nextPage.startCursor)
+                    currentPage.paintState = PaintStateEnum.END_IS_KNOWN
+                } else if (!currentPage.endCursor.isNull() && !nextPage.startCursor.isNull() && !currentPage.endCursor.samePositionAs(
+                        nextPage.startCursor
                     )
                 ) {
-                    myNextPage.reset()
-                    myNextPage.startCursor.setCursor(myCurrentPage.endCursor)
-                    myNextPage.paintState = PaintStateEnum.START_IS_KNOWN
+                    nextPage.reset()
+                    nextPage.startCursor.setCursor(currentPage.endCursor)
+                    nextPage.paintState = PaintStateEnum.START_IS_KNOWN
                     Application.getViewWidget()!!.reset()
                 }
             }
 
             PageIndex.next -> {
-                val swap = myPreviousPage
-                myPreviousPage = myCurrentPage
-                myCurrentPage = myNextPage
-                myNextPage = swap
-                myNextPage.reset()
-                when (myCurrentPage.paintState) {
+                val swap = previousPage
+                previousPage = currentPage
+                currentPage = nextPage
+                nextPage = swap
+                nextPage.reset()
+                when (currentPage.paintState) {
                     PaintStateEnum.NOTHING_TO_PAINT -> {
-                        preparePaintInfo(myPreviousPage)
-                        myCurrentPage.startCursor.setCursor(myPreviousPage.endCursor)
-                        myCurrentPage.paintState = PaintStateEnum.START_IS_KNOWN
+                        preparePaintInfo(previousPage)
+                        currentPage.startCursor.setCursor(previousPage.endCursor)
+                        currentPage.paintState = PaintStateEnum.START_IS_KNOWN
                     }
 
                     PaintStateEnum.READY -> {
-                        myNextPage.startCursor.setCursor(myCurrentPage.endCursor)
-                        myNextPage.paintState = PaintStateEnum.START_IS_KNOWN
+                        nextPage.startCursor.setCursor(currentPage.endCursor)
+                        nextPage.paintState = PaintStateEnum.START_IS_KNOWN
                     }
                 }
             }
@@ -332,8 +330,8 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     fun removeHighlightings(type: Class<out ZLTextHighlighting?>): Boolean {
         var result = false
-        synchronized(myHighlightings) {
-            val it = myHighlightings.iterator()
+        synchronized(highlightings) {
+            val it = highlightings.iterator()
             while (it.hasNext()) {
                 val h = it.next()
                 if (type.isInstance(h)) {
@@ -351,13 +349,13 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     fun addHighlighting(h: ZLTextHighlighting?) {
-        myHighlightings.add(h!!)
+        highlightings.add(h!!)
         Application.getViewWidget()!!.reset()
         Application.getViewWidget()!!.repaint()
     }
 
     fun addHighlightings(hilites: MutableCollection<ZLTextHighlighting>) {
-        myHighlightings.addAll(hilites)
+        highlightings.addAll(hilites)
         Application.getViewWidget()!!.reset()
         Application.getViewWidget()!!.repaint()
     }
@@ -372,20 +370,20 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     protected fun moveSelectionCursorTo(which: SelectionCursor.Which, x: Int, y: Int) {
         var y = y
         y -= getTextStyleCollection().baseStyle.getFontSize() / 2
-        mySelection.setCursorInMovement(which, x, y)
-        mySelection.expandTo(myCurrentPage, x, y)
+        selection.setCursorInMovement(which, x, y)
+        selection.expandTo(currentPage, x, y)
         Application.getViewWidget()!!.reset()
         Application.getViewWidget()!!.repaint()
     }
 
     protected open fun releaseSelectionCursor() {
-        mySelection.stop()
+        selection.stop()
         Application.getViewWidget()!!.reset()
         Application.getViewWidget()!!.repaint()
     }
 
     protected val selectionCursorInMovement: SelectionCursor.Which?
-        get() = mySelection.getCursorInMovement()
+        get() = selection.getCursorInMovement()
 
     private fun getSelectionCursorPoint(
         page: ZLTextPage,
@@ -395,15 +393,15 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
             return null
         }
 
-        if (which == mySelection.getCursorInMovement()) {
-            return mySelection.getCursorInMovementPoint()
+        if (which == selection.getCursorInMovement()) {
+            return selection.getCursorInMovementPoint()
         }
 
         if (which == SelectionCursor.Which.Left) {
-            if (mySelection.hasPartBeforePage(page)) {
+            if (selection.hasPartBeforePage(page)) {
                 return null
             }
-            val area = mySelection.getStartArea(page)
+            val area = selection.getStartArea(page)
             if (area != null) {
                 return ZLTextSelection.Point(
                     if (rtlMode) area.XEnd else area.XStart,
@@ -411,10 +409,10 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
                 )
             }
         } else {
-            if (mySelection.hasPartAfterPage(page)) {
+            if (selection.hasPartAfterPage(page)) {
                 return null
             }
-            val area = mySelection.getEndArea(page)
+            val area = selection.getEndArea(page)
             if (area != null) {
                 return ZLTextSelection.Point(
                     if (rtlMode) area.XStart else area.XEnd,
@@ -426,7 +424,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     private fun distance2ToCursor(x: Int, y: Int, which: SelectionCursor.Which?): Float {
-        val point = getSelectionCursorPoint(myCurrentPage, which)
+        val point = getSelectionCursorPoint(currentPage, which)
         if (point == null) {
             return Float.MAX_VALUE
         }
@@ -440,7 +438,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     protected fun findSelectionCursor(x: Int, y: Int, maxDistance2: Float): SelectionCursor.Which? {
-        if (mySelection.isEmpty()) {
+        if (selection.isEmpty()) {
             return null
         }
 
@@ -481,32 +479,32 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
             context.clear(getBackgroundColor()!!)
         }
 
-        if (myModel == null || myModel!!.getParagraphsNumber() == 0) {
+        if (model == null || model!!.getParagraphsNumber() == 0) {
             return
         }
 
         val page: ZLTextPage
         when (pageIndex) {
-            PageIndex.current -> page = myCurrentPage
+            PageIndex.current -> page = currentPage
             PageIndex.previous -> {
-                page = myPreviousPage
-                if (myPreviousPage.paintState == PaintStateEnum.NOTHING_TO_PAINT) {
-                    preparePaintInfo(myCurrentPage)
-                    myPreviousPage.endCursor.setCursor(myCurrentPage.startCursor)
-                    myPreviousPage.paintState = PaintStateEnum.END_IS_KNOWN
+                page = previousPage
+                if (previousPage.paintState == PaintStateEnum.NOTHING_TO_PAINT) {
+                    preparePaintInfo(currentPage)
+                    previousPage.endCursor.setCursor(currentPage.startCursor)
+                    previousPage.paintState = PaintStateEnum.END_IS_KNOWN
                 }
             }
 
             PageIndex.next -> {
-                page = myNextPage
-                if (myNextPage.paintState == PaintStateEnum.NOTHING_TO_PAINT) {
-                    preparePaintInfo(myCurrentPage)
-                    myNextPage.startCursor.setCursor(myCurrentPage.endCursor)
-                    myNextPage.paintState = PaintStateEnum.START_IS_KNOWN
+                page = nextPage
+                if (nextPage.paintState == PaintStateEnum.NOTHING_TO_PAINT) {
+                    preparePaintInfo(currentPage)
+                    nextPage.startCursor.setCursor(currentPage.endCursor)
+                    nextPage.paintState = PaintStateEnum.START_IS_KNOWN
                 }
             }
 
-            else -> page = myCurrentPage
+            else -> page = currentPage
         }
 
         page.textElementMap.clear()
@@ -581,7 +579,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         }
 
         val outlinedElementRegion = getOutlinedRegion(page)
-        if (outlinedElementRegion != null && myShowOutline) {
+        if (outlinedElementRegion != null && showOutline) {
             context.setLineColor(getSelectionBackgroundColor()!!)
             outlinedElementRegion.hull().draw(context, Hull.DrawMode.Outline)
         }
@@ -592,10 +590,10 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     private fun getPage(pageIndex: PageIndex): ZLTextPage {
         when (pageIndex) {
-            PageIndex.current -> return myCurrentPage
-            PageIndex.previous -> return myPreviousPage
-            PageIndex.next -> return myNextPage
-            else -> return myCurrentPage
+            PageIndex.current -> return currentPage
+            PageIndex.previous -> return previousPage
+            PageIndex.next -> return nextPage
+            else -> return currentPage
         }
     }
 
@@ -607,20 +605,20 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     protected fun sizeOfTextBeforeParagraph(paragraphIndex: Int): Int {
-        return if (myModel != null) myModel!!.getTextLength(paragraphIndex - 1) else 0
+        return if (model != null) model!!.getTextLength(paragraphIndex - 1) else 0
     }
 
     @Synchronized
     protected fun sizeOfFullText(): Int {
-        if (myModel == null || myModel!!.getParagraphsNumber() == 0) {
+        if (model == null || model!!.getParagraphsNumber() == 0) {
             return 1
         }
-        return myModel!!.getTextLength(myModel!!.getParagraphsNumber() - 1)
+        return model!!.getTextLength(model!!.getParagraphsNumber() - 1)
     }
 
     @Synchronized
     private fun getCurrentCharNumber(pageIndex: PageIndex, startNotEndOfPage: Boolean): Int {
-        if (myModel == null || myModel!!.getParagraphsNumber() == 0) {
+        if (model == null || model!!.getParagraphsNumber() == 0) {
             return 0
         }
         val page = getPage(pageIndex)
@@ -630,7 +628,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         } else {
             var end = sizeOfTextBeforeCursor(page.endCursor)
             if (end == -1) {
-                end = myModel!!.getTextLength(myModel!!.getParagraphsNumber() - 1) - 1
+                end = model!!.getTextLength(model!!.getParagraphsNumber() - 1) - 1
             }
             return max(1, end)
         }
@@ -665,18 +663,18 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
             return -1
         }
         val paragraphIndex = paragraphCursor.index
-        var sizeOfText = myModel!!.getTextLength(paragraphIndex - 1)
+        var sizeOfText = model!!.getTextLength(paragraphIndex - 1)
         val paragraphLength = paragraphCursor.getParagraphLength()
         if (paragraphLength > 0) {
             sizeOfText +=
-                ((myModel!!.getTextLength(paragraphIndex) - sizeOfText)
+                ((model!!.getTextLength(paragraphIndex) - sizeOfText)
                         * wordCursor.elementIndex
                         / paragraphLength)
         }
         return sizeOfText
     }
 
-    // Can be called only when (myModel.getParagraphsNumber() != 0)
+    // Can be called only when (model.getParagraphsNumber() != 0)
     @Synchronized
     private fun computeCharsPerPage(): Float {
         setTextStyle(getTextStyleCollection().baseStyle)
@@ -684,8 +682,8 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         val textWidth = getTextColumnWidth()
         val textHeight = getTextAreaHeight()
 
-        val num = myModel!!.getParagraphsNumber()
-        val totalTextSize = myModel!!.getTextLength(num - 1)
+        val num = model!!.getParagraphsNumber()
+        val totalTextSize = model!!.getTextLength(num - 1)
         val charsPerParagraph = (totalTextSize.toFloat()) / num
 
         val charWidth = computeCharWidth()
@@ -708,7 +706,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     private fun computeTextPageNumber(textSize: Int): Int {
-        if (myModel == null || myModel!!.getParagraphsNumber() == 0) {
+        if (model == null || model!!.getParagraphsNumber() == 0) {
             return 1
         }
 
@@ -718,46 +716,46 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     private fun computeCharWidth(): Float {
-        if (myLettersModel !== myModel) {
-            myLettersModel = myModel
-            myLettersBufferLength = 0
-            myCharWidth = -1f
+        if (lettersModel !== model) {
+            lettersModel = model
+            lettersBufferLength = 0
+            charWidth = -1f
 
             var paragraph = 0
-            val textSize = myModel!!.getTextLength(myModel!!.getParagraphsNumber() - 1)
-            if (textSize > myLettersBuffer.size) {
+            val textSize = model!!.getTextLength(model!!.getParagraphsNumber() - 1)
+            if (textSize > lettersBuffer.size) {
                 paragraph =
-                    myModel!!.findParagraphByTextLength((textSize - myLettersBuffer.size) / 2)
+                    model!!.findParagraphByTextLength((textSize - lettersBuffer.size) / 2)
             }
-            while (paragraph < myModel!!.getParagraphsNumber()
-                && myLettersBufferLength < myLettersBuffer.size
+            while (paragraph < model!!.getParagraphsNumber()
+                && lettersBufferLength < lettersBuffer.size
             ) {
-                val it = myModel!!.getParagraph(paragraph++)!!.iterator()
-                while (myLettersBufferLength < myLettersBuffer.size && it!!.next()) {
+                val it = model!!.getParagraph(paragraph++)!!.iterator()
+                while (lettersBufferLength < lettersBuffer.size && it!!.next()) {
                     if (it.getType() == ZLTextParagraph.Entry.TEXT) {
                         val len = min(
                             it.getTextLength(),
-                            myLettersBuffer.size - myLettersBufferLength
+                            lettersBuffer.size - lettersBufferLength
                         )
                         System.arraycopy(
                             it.getTextData(), it.getTextOffset(),
-                            myLettersBuffer, myLettersBufferLength, len
+                            lettersBuffer, lettersBufferLength, len
                         )
-                        myLettersBufferLength += len
+                        lettersBufferLength += len
                     }
                 }
             }
 
-            if (myLettersBufferLength == 0) {
-                myLettersBufferLength = min(myLettersBuffer.size, ourDefaultLetters.size)
-                System.arraycopy(ourDefaultLetters, 0, myLettersBuffer, 0, myLettersBufferLength)
+            if (lettersBufferLength == 0) {
+                lettersBufferLength = min(lettersBuffer.size, ourDefaultLetters.size)
+                System.arraycopy(ourDefaultLetters, 0, lettersBuffer, 0, lettersBufferLength)
             }
         }
 
-        if (myCharWidth < 0f) {
-            myCharWidth = computeCharWidth(myLettersBuffer, myLettersBufferLength)
+        if (charWidth < 0f) {
+            charWidth = computeCharWidth(lettersBuffer, lettersBufferLength)
         }
-        return myCharWidth
+        return charWidth
     }
 
     private fun computeCharWidth(pattern: CharArray, length: Int): Float {
@@ -773,8 +771,8 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
             return PagePosition(current, total)
         }
 
-        preparePaintInfo(myCurrentPage)
-        var cursor = myCurrentPage.startCursor
+        preparePaintInfo(currentPage)
+        var cursor = currentPage.startCursor
         if (cursor == null || cursor.isNull()) {
             return PagePosition(current, total)
         }
@@ -782,10 +780,10 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         if (cursor.isStartOfText()) {
             current = 1
         } else {
-            var prevCursor = myPreviousPage.startCursor
+            var prevCursor = previousPage.startCursor
             if (prevCursor == null || prevCursor.isNull()) {
-                preparePaintInfo(myPreviousPage)
-                prevCursor = myPreviousPage.startCursor
+                preparePaintInfo(previousPage)
+                prevCursor = previousPage.startCursor
             }
             if (prevCursor != null && !prevCursor.isNull()) {
                 current = if (prevCursor.isStartOfText()) 2 else 3
@@ -793,15 +791,15 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         }
 
         total = current
-        cursor = myCurrentPage.endCursor
+        cursor = currentPage.endCursor
         if (cursor == null || cursor.isNull()) {
             return PagePosition(current, total)
         }
         if (!cursor.isEndOfText()) {
-            var nextCursor = myNextPage.endCursor
+            var nextCursor = nextPage.endCursor
             if (nextCursor == null || nextCursor.isNull()) {
-                preparePaintInfo(myNextPage)
-                nextCursor = myNextPage.endCursor
+                preparePaintInfo(nextPage)
+                nextCursor = nextPage.endCursor
             }
             if (nextCursor != null) {
                 total += if (nextCursor.isEndOfText()) 1 else 2
@@ -819,7 +817,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     open fun gotoPage(page: Int) {
-        if (myModel == null || myModel!!.getParagraphsNumber() == 0) {
+        if (model == null || model!!.getParagraphsNumber() == 0) {
             return
         }
 
@@ -827,18 +825,18 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         val textSize = page * factor
 
         var intTextSize = textSize.toInt()
-        var paragraphIndex = myModel!!.findParagraphByTextLength(intTextSize)
+        var paragraphIndex = model!!.findParagraphByTextLength(intTextSize)
 
-        if (paragraphIndex > 0 && myModel!!.getTextLength(paragraphIndex) > intTextSize) {
+        if (paragraphIndex > 0 && model!!.getTextLength(paragraphIndex) > intTextSize) {
             --paragraphIndex
         }
-        intTextSize = myModel!!.getTextLength(paragraphIndex)
+        intTextSize = model!!.getTextLength(paragraphIndex)
 
-        var sizeOfTextBefore = myModel!!.getTextLength(paragraphIndex - 1)
+        var sizeOfTextBefore = model!!.getTextLength(paragraphIndex - 1)
         while (paragraphIndex > 0 && intTextSize == sizeOfTextBefore) {
             --paragraphIndex
             intTextSize = sizeOfTextBefore
-            sizeOfTextBefore = myModel!!.getTextLength(paragraphIndex - 1)
+            sizeOfTextBefore = model!!.getTextLength(paragraphIndex - 1)
         }
 
         val paragraphLength = intTextSize - sizeOfTextBefore
@@ -847,8 +845,8 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         if (paragraphLength == 0) {
             wordIndex = 0
         } else {
-            preparePaintInfo(myCurrentPage)
-            val cursor = ZLTextWordCursor(myCurrentPage.endCursor)
+            preparePaintInfo(currentPage)
+            val cursor = ZLTextWordCursor(currentPage.endCursor)
             cursor.moveToParagraph(paragraphIndex)
             wordIndex = cursor.getParagraphCursor()!!.getParagraphLength()
         }
@@ -867,11 +865,11 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     private fun findHilites(page: ZLTextPage): MutableList<ZLTextHighlighting> {
         val hilites = LinkedList<ZLTextHighlighting>()
-        if (mySelection.intersects(page)) {
-            hilites.add(mySelection)
+        if (selection.intersects(page)) {
+            hilites.add(selection)
         }
-        synchronized(myHighlightings) {
-            for (h in myHighlightings) {
+        synchronized(highlightings) {
+            for (h in highlightings) {
                 if (h.intersects(page)) {
                     hilites.add(h)
                 }
@@ -1100,11 +1098,11 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     private fun getHyphenationInfo(word: ZLTextWord): ZLTextHyphenationInfo {
-        if (myCachedWord != word) {
-            myCachedWord = word
-            myCachedInfo = Instance().getInfo(word)
+        if (cachedWord != word) {
+            cachedWord = word
+            cachedInfo = Instance().getInfo(word)
         }
-        return myCachedInfo!!
+        return cachedInfo!!
     }
 
     private fun processTextLine(
@@ -1136,7 +1134,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     ): ZLTextLineInfo {
         val context = getContext()
         val info = ZLTextLineInfo(paragraphCursor, startIndex, startCharIndex, getTextStyle())
-        val cachedInfo = myLineInfoCache.get(info)
+        val cachedInfo = lineInfoCache.get(info)
         if (cachedInfo != null) {
             cachedInfo.adjust(previousInfo)
             applyStyleChanges(paragraphCursor, startIndex, cachedInfo.endElementIndex)
@@ -1355,7 +1353,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         }
 
         if (info.endElementIndex != endIndex || endIndex == info.paragraphCursorLength) {
-            myLineInfoCache.put(info, info)
+            lineInfoCache.put(info, info)
         }
 
         return info
@@ -1511,14 +1509,14 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     fun turnPage(forward: Boolean, scrollingMode: Int, value: Int) {
-        preparePaintInfo(myCurrentPage)
-        myPreviousPage.reset()
-        myNextPage.reset()
-        if (myCurrentPage.paintState == PaintStateEnum.READY) {
-            myCurrentPage.paintState =
+        preparePaintInfo(currentPage)
+        previousPage.reset()
+        nextPage.reset()
+        if (currentPage.paintState == PaintStateEnum.READY) {
+            currentPage.paintState =
                 if (forward) PaintStateEnum.TO_SCROLL_FORWARD else PaintStateEnum.TO_SCROLL_BACKWARD
-            myScrollingMode = scrollingMode
-            myOverlappingValue = value
+            this.scrollingMode = scrollingMode
+            overlappingValue = value
         }
     }
 
@@ -1531,13 +1529,13 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     fun gotoPosition(paragraphIndex: Int, wordIndex: Int, charIndex: Int) {
-        if (myModel != null && myModel!!.getParagraphsNumber() > 0) {
+        if (model != null && model!!.getParagraphsNumber() > 0) {
             Application.getViewWidget()!!.reset()
-            myCurrentPage.moveStartCursor(paragraphIndex, wordIndex, charIndex)
-            myPreviousPage.reset()
-            myNextPage.reset()
-            preparePaintInfo(myCurrentPage)
-            if (myCurrentPage.isEmptyPage()) {
+            currentPage.moveStartCursor(paragraphIndex, wordIndex, charIndex)
+            previousPage.reset()
+            nextPage.reset()
+            preparePaintInfo(currentPage)
+            if (currentPage.isEmptyPage()) {
                 turnPage(true, ScrollingMode.NO_OVERLAPPING, 0)
             }
         }
@@ -1545,12 +1543,12 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
     @Synchronized
     private fun gotoPositionByEnd(paragraphIndex: Int, wordIndex: Int, charIndex: Int) {
-        if (myModel != null && myModel!!.getParagraphsNumber() > 0) {
-            myCurrentPage.moveEndCursor(paragraphIndex, wordIndex, charIndex)
-            myPreviousPage.reset()
-            myNextPage.reset()
-            preparePaintInfo(myCurrentPage)
-            if (myCurrentPage.isEmptyPage()) {
+        if (model != null && model!!.getParagraphsNumber() > 0) {
+            currentPage.moveEndCursor(paragraphIndex, wordIndex, charIndex)
+            previousPage.reset()
+            nextPage.reset()
+            preparePaintInfo(currentPage)
+            if (currentPage.isEmptyPage()) {
                 turnPage(false, ScrollingMode.NO_OVERLAPPING, 0)
             }
         }
@@ -1559,20 +1557,20 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     @Synchronized
     fun gotoPosition(start: ZLTextPosition, end: ZLTextPosition?) {
         Application.getViewWidget()!!.reset()
-        myCurrentPage.startCursor.moveTo(start)
-        if (end == null) myCurrentPage.endCursor.reset()
-        else myCurrentPage.endCursor.moveTo(end)
-        myCurrentPage.paintState = PaintStateEnum.START_IS_KNOWN
-        myPreviousPage.reset()
-        myNextPage.reset()
-        preparePaintInfo(myCurrentPage)
+        currentPage.startCursor.moveTo(start)
+        if (end == null) currentPage.endCursor.reset()
+        else currentPage.endCursor.moveTo(end)
+        currentPage.paintState = PaintStateEnum.START_IS_KNOWN
+        previousPage.reset()
+        nextPage.reset()
+        preparePaintInfo(currentPage)
     }
 
     @Synchronized
     fun preparePaintInfo() {
-        myPreviousPage.reset()
-        myNextPage.reset()
-        preparePaintInfo(myCurrentPage)
+        previousPage.reset()
+        nextPage.reset()
+        preparePaintInfo(currentPage)
     }
 
     @Synchronized
@@ -1581,7 +1579,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
             getTextColumnWidth(),
             getTextAreaHeight(),
             twoColumnView(),
-            page == myPreviousPage
+            page == previousPage
         )
 
         if (page.paintState == PaintStateEnum.NOTHING_TO_PAINT || page.paintState == PaintStateEnum.READY) {
@@ -1589,7 +1587,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         }
         val oldState = page.paintState
 
-        val cache = myLineInfoCache
+        val cache = lineInfoCache
         for (info in page.lineInfos) {
             cache.put(info, info)
         }
@@ -1597,15 +1595,15 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         when (page.paintState) {
             PaintStateEnum.TO_SCROLL_FORWARD -> if (!page.endCursor.isEndOfText()) {
                 val startCursor = ZLTextWordCursor()
-                when (myScrollingMode) {
+                when (scrollingMode) {
                     ScrollingMode.NO_OVERLAPPING -> {}
                     ScrollingMode.KEEP_LINES -> page.findLineFromEnd(
                         startCursor,
-                        myOverlappingValue
+                        overlappingValue
                     )
 
                     ScrollingMode.SCROLL_LINES -> {
-                        page.findLineFromStart(startCursor, myOverlappingValue)
+                        page.findLineFromStart(startCursor, overlappingValue)
                         if (startCursor.isEndOfParagraph) {
                             startCursor.nextParagraph()
                         }
@@ -1613,7 +1611,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
 
                     ScrollingMode.SCROLL_PERCENTAGE -> page.findPercentFromStart(
                         startCursor,
-                        myOverlappingValue
+                        overlappingValue
                     )
                 }
 
@@ -1625,7 +1623,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
                 if (!startCursor.isNull()) {
                     val endCursor = ZLTextWordCursor()
                     buildInfos(page, startCursor, endCursor)
-                    if (!page.isEmptyPage() && (myScrollingMode != ScrollingMode.KEEP_LINES || !endCursor.samePositionAs(
+                    if (!page.isEmptyPage() && (scrollingMode != ScrollingMode.KEEP_LINES || !endCursor.samePositionAs(
                             page.endCursor
                         ))
                     ) {
@@ -1642,14 +1640,14 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
             }
 
             PaintStateEnum.TO_SCROLL_BACKWARD -> if (!page.startCursor.isStartOfText()) {
-                when (myScrollingMode) {
+                when (scrollingMode) {
                     ScrollingMode.NO_OVERLAPPING -> page.startCursor.setCursor(
                         findStartOfPrevousPage(page, page.startCursor)
                     )
 
                     ScrollingMode.KEEP_LINES -> {
                         val endCursor = ZLTextWordCursor()
-                        page.findLineFromStart(endCursor, myOverlappingValue)
+                        page.findLineFromStart(endCursor, overlappingValue)
                         if (!endCursor.isNull() && endCursor.samePositionAs(page.endCursor)) {
                             page.findLineFromEnd(endCursor, 1)
                         }
@@ -1680,7 +1678,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
                             page,
                             page.startCursor,
                             SizeUnit.Companion.LINE_UNIT,
-                            myOverlappingValue
+                            overlappingValue
                         )
                     )
 
@@ -1689,7 +1687,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
                             page,
                             page.startCursor,
                             SizeUnit.Companion.PIXEL_UNIT,
-                            page.getTextHeight() * myOverlappingValue / 100
+                            page.getTextHeight() * overlappingValue / 100
                         )
                     )
                 }
@@ -1720,14 +1718,14 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         }
         page.paintState = PaintStateEnum.READY
         // TODO: cache?
-        myLineInfoCache.clear()
+        lineInfoCache.clear()
 
-        if (page == myCurrentPage) {
+        if (page == currentPage) {
             if (oldState != PaintStateEnum.START_IS_KNOWN) {
-                myPreviousPage.reset()
+                previousPage.reset()
             }
             if (oldState != PaintStateEnum.END_IS_KNOWN) {
-                myNextPage.reset()
+                nextPage.reset()
             }
         }
     }
@@ -1736,31 +1734,31 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         resetMetrics()
         rebuildPaintInfo()
         Application.getViewWidget()!!.reset()
-        myCharWidth = -1f
+        charWidth = -1f
     }
 
     @Synchronized
     protected fun rebuildPaintInfo() {
-        myPreviousPage.reset()
-        myNextPage.reset()
-        if (myCursorManager != null) {
-            myCursorManager!!.evictAll()
+        previousPage.reset()
+        nextPage.reset()
+        if (cursorManager != null) {
+            cursorManager!!.evictAll()
         }
 
-        if (myCurrentPage.paintState != PaintStateEnum.NOTHING_TO_PAINT) {
-            myCurrentPage.lineInfos.clear()
-            if (!myCurrentPage.startCursor.isNull()) {
-                myCurrentPage.startCursor.rebuild()
-                myCurrentPage.endCursor.reset()
-                myCurrentPage.paintState = PaintStateEnum.START_IS_KNOWN
-            } else if (!myCurrentPage.endCursor.isNull()) {
-                myCurrentPage.endCursor.rebuild()
-                myCurrentPage.startCursor.reset()
-                myCurrentPage.paintState = PaintStateEnum.END_IS_KNOWN
+        if (currentPage.paintState != PaintStateEnum.NOTHING_TO_PAINT) {
+            currentPage.lineInfos.clear()
+            if (!currentPage.startCursor.isNull()) {
+                currentPage.startCursor.rebuild()
+                currentPage.endCursor.reset()
+                currentPage.paintState = PaintStateEnum.START_IS_KNOWN
+            } else if (!currentPage.endCursor.isNull()) {
+                currentPage.endCursor.rebuild()
+                currentPage.startCursor.reset()
+                currentPage.paintState = PaintStateEnum.END_IS_KNOWN
             }
         }
 
-        myLineInfoCache.clear()
+        lineInfoCache.clear()
     }
 
     private fun infoSize(info: ZLTextLineInfo, unit: Int): Int {
@@ -1885,7 +1883,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     protected fun getElementByCoordinates(x: Int, y: Int): ZLTextElementArea? {
-        return myCurrentPage.textElementMap.binarySearch(x, y)
+        return currentPage.textElementMap.binarySearch(x, y)
     }
 
     fun outlineRegion(region: ZLTextRegion?) {
@@ -1893,29 +1891,29 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     fun outlineRegion(soul: Soul?) {
-        myShowOutline = true
-        myOutlinedRegionSoul = soul
+        showOutline = true
+        outlinedRegionSoul = soul
     }
 
     open fun hideOutline() {
-        myShowOutline = false
+        showOutline = false
         Application.getViewWidget()!!.reset()
     }
 
     private fun getOutlinedRegion(page: ZLTextPage): ZLTextRegion? {
-        return page.textElementMap.getRegion(myOutlinedRegionSoul)
+        return page.textElementMap.getRegion(outlinedRegionSoul)
     }
 
     val outlinedRegion: ZLTextRegion?
-        get() = getOutlinedRegion(myCurrentPage)
+        get() = getOutlinedRegion(currentPage)
 
     protected fun findHighlighting(x: Int, y: Int, maxDistance: Int): ZLTextHighlighting? {
         val region = findRegion(x, y, maxDistance, ZLTextRegion.AnyRegionFilter)
         if (region == null) {
             return null
         }
-        synchronized(myHighlightings) {
-            for (h in myHighlightings) {
+        synchronized(highlightings) {
+            for (h in highlightings) {
                 if (h.getBackgroundColor() != null && h.intersects(region)) {
                     return h
                 }
@@ -1934,23 +1932,23 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
         maxDistance: Int,
         filter: ZLTextRegion.Filter
     ): ZLTextRegion? {
-        return myCurrentPage.textElementMap.findRegion(x, y, maxDistance, filter)
+        return currentPage.textElementMap.findRegion(x, y, maxDistance, filter)
     }
 
     fun findRegionsPair(x: Int, y: Int, filter: ZLTextRegion.Filter): RegionPair {
-        return myCurrentPage.textElementMap.findRegionsPair(x, y, getColumnIndex(x), filter)
+        return currentPage.textElementMap.findRegionsPair(x, y, getColumnIndex(x), filter)
     }
 
     /*
 	public void resetRegionPointer() {
-		myOutlinedRegionSoul = null;
-		myShowOutline = true;
+		outlinedRegionSoul = null;
+		showOutline = true;
 	}
 */
     protected fun initSelection(x: Int, y: Int): Boolean {
         var y = y
         y -= getTextStyleCollection().baseStyle.getFontSize() / 2
-        if (!mySelection.start(x, y)) {
+        if (!selection.start(x, y)) {
             return false
         }
         Application.getViewWidget()!!.reset()
@@ -1959,62 +1957,62 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     fun clearSelection() {
-        if (mySelection.clear()) {
+        if (selection.clear()) {
             Application.getViewWidget()!!.reset()
             Application.getViewWidget()!!.repaint()
         }
     }
 
     val selectionHighlighting: ZLTextHighlighting
-        get() = mySelection
+        get() = selection
 
     open val selectionStartY: Int
         get() {
-            if (mySelection.isEmpty()) {
+            if (selection.isEmpty()) {
                 return 0
             }
-            val selectionStartArea = mySelection.getStartArea(myCurrentPage)
+            val selectionStartArea = selection.getStartArea(currentPage)
             if (selectionStartArea != null) {
                 return selectionStartArea.YStart
             }
-            if (mySelection.hasPartBeforePage(myCurrentPage)) {
-                val firstArea = myCurrentPage.textElementMap.getFirstArea()
+            if (selection.hasPartBeforePage(currentPage)) {
+                val firstArea = currentPage.textElementMap.getFirstArea()
                 return if (firstArea != null) firstArea.YStart else 0
             } else {
-                val lastArea = myCurrentPage.textElementMap.getLastArea()
+                val lastArea = currentPage.textElementMap.getLastArea()
                 return if (lastArea != null) lastArea.YEnd else 0
             }
         }
 
     open val selectionEndY: Int
         get() {
-            if (mySelection.isEmpty()) {
+            if (selection.isEmpty()) {
                 return 0
             }
-            val selectionEndArea = mySelection.getEndArea(myCurrentPage)
+            val selectionEndArea = selection.getEndArea(currentPage)
             if (selectionEndArea != null) {
                 return selectionEndArea.YEnd
             }
-            if (mySelection.hasPartAfterPage(myCurrentPage)) {
-                val lastArea = myCurrentPage.textElementMap.getLastArea()
+            if (selection.hasPartAfterPage(currentPage)) {
+                val lastArea = currentPage.textElementMap.getLastArea()
                 return if (lastArea != null) lastArea.YEnd else 0
             } else {
-                val firstArea = myCurrentPage.textElementMap.getFirstArea()
+                val firstArea = currentPage.textElementMap.getFirstArea()
                 return if (firstArea != null) firstArea.YStart else 0
             }
         }
 
     val selectionStartPosition: ZLTextPosition?
-        get() = mySelection.getStartPosition()
+        get() = selection.getStartPosition()
 
     val selectionEndPosition: ZLTextPosition?
-        get() = mySelection.getEndPosition()
+        get() = selection.getEndPosition()
 
     val isSelectionEmpty: Boolean
-        get() = mySelection.isEmpty()
+        get() = selection.isEmpty()
 
     fun nextRegion(direction: ZLViewEnums.Direction, filter: ZLTextRegion.Filter): ZLTextRegion? {
-        return myCurrentPage.textElementMap.nextRegion(this.outlinedRegion, direction, filter)
+        return currentPage.textElementMap.nextRegion(this.outlinedRegion, direction, filter)
     }
 
     public override fun canScroll(index: PageIndex): Boolean {
@@ -2034,7 +2032,7 @@ abstract class ZLTextView(application: ZLApplication) : ZLTextViewBase(applicati
     }
 
     fun cursor(index: Int): ZLTextParagraphCursor? {
-        return myCursorManager!!.get(index)
+        return cursorManager!!.get(index)
     }
 
     protected abstract val extensionManager: ExtensionElementManager?

@@ -25,7 +25,7 @@ import org.geometerplus.zlibrary.core.image.ZLImageProxy
 import org.geometerplus.zlibrary.core.image.ZLStreamImage
 
 class ZLAndroidImageManager : ZLImageManager() {
-    private var myLoader: ZLAndroidImageLoader? = null
+    private var loader: ZLAndroidImageLoader? = null
 
     override fun getImageData(image: ZLImage): ZLAndroidImageData? = when {
         image is ZLImageProxy -> image.realImage?.let { getImageData(it) }
@@ -40,9 +40,9 @@ class ZLAndroidImageManager : ZLImageManager() {
         image: ZLImageProxy,
         postLoadingRunnable: Runnable?,
     ) {
-        if (myLoader == null) {
-            myLoader = ZLAndroidImageLoader()
+        if (loader == null) {
+            loader = ZLAndroidImageLoader()
         }
-        myLoader!!.startImageLoading(synchronizer, image, postLoadingRunnable)
+        loader!!.startImageLoading(synchronizer, image, postLoadingRunnable)
     }
 }

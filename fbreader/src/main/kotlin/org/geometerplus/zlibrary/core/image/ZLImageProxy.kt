@@ -21,18 +21,18 @@ package org.geometerplus.zlibrary.core.image
 
 abstract class ZLImageProxy : ZLImage {
     @Volatile
-    private var myIsSynchronized: Boolean = false
+    private var synchronizedFlag: Boolean = false
 
     val isSynchronized: Boolean
         get() {
-            if (myIsSynchronized && isOutdated()) {
-                myIsSynchronized = false
+            if (synchronizedFlag && isOutdated()) {
+                synchronizedFlag = false
             }
-            return myIsSynchronized
+            return synchronizedFlag
         }
 
     protected fun setSynchronized() {
-        myIsSynchronized = true
+        synchronizedFlag = true
     }
 
     protected open fun isOutdated(): Boolean = false

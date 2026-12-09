@@ -22,17 +22,17 @@ package org.geometerplus.zlibrary.core.view
 import org.geometerplus.zlibrary.core.application.ZLApplication
 
 abstract class ZLView protected constructor(val Application: ZLApplication) : ZLViewEnums {
-    private var myViewContext: ZLPaintContext = DummyPaintContext()
+    private var viewContext: ZLPaintContext = DummyPaintContext()
 
-    fun getContext(): ZLPaintContext = myViewContext
+    fun getContext(): ZLPaintContext = viewContext
 
     protected fun setContext(context: ZLPaintContext) {
-        myViewContext = context
+        viewContext = context
     }
 
-    fun getContextWidth(): Int = myViewContext.getWidth()
+    fun getContextWidth(): Int = viewContext.getWidth()
 
-    fun getContextHeight(): Int = myViewContext.getHeight()
+    fun getContextHeight(): Int = viewContext.getHeight()
 
     abstract val footerArea: FooterArea?
 

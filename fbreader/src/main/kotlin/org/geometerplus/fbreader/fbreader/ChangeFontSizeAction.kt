@@ -21,12 +21,12 @@ package org.geometerplus.fbreader.fbreader
 
 import org.geometerplus.zlibrary.core.options.ZLIntegerRangeOption
 
-internal class ChangeFontSizeAction(fbreader: FBReaderApp, private val myDelta: Int) :
+internal class ChangeFontSizeAction(fbreader: FBReaderApp, private val delta: Int) :
     FBAction(fbreader) {
     override fun run(vararg params: Any?) {
         val option: ZLIntegerRangeOption =
             Reader.viewOptions.textStyleCollection.baseStyle.fontSizeOption
-        option.setValue(option.getValue() + myDelta)
+        option.setValue(option.getValue() + delta)
         Reader.clearTextCaches()
         Reader.getViewWidget()!!.repaint()
     }

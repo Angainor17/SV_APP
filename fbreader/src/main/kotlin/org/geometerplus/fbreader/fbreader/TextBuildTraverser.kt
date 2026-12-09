@@ -25,10 +25,10 @@ import org.geometerplus.zlibrary.text.view.ZLTextView
 import org.geometerplus.zlibrary.text.view.ZLTextWord
 
 class TextBuildTraverser(view: ZLTextView) : ZLTextTraverser(view) {
-    protected val myBuffer: StringBuilder = StringBuilder()
+    protected val buffer: StringBuilder = StringBuilder()
 
     override fun processWord(word: ZLTextWord) {
-        myBuffer.append(word.data, word.offset, word.length)
+        buffer.append(word.data, word.offset, word.length)
     }
 
     override fun processControlElement(control: ZLTextControlElement) {
@@ -36,17 +36,17 @@ class TextBuildTraverser(view: ZLTextView) : ZLTextTraverser(view) {
     }
 
     override fun processSpace() {
-        myBuffer.append(" ")
+        buffer.append(" ")
     }
 
     override fun processNbSpace() {
-        myBuffer.append(" ")
+        buffer.append(" ")
     }
 
     override fun processEndOfParagraph() {
-        myBuffer.append("\n")
+        buffer.append("\n")
     }
 
     val text: String
-        get() = myBuffer.toString()
+        get() = buffer.toString()
 }

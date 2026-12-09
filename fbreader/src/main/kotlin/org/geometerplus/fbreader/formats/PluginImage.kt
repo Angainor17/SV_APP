@@ -29,15 +29,15 @@ class PluginImage(
 ) : ZLImageProxy() {
 
     @Volatile
-    private var myImage: ZLImage? = null
+    private var image: ZLImage? = null
 
     override val realImage: ZLImage?
-        get() = myImage
+        get() = image
 
     @Synchronized
     fun setRealImage(image: ZLImage?) {
         if (image != null && !isSynchronized) {
-            myImage = image
+            this.image = image
             setSynchronized()
         }
     }

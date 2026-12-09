@@ -30,11 +30,11 @@ import org.xml.sax.helpers.DefaultHandler
 import java.util.TreeMap
 import java.util.TreeSet
 
-class ZLKeyBindings private constructor(private val myName: String) {
+class ZLKeyBindings private constructor(private val name: String) {
 
-    private val myActionMap = TreeMap<Int, ZLStringOption>()
-    private val myLongPressActionMap = TreeMap<Int, ZLStringOption>()
-    private var myKeysOption: ZLStringListOption? = null
+    private val actionMap = TreeMap<Int, ZLStringOption>()
+    private val longPressActionMap = TreeMap<Int, ZLStringOption>()
+    private var keysOption: ZLStringListOption? = null
 
     constructor() : this("Keys")
 
@@ -43,17 +43,17 @@ class ZLKeyBindings private constructor(private val myName: String) {
     }
 
     private fun createOption(key: Int, longPress: Boolean, defaultValue: String?): ZLStringOption {
-        val group = myName + ":" + (if (longPress) LONG_PRESS_ACTION else ACTION)
+        val group = name + ":" + (if (longPress) LONG_PRESS_ACTION else ACTION)
         return ZLStringOption(group, key.toString(), defaultValue)
     }
 
     fun getOption(key: Int, longPress: Boolean): ZLStringOption {
-        val map = if (longPress) myLongPressActionMap else myActionMap
+        val map = if (longPress) longPressActionMap else actionMap
         return map[key] ?: createOption(key, longPress, ZLApplication.NoAction).also { map[key] = it }
     }
 
     fun bindKey(key: Int, longPress: Boolean, actionId: String) {
-        val keysOption = myKeysOption ?: return
+        val keysOption = this.keysOption ?: return
         val stringKey = key.toString()
         val keys = keysOption.getValue()
         if (!keys.contains(stringKey)) {
@@ -76,11 +76,11 @@ class ZLKeyBindings private constructor(private val myName: String) {
             Reader(keys).readQuietly("default/keymap.xml")
             Reader(keys).readQuietly(Paths.systemShareDirectory() + "/keymap.xml")
             Reader(keys).readQuietly(Paths.bookPath()[0] + "/keymap.xml")
-            myKeysOption = ZLStringListOption(myName, "KeyList", ArrayList(keys), ",")
+            keysOption = ZLStringListOption(name, "KeyList", ArrayList(keys), ",")
         }
     }
 
-    private inner class Reader(private val myKeySet: MutableSet<String>) : DefaultHandler() {
+    private inner class Reader(private val keySet: MutableSet<String>) : DefaultHandler() {
         fun readQuietly(path: String) {
             ZLFile.createFileByPath(path)?.let { XmlUtil.parseQuietly(it, this) }
         }
@@ -92,8 +92,8 @@ class ZLKeyBindings private constructor(private val myName: String) {
                 if (stringKey != null && actionId != null) {
                     try {
                         val key = stringKey.toInt()
-                        myKeySet.add(stringKey)
-                        myActionMap[key] = createOption(key, false, actionId)
+                        keySet.add(stringKey)
+                        actionMap[key] = createOption(key, false, actionId)
                     } catch (e: NumberFormatException) {
                         // ignore
                     }

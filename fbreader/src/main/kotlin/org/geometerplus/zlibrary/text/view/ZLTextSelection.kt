@@ -22,15 +22,15 @@ package org.geometerplus.zlibrary.text.view
 import org.geometerplus.zlibrary.core.util.ZLColor
 import org.geometerplus.zlibrary.core.view.SelectionCursor
 
-class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
-    private val myCursorInMovementPoint = Point(-1, -1)
-    private var myLeftMostRegionSoul: ZLTextRegion.Soul? = null
-    private var myRightMostRegionSoul: ZLTextRegion.Soul? = null
+class ZLTextSelection(private val view: ZLTextView) : ZLTextHighlighting() {
+    private val cursorInMovementPoint = Point(-1, -1)
+    private var leftMostRegionSoul: ZLTextRegion.Soul? = null
+    private var rightMostRegionSoul: ZLTextRegion.Soul? = null
 
-    private var myCursorInMovement: SelectionCursor.Which? = null
-    private var myScroller: Scroller? = null
+    private var cursorInMovement: SelectionCursor.Which? = null
+    private var scroller: Scroller? = null
 
-    override fun isEmpty(): Boolean = myLeftMostRegionSoul == null
+    override fun isEmpty(): Boolean = leftMostRegionSoul == null
 
     fun clear(): Boolean {
         if (isEmpty()) {
@@ -38,41 +38,41 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         }
 
         stop()
-        myLeftMostRegionSoul = null
-        myRightMostRegionSoul = null
-        myCursorInMovement = null
+        leftMostRegionSoul = null
+        rightMostRegionSoul = null
+        cursorInMovement = null
         return true
     }
 
     fun setCursorInMovement(which: SelectionCursor.Which, x: Int, y: Int) {
-        myCursorInMovement = which
-        myCursorInMovementPoint.x = x
-        myCursorInMovementPoint.y = y
+        cursorInMovement = which
+        cursorInMovementPoint.x = x
+        cursorInMovementPoint.y = y
     }
 
-    fun getCursorInMovement(): SelectionCursor.Which? = myCursorInMovement
+    fun getCursorInMovement(): SelectionCursor.Which? = cursorInMovement
 
-    fun getCursorInMovementPoint(): Point = myCursorInMovementPoint
+    fun getCursorInMovementPoint(): Point = cursorInMovementPoint
 
     fun start(x: Int, y: Int): Boolean {
         clear()
 
-        val region = myView.findRegion(
-            x, y, myView.maxSelectionDistance(), ZLTextRegion.AnyRegionFilter,
+        val region = view.findRegion(
+            x, y, view.maxSelectionDistance(), ZLTextRegion.AnyRegionFilter,
         )
         if (region == null) {
             return false
         }
 
-        myRightMostRegionSoul = region.soul
-        myLeftMostRegionSoul = region.soul
+        rightMostRegionSoul = region.soul
+        leftMostRegionSoul = region.soul
         return true
     }
 
     fun stop() {
-        myCursorInMovement = null
-        myScroller?.stop()
-        myScroller = null
+        cursorInMovement = null
+        scroller?.stop()
+        scroller = null
     }
 
     fun expandTo(page: ZLTextPage, x: Int, y: Int) {
@@ -83,42 +83,42 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         val vector = page.textElementMap
         val firstArea = vector.getFirstArea()
         val lastArea = vector.getLastArea()
-        val scroller = myScroller
+        val current = scroller
         if (firstArea != null && y < firstArea.YStart) {
-            if (scroller != null && scroller.scrollsForward()) {
-                scroller.stop()
-                myScroller = null
+            if (current != null && current.scrollsForward()) {
+                current.stop()
+                scroller = null
             }
-            if (myScroller == null) {
-                myScroller = Scroller(page, false, x, y)
+            if (scroller == null) {
+                scroller = Scroller(page, false, x, y)
                 return
             }
         } else if (lastArea != null && y > lastArea.YEnd) {
-            if (scroller != null && !scroller.scrollsForward()) {
-                scroller.stop()
-                myScroller = null
+            if (current != null && !current.scrollsForward()) {
+                current.stop()
+                scroller = null
             }
-            if (myScroller == null) {
-                myScroller = Scroller(page, true, x, y)
+            if (scroller == null) {
+                scroller = Scroller(page, true, x, y)
                 return
             }
         } else {
-            if (scroller != null) {
-                scroller.stop()
-                myScroller = null
+            if (current != null) {
+                current.stop()
+                scroller = null
             }
         }
 
-        myScroller?.setXY(x, y)
+        scroller?.setXY(x, y)
 
-        var region = myView.findRegion(x, y, myView.maxSelectionDistance(), ZLTextRegion.AnyRegionFilter)
+        var region = view.findRegion(x, y, view.maxSelectionDistance(), ZLTextRegion.AnyRegionFilter)
         if (region == null) {
-            val pair = myView.findRegionsPair(x, y, ZLTextRegion.AnyRegionFilter)
+            val pair = view.findRegionsPair(x, y, ZLTextRegion.AnyRegionFilter)
             val before = pair.before
             val after = pair.after
             if (before != null || after != null) {
                 val base =
-                    if (myCursorInMovement == SelectionCursor.Which.Right) myLeftMostRegionSoul else myRightMostRegionSoul
+                    if (cursorInMovement == SelectionCursor.Which.Right) leftMostRegionSoul else rightMostRegionSoul
                 if (before != null) {
                     region = if (base!!.compareTo(before.soul) <= 0) before else after
                 } else {
@@ -131,35 +131,35 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         }
 
         val soul = region.soul
-        if (myCursorInMovement == SelectionCursor.Which.Right) {
-            if (myLeftMostRegionSoul!!.compareTo(soul) <= 0) {
-                myRightMostRegionSoul = soul
+        if (cursorInMovement == SelectionCursor.Which.Right) {
+            if (leftMostRegionSoul!!.compareTo(soul) <= 0) {
+                rightMostRegionSoul = soul
             } else {
-                myRightMostRegionSoul = myLeftMostRegionSoul
-                myLeftMostRegionSoul = soul
-                myCursorInMovement = SelectionCursor.Which.Left
+                rightMostRegionSoul = leftMostRegionSoul
+                leftMostRegionSoul = soul
+                cursorInMovement = SelectionCursor.Which.Left
             }
         } else {
-            if (myRightMostRegionSoul!!.compareTo(soul) >= 0) {
-                myLeftMostRegionSoul = soul
+            if (rightMostRegionSoul!!.compareTo(soul) >= 0) {
+                leftMostRegionSoul = soul
             } else {
-                myLeftMostRegionSoul = myRightMostRegionSoul
-                myRightMostRegionSoul = soul
-                myCursorInMovement = SelectionCursor.Which.Right
+                leftMostRegionSoul = rightMostRegionSoul
+                rightMostRegionSoul = soul
+                cursorInMovement = SelectionCursor.Which.Right
             }
         }
 
-        if (myCursorInMovement == SelectionCursor.Which.Right) {
+        if (cursorInMovement == SelectionCursor.Which.Right) {
             if (hasPartAfterPage(page)) {
-                myView.turnPage(true, ZLTextView.ScrollingMode.SCROLL_LINES, 1)
-                myView.Application.getViewWidget()!!.reset()
-                myView.preparePaintInfo()
+                view.turnPage(true, ZLTextView.ScrollingMode.SCROLL_LINES, 1)
+                view.Application.getViewWidget()!!.reset()
+                view.preparePaintInfo()
             }
         } else {
             if (hasPartBeforePage(page)) {
-                myView.turnPage(false, ZLTextView.ScrollingMode.SCROLL_LINES, 1)
-                myView.Application.getViewWidget()!!.reset()
-                myView.preparePaintInfo()
+                view.turnPage(false, ZLTextView.ScrollingMode.SCROLL_LINES, 1)
+                view.Application.getViewWidget()!!.reset()
+                view.preparePaintInfo()
             }
         }
     }
@@ -168,7 +168,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         if (isEmpty()) {
             return null
         }
-        val soul = myLeftMostRegionSoul!!
+        val soul = leftMostRegionSoul!!
         return ZLTextFixedPosition(soul.ParagraphIndex, soul.StartElementIndex, 0)
     }
 
@@ -176,8 +176,8 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         if (isEmpty()) {
             return null
         }
-        val soul = myRightMostRegionSoul!!
-        val cursor = myView.cursor(soul.ParagraphIndex)
+        val soul = rightMostRegionSoul!!
+        val cursor = view.cursor(soul.ParagraphIndex)
         val element = cursor!!.getElement(soul.EndElementIndex)
         return ZLTextFixedPosition(
             soul.ParagraphIndex,
@@ -190,7 +190,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         if (isEmpty()) {
             return null
         }
-        val soul = myLeftMostRegionSoul!!
+        val soul = leftMostRegionSoul!!
         val vector = page.textElementMap
         val region = vector.getRegion(soul)
         if (region != null) {
@@ -207,7 +207,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         if (isEmpty()) {
             return null
         }
-        val soul = myRightMostRegionSoul!!
+        val soul = rightMostRegionSoul!!
         val vector = page.textElementMap
         val region = vector.getRegion(soul)
         if (region != null) {
@@ -224,7 +224,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         if (isEmpty()) {
             return false
         }
-        val soul = myLeftMostRegionSoul!!
+        val soul = leftMostRegionSoul!!
         val firstPageArea = page.textElementMap.getFirstArea()
         if (firstPageArea == null) {
             return false
@@ -237,7 +237,7 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         if (isEmpty()) {
             return false
         }
-        val soul = myRightMostRegionSoul!!
+        val soul = rightMostRegionSoul!!
         val lastPageArea = page.textElementMap.getLastArea()
         if (lastPageArea == null) {
             return false
@@ -246,9 +246,9 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
         return cmp > 0 || (cmp == 0 && !lastPageArea.isLastInElement())
     }
 
-    override fun getBackgroundColor(): ZLColor? = myView.getSelectionBackgroundColor()
+    override fun getBackgroundColor(): ZLColor? = view.getSelectionBackgroundColor()
 
-    override fun getForegroundColor(): ZLColor? = myView.getSelectionForegroundColor()
+    override fun getForegroundColor(): ZLColor? = view.getSelectionForegroundColor()
 
     override fun getOutlineColor(): ZLColor? = null
 
@@ -259,36 +259,36 @@ class ZLTextSelection(private val myView: ZLTextView) : ZLTextHighlighting() {
     }
 
     private inner class Scroller(
-        private val myPage: ZLTextPage,
-        private val myScrollForward: Boolean,
+        private val page: ZLTextPage,
+        private val scrollForward: Boolean,
         x: Int,
         y: Int,
     ) : Runnable {
-        private var myX = 0
-        private var myY = 0
+        private var x = 0
+        private var y = 0
 
         init {
             setXY(x, y)
-            myView.Application.addTimerTask(this, 400L)
+            view.Application.addTimerTask(this, 400L)
         }
 
-        fun scrollsForward(): Boolean = myScrollForward
+        fun scrollsForward(): Boolean = scrollForward
 
         fun setXY(x: Int, y: Int) {
-            myX = x
-            myY = y
+            this.x = x
+            this.y = y
         }
 
         override fun run() {
-            myView.turnPage(myScrollForward, ZLTextView.ScrollingMode.SCROLL_LINES, 1)
-            myView.preparePaintInfo()
-            expandTo(myPage, myX, myY)
-            myView.Application.getViewWidget()!!.reset()
-            myView.Application.getViewWidget()!!.repaint()
+            view.turnPage(scrollForward, ZLTextView.ScrollingMode.SCROLL_LINES, 1)
+            view.preparePaintInfo()
+            expandTo(page, x, y)
+            view.Application.getViewWidget()!!.reset()
+            view.Application.getViewWidget()!!.repaint()
         }
 
         fun stop() {
-            myView.Application.removeTimerTask(this)
+            view.Application.removeTimerTask(this)
         }
     }
 }

@@ -21,23 +21,20 @@ package org.geometerplus.zlibrary.core.util
 
 import java.io.InputStream
 
-class SliceInputStream(base: InputStream, start: Int, length: Int) : InputStreamWithOffset(base) {
-    private val myStart = start
-    private val myLength = length
-
+class SliceInputStream(base: InputStream, private val start: Int, private val length: Int) : InputStreamWithOffset(base) {
     init {
         baseSkip(start.toLong())
     }
 
     override fun read(): Int {
-        if (offset() >= myLength) {
+        if (offset() >= length) {
             return -1
         }
         return super.read()
     }
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
-        val maxbytes = myLength - offset()
+        val maxbytes = length - offset()
         if (maxbytes <= 0) {
             return -1
         }
@@ -45,10 +42,10 @@ class SliceInputStream(base: InputStream, start: Int, length: Int) : InputStream
     }
 
     override fun skip(n: Long): Long =
-        super.skip(minOf(n, maxOf(myLength - offset(), 0).toLong()))
+        super.skip(minOf(n, maxOf(length - offset(), 0).toLong()))
 
     override fun available(): Int =
-        minOf(super.available(), maxOf(myLength - offset(), 0))
+        minOf(super.available(), maxOf(length - offset(), 0))
 
-    override fun offset(): Int = super.offset() - myStart
+    override fun offset(): Int = super.offset() - start
 }

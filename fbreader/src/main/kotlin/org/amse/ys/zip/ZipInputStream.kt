@@ -3,19 +3,19 @@ package org.amse.ys.zip
 import java.io.InputStream
 
 internal class ZipInputStream(
-    private val myParent: ZipFile,
+    private val parent: ZipFile,
     header: LocalFileHeader
 ) : InputStream() {
-    private val myBaseStream: MyBufferedInputStream = myParent.getBaseStream()
-    private val myDecompressor: Decompressor
-    private var myIsClosed = false
+    private val baseStream: MyBufferedInputStream = parent.getBaseStream()
+    private val decompressor: Decompressor
+    private var isClosed = false
 
     init {
-        myBaseStream.setPosition(header.dataOffset)
-        myDecompressor = Decompressor.init(myBaseStream, header)
+        baseStream.setPosition(header.dataOffset)
+        decompressor = Decompressor.init(baseStream, header)
     }
 
-    override fun available(): Int = myDecompressor.available()
+    override fun available(): Int = decompressor.available()
 
     override fun read(b: ByteArray?, off: Int, len: Int): Int {
         if (b == null) {
@@ -26,16 +26,16 @@ internal class ZipInputStream(
             return 0
         }
 
-        return myDecompressor.read(b, off, len)
+        return decompressor.read(b, off, len)
     }
 
-    override fun read(): Int = myDecompressor.read()
+    override fun read(): Int = decompressor.read()
 
     override fun close() {
-        if (!myIsClosed) {
-            myIsClosed = true
-            myParent.storeBaseStream(myBaseStream)
-            Decompressor.storeDecompressor(myDecompressor)
+        if (!isClosed) {
+            isClosed = true
+            parent.storeBaseStream(baseStream)
+            Decompressor.storeDecompressor(decompressor)
         }
     }
 

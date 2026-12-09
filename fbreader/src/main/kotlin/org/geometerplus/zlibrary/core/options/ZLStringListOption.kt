@@ -25,33 +25,32 @@ class ZLStringListOption(
     group: String,
     optionName: String,
     defaultValue: List<String>,
-    delimiter: String,
+    private val delimiter: String,
 ) : ZLOption(group, optionName, MiscUtil.join(defaultValue, delimiter)) {
 
-    private val myDelimiter: String = delimiter
-    private var myValue: List<String>? = null
-    private var myStringValue: String? = null
+    private var value: List<String>? = null
+    private var stringValue: String? = null
 
     constructor(group: String, optionName: String, defaultValue: String?, delimiter: String) :
         this(group, optionName, if (defaultValue != null) listOf(defaultValue) else emptyList(), delimiter)
 
     fun getValue(): List<String> {
-        val stringValue = getConfigValue()
-        if (stringValue != myStringValue) {
-            myStringValue = stringValue
-            myValue = MiscUtil.split(stringValue, myDelimiter)
+        val rawValue = getConfigValue()
+        if (rawValue != stringValue) {
+            stringValue = rawValue
+            this.value = MiscUtil.split(rawValue, delimiter)
         }
-        return myValue ?: emptyList()
+        return value ?: emptyList()
     }
 
     fun setValue(value: List<String>?) {
         val v = value ?: emptyList()
-        if (v == myValue) {
+        if (v == this.value) {
             return
         }
-        myValue = v.toList()
-        val joined = MiscUtil.join(v, myDelimiter)
-        myStringValue = joined
+        this.value = v.toList()
+        val joined = MiscUtil.join(v, delimiter)
+        stringValue = joined
         setConfigValue(joined)
     }
 }

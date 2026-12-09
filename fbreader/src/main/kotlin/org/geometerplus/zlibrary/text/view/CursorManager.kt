@@ -23,11 +23,11 @@ import androidx.collection.LruCache
 import org.geometerplus.zlibrary.text.model.ZLTextModel
 
 internal class CursorManager(
-    private val myModel: ZLTextModel,
+    private val model: ZLTextModel,
     val ExtensionManager: ExtensionElementManager?
 ) : LruCache<Int, ZLTextParagraphCursor>(200) {
 
     override fun create(index: Int): ZLTextParagraphCursor {
-        return ZLTextParagraphCursor(this, myModel, index)
+        return ZLTextParagraphCursor(this, model, index)
     }
 }

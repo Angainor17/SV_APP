@@ -32,191 +32,191 @@ abstract class ZLTextDecoratedStyle(
     protected val baseStyle: ZLTextBaseStyle =
         if (base is ZLTextBaseStyle) base else (base as ZLTextDecoratedStyle).baseStyle
 
-    private var myFontEntries: List<FontEntry>? = null
-    private var myIsItalic = false
-    private var myIsBold = false
-    private var myIsUnderline = false
-    private var myIsStrikeThrough = false
-    private var myLineSpacePercent = 0
+    private var fontEntries: List<FontEntry>? = null
+    private var isItalic = false
+    private var isBold = false
+    private var isUnderline = false
+    private var isStrikeThrough = false
+    private var lineSpacePercent = 0
 
-    private var myIsNotCached = true
+    private var isNotCached = true
 
-    private var myFontSize = 0
-    private var mySpaceBefore = 0
-    private var mySpaceAfter = 0
-    private var myVerticalAlign = 0
-    private var myIsVerticallyAligned: Boolean? = null
-    private var myLeftMargin = 0
-    private var myRightMargin = 0
-    private var myLeftPadding = 0
-    private var myRightPadding = 0
-    private var myFirstLineIndent = 0
-    private var myMetrics: ZLTextMetrics? = null
+    private var fontSize = 0
+    private var spaceBefore = 0
+    private var spaceAfter = 0
+    private var verticalAlign = 0
+    private var isVerticallyAligned: Boolean? = null
+    private var leftMargin = 0
+    private var rightMargin = 0
+    private var leftPadding = 0
+    private var rightPadding = 0
+    private var firstLineIndent = 0
+    private var metrics: ZLTextMetrics? = null
 
     private fun initCache() {
-        myFontEntries = getFontEntriesInternal()
-        myIsItalic = isItalicInternal()
-        myIsBold = isBoldInternal()
-        myIsUnderline = isUnderlineInternal()
-        myIsStrikeThrough = isStrikeThroughInternal()
-        myLineSpacePercent = getLineSpacePercentInternal()
+        fontEntries = getFontEntriesInternal()
+        isItalic = isItalicInternal()
+        isBold = isBoldInternal()
+        isUnderline = isUnderlineInternal()
+        isStrikeThrough = isStrikeThroughInternal()
+        lineSpacePercent = getLineSpacePercentInternal()
 
-        myIsNotCached = false
+        isNotCached = false
     }
 
     private fun initMetricsCache(metrics: ZLTextMetrics) {
-        myMetrics = metrics
-        myFontSize = getFontSizeInternal(metrics)
-        mySpaceBefore = getSpaceBeforeInternal(metrics, myFontSize)
-        mySpaceAfter = getSpaceAfterInternal(metrics, myFontSize)
-        myVerticalAlign = getVerticalAlignInternal(metrics, myFontSize)
-        myLeftMargin = getLeftMarginInternal(metrics, myFontSize)
-        myRightMargin = getRightMarginInternal(metrics, myFontSize)
-        myLeftPadding = getLeftPaddingInternal(metrics, myFontSize)
-        myRightPadding = getRightPaddingInternal(metrics, myFontSize)
-        myFirstLineIndent = getFirstLineIndentInternal(metrics, myFontSize)
+        this.metrics = metrics
+        fontSize = getFontSizeInternal(metrics)
+        spaceBefore = getSpaceBeforeInternal(metrics, fontSize)
+        spaceAfter = getSpaceAfterInternal(metrics, fontSize)
+        verticalAlign = getVerticalAlignInternal(metrics, fontSize)
+        leftMargin = getLeftMarginInternal(metrics, fontSize)
+        rightMargin = getRightMarginInternal(metrics, fontSize)
+        leftPadding = getLeftPaddingInternal(metrics, fontSize)
+        rightPadding = getRightPaddingInternal(metrics, fontSize)
+        firstLineIndent = getFirstLineIndentInternal(metrics, fontSize)
     }
 
     final override fun getFontEntries(): List<FontEntry> {
-        if (myIsNotCached) {
+        if (isNotCached) {
             initCache()
         }
-        return myFontEntries!!
+        return fontEntries!!
     }
 
     protected abstract fun getFontEntriesInternal(): List<FontEntry>
 
     final override fun getFontSize(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return myFontSize
+        return fontSize
     }
 
     protected abstract fun getFontSizeInternal(metrics: ZLTextMetrics): Int
 
     final override fun getSpaceBefore(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return mySpaceBefore
+        return spaceBefore
     }
 
     protected abstract fun getSpaceBeforeInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     final override fun getSpaceAfter(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return mySpaceAfter
+        return spaceAfter
     }
 
     protected abstract fun getSpaceAfterInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     final override fun isItalic(): Boolean {
-        if (myIsNotCached) {
+        if (isNotCached) {
             initCache()
         }
-        return myIsItalic
+        return isItalic
     }
 
     protected abstract fun isItalicInternal(): Boolean
 
     final override fun isBold(): Boolean {
-        if (myIsNotCached) {
+        if (isNotCached) {
             initCache()
         }
-        return myIsBold
+        return isBold
     }
 
     protected abstract fun isBoldInternal(): Boolean
 
     final override fun isUnderline(): Boolean {
-        if (myIsNotCached) {
+        if (isNotCached) {
             initCache()
         }
-        return myIsUnderline
+        return isUnderline
     }
 
     protected abstract fun isUnderlineInternal(): Boolean
 
     final override fun isStrikeThrough(): Boolean {
-        if (myIsNotCached) {
+        if (isNotCached) {
             initCache()
         }
-        return myIsStrikeThrough
+        return isStrikeThrough
     }
 
     protected abstract fun isStrikeThroughInternal(): Boolean
 
     final override fun getVerticalAlign(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return myVerticalAlign
+        return verticalAlign
     }
 
     protected abstract fun getVerticalAlignInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     override fun isVerticallyAligned(): Boolean {
-        if (myIsVerticallyAligned == null) {
-            myIsVerticallyAligned = parent.isVerticallyAligned() || isVerticallyAlignedInternal()
+        if (isVerticallyAligned == null) {
+            isVerticallyAligned = parent.isVerticallyAligned() || isVerticallyAlignedInternal()
         }
-        return myIsVerticallyAligned!!
+        return isVerticallyAligned!!
     }
 
     protected abstract fun isVerticallyAlignedInternal(): Boolean
 
     final override fun getLeftMargin(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return myLeftMargin
+        return leftMargin
     }
 
     protected abstract fun getLeftMarginInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     final override fun getRightMargin(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return myRightMargin
+        return rightMargin
     }
 
     protected abstract fun getRightMarginInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     final override fun getLeftPadding(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return myLeftPadding
+        return leftPadding
     }
 
     protected abstract fun getLeftPaddingInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     final override fun getRightPadding(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return myRightPadding
+        return rightPadding
     }
 
     protected abstract fun getRightPaddingInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     final override fun getFirstLineIndent(metrics: ZLTextMetrics): Int {
-        if (metrics != myMetrics) {
+        if (metrics != this.metrics) {
             initMetricsCache(metrics)
         }
-        return myFirstLineIndent
+        return firstLineIndent
     }
 
     protected abstract fun getFirstLineIndentInternal(metrics: ZLTextMetrics, fontSize: Int): Int
 
     final override fun getLineSpacePercent(): Int {
-        if (myIsNotCached) {
+        if (isNotCached) {
             initCache()
         }
-        return myLineSpacePercent
+        return lineSpacePercent
     }
 
     protected abstract fun getLineSpacePercentInternal(): Int

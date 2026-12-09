@@ -23,14 +23,14 @@ import org.geometerplus.zlibrary.core.xml.ZLStringMap
 import org.geometerplus.zlibrary.core.xml.ZLXMLReaderAdapter
 
 class ContainerFileReader : ZLXMLReaderAdapter() {
-    private var myRootPath: String? = null
+    private var rootPath: String? = null
 
-    fun getRootPath(): String? = myRootPath
+    fun getRootPath(): String? = rootPath
 
     override fun startElementHandler(tag: String, xmlattributes: ZLStringMap): Boolean {
         if ("rootfile".equals(tag, ignoreCase = true)) {
-            myRootPath = xmlattributes.getValue("full-path")
-            if (myRootPath != null) {
+            rootPath = xmlattributes.getValue("full-path")
+            if (rootPath != null) {
                 return true
             }
         }

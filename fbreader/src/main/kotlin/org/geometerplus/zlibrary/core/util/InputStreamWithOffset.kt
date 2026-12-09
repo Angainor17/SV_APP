@@ -23,16 +23,16 @@ import java.io.IOException
 import java.io.InputStream
 
 open class InputStreamWithOffset(
-    private val myDecoratedStream: InputStream,
+    private val decoratedStream: InputStream,
 ) : InputStream() {
-    private var myOffset: Int = 0
+    private var offset: Int = 0
 
-    override fun available(): Int = myDecoratedStream.available()
+    override fun available(): Int = decoratedStream.available()
 
     override fun skip(n: Long): Long {
-        var shift = myDecoratedStream.skip(n)
+        var shift = decoratedStream.skip(n)
         if (shift > 0) {
-            myOffset += shift.toInt()
+            offset += shift.toInt()
         }
         while (shift < n && read() != -1) {
             ++shift
@@ -42,18 +42,18 @@ open class InputStreamWithOffset(
 
     // does not call virtual methods
     protected fun baseSkip(n: Long): Long {
-        var shift = myDecoratedStream.skip(n)
-        while (shift < n && myDecoratedStream.read() != -1) {
+        var shift = decoratedStream.skip(n)
+        while (shift < n && decoratedStream.read() != -1) {
             ++shift
         }
-        myOffset = (myOffset + shift).toInt()
+        offset = (offset + shift).toInt()
         return shift
     }
 
     override fun read(): Int {
-        val result = myDecoratedStream.read()
+        val result = decoratedStream.read()
         if (result != -1) {
-            ++myOffset
+            ++offset
         }
         return result
     }
@@ -61,17 +61,17 @@ open class InputStreamWithOffset(
     override fun read(b: ByteArray): Int = read(b, 0, b.size)
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
-        val shift = myDecoratedStream.read(b, off, len)
+        val shift = decoratedStream.read(b, off, len)
         if (shift > 0) {
-            myOffset += shift
+            offset += shift
         }
         return shift
     }
 
-    open fun offset(): Int = myOffset
+    open fun offset(): Int = offset
 
     override fun close() {
-        myOffset = 0
-        myDecoratedStream.close()
+        offset = 0
+        decoratedStream.close()
     }
 }

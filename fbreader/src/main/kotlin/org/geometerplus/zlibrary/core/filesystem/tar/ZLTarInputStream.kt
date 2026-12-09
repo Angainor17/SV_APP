@@ -23,13 +23,13 @@ import java.io.IOException
 import java.io.InputStream
 
 class ZLTarInputStream constructor(
-    private val myBase: InputStream,
+    private val base: InputStream,
     fileName: String,
 ) : InputStream() {
     init {
         val header = ZLTarHeader()
         var found = false
-        while (!found && header.read(myBase)) {
+        while (!found && header.read(base)) {
             if (header.isRegularFile && fileName == header.name) {
                 found = true
             } else {
@@ -37,7 +37,7 @@ class ZLTarInputStream constructor(
                 if (sizeToSkip < 0) {
                     throw IOException("Bad tar archive")
                 }
-                if (myBase.skip(sizeToSkip.toLong()) != sizeToSkip.toLong()) {
+                if (base.skip(sizeToSkip.toLong()) != sizeToSkip.toLong()) {
                     break
                 }
                 header.erase()
@@ -48,13 +48,13 @@ class ZLTarInputStream constructor(
         }
     }
 
-    override fun read(): Int = myBase.read()
+    override fun read(): Int = base.read()
 
-    override fun read(b: ByteArray): Int = myBase.read(b)
+    override fun read(b: ByteArray): Int = base.read(b)
 
-    override fun read(b: ByteArray, off: Int, len: Int): Int = myBase.read(b, off, len)
+    override fun read(b: ByteArray, off: Int, len: Int): Int = base.read(b, off, len)
 
-    override fun skip(n: Long): Long = myBase.skip(n)
+    override fun skip(n: Long): Long = base.skip(n)
 
-    override fun available(): Int = myBase.available()
+    override fun available(): Int = base.available()
 }

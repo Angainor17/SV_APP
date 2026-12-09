@@ -19,32 +19,30 @@
 
 package org.geometerplus.zlibrary.core.options
 
-class ZLBooleanOption(group: String, optionName: String, defaultValue: Boolean) :
+class ZLBooleanOption(group: String, optionName: String, private val defaultValue: Boolean) :
     ZLOption(group, optionName, if (defaultValue) "true" else "false") {
 
-    private val myDefaultValue: Boolean = defaultValue
-
     fun getValue(): Boolean {
-        val specialName = mySpecialName
-        return if (specialName != null && !org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
-            org.geometerplus.zlibrary.core.options.Config.Instance().getSpecialBooleanValue(specialName, myDefaultValue)
+        val special = specialName
+        return if (special != null && !org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
+            org.geometerplus.zlibrary.core.options.Config.Instance().getSpecialBooleanValue(special, defaultValue)
         } else {
             "true" == getConfigValue()
         }
     }
 
     fun setValue(value: Boolean) {
-        val specialName = mySpecialName
-        if (specialName != null) {
-            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialBooleanValue(specialName, value)
+        val special = specialName
+        if (special != null) {
+            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialBooleanValue(special, value)
         }
         setConfigValue(if (value) "true" else "false")
     }
 
     override fun saveSpecialValue() {
-        val specialName = mySpecialName
-        if (specialName != null && org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
-            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialBooleanValue(specialName, getValue())
+        val special = specialName
+        if (special != null && org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
+            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialBooleanValue(special, getValue())
         }
     }
 }

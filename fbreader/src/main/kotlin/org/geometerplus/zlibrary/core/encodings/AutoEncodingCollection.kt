@@ -20,11 +20,11 @@
 package org.geometerplus.zlibrary.core.encodings
 
 class AutoEncodingCollection : EncodingCollection() {
-    private val myEncoding = Encoding(null, "auto", "auto")
+    private val encoding = Encoding(null, "auto", "auto")
 
-    override fun encodings(): List<Encoding> = listOf(myEncoding)
+    override fun encodings(): List<Encoding> = listOf(encoding)
 
-    override fun getEncoding(alias: String): Encoding? = myEncoding
+    override fun getEncoding(alias: String): Encoding? = encoding
 
-    override fun getEncoding(code: Int): Encoding? = myEncoding
+    override fun getEncoding(code: Int): Encoding? = encoding
 }

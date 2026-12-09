@@ -20,24 +20,24 @@
 package org.geometerplus.zlibrary.core.view
 
 class UnionHull(vararg components: Hull) : Hull {
-    private val myComponents: List<Hull> = listOf(*components)
+    private val components: List<Hull> = listOf(*components)
 
     override fun draw(context: ZLPaintContext, mode: Int) {
-        for (h in myComponents) {
+        for (h in components) {
             h.draw(context, mode)
         }
     }
 
     override fun distanceTo(x: Int, y: Int): Int {
         var dist = Int.MAX_VALUE
-        for (h in myComponents) {
+        for (h in components) {
             dist = minOf(dist, h.distanceTo(x, y))
         }
         return dist
     }
 
     override fun isBefore(x: Int, y: Int): Boolean {
-        for (h in myComponents) {
+        for (h in components) {
             if (h.isBefore(x, y)) {
                 return true
             }

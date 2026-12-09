@@ -23,29 +23,26 @@ import org.geometerplus.zlibrary.core.view.Hull
 import java.util.ArrayList
 
 class ZLTextRegion(
-    private val mySoul: Soul,
-    private val myAreaList: List<ZLTextElementArea>,
-    private val myFromIndex: Int,
+    val soul: Soul,
+    private val areaList: List<ZLTextElementArea>,
+    private val fromIndex: Int,
 ) {
-    private var myAreas: Array<ZLTextElementArea>? = null
-    private var myToIndex: Int = myFromIndex + 1
-    private var myHull: Hull? = null
-    private var myHull0: Hull? = null
+    private var areas: Array<ZLTextElementArea>? = null
+    private var toIndex: Int = fromIndex + 1
+    private var hull: Hull? = null
+    private var hull0: Hull? = null
 
     fun extend() {
-        ++myToIndex
-        myHull = null
+        ++toIndex
+        hull = null
     }
 
-    val soul: Soul
-        get() = mySoul
-
     fun textAreas(): Array<ZLTextElementArea> {
-        val cached = myAreas
-        if (cached == null || cached.size != myToIndex - myFromIndex) {
-            return synchronized(myAreaList) {
-                val result = Array(myToIndex - myFromIndex) { i -> myAreaList[i + myFromIndex] }
-                myAreas = result
+        val cached = areas
+        if (cached == null || cached.size != toIndex - fromIndex) {
+            return synchronized(areaList) {
+                val result = Array(toIndex - fromIndex) { i -> areaList[i + fromIndex] }
+                areas = result
                 result
             }
         }
@@ -53,27 +50,27 @@ class ZLTextRegion(
     }
 
     fun hull(): Hull {
-        var hull = myHull
-        if (hull == null) {
-            hull = HullUtil.hull(textAreas())
-            myHull = hull
+        var result = hull
+        if (result == null) {
+            result = HullUtil.hull(textAreas())
+            hull = result
         }
-        return hull
+        return result
     }
 
     fun hull0(): Hull {
-        var hull0 = myHull0
-        if (hull0 == null) {
+        var result = hull0
+        if (result == null) {
             val column0 = ArrayList<ZLTextElementArea>()
             for (a in textAreas()) {
                 if (a.ColumnIndex == 0) {
                     column0.add(a)
                 }
             }
-            hull0 = HullUtil.hull(column0)
-            myHull0 = hull0
+            result = HullUtil.hull(column0)
+            hull0 = result
         }
-        return hull0
+        return result
     }
 
     fun getFirstArea(): ZLTextElementArea = textAreas()[0]

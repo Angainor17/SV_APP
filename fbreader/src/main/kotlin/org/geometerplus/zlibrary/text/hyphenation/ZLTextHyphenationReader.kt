@@ -24,43 +24,43 @@ import org.geometerplus.zlibrary.core.xml.ZLStringMap
 import org.geometerplus.zlibrary.core.xml.ZLXMLReaderAdapter
 
 internal class ZLTextHyphenationReader(
-    private val myHyphenator: ZLTextTeXHyphenator,
+    private val hyphenator: ZLTextTeXHyphenator,
 ) : ZLXMLReaderAdapter() {
 
-    private var myReadPattern: Boolean = false
-    private var myBuffer: CharArray = CharArray(10)
-    private var myBufferLength: Int = 0
+    private var readPattern: Boolean = false
+    private var buffer: CharArray = CharArray(10)
+    private var bufferLength: Int = 0
 
     override fun startElementHandler(tag: String, attributes: ZLStringMap): Boolean {
         if (PATTERN == tag) {
-            myReadPattern = true
+            readPattern = true
         }
         return false
     }
 
     override fun endElementHandler(tag: String): Boolean {
         if (PATTERN == tag) {
-            myReadPattern = false
-            val len = myBufferLength
+            readPattern = false
+            val len = bufferLength
             if (len != 0) {
-                myHyphenator.addPattern(ZLTextTeXHyphenationPattern(myBuffer, 0, len, true))
+                hyphenator.addPattern(ZLTextTeXHyphenationPattern(buffer, 0, len, true))
             }
-            myBufferLength = 0
+            bufferLength = 0
         }
         return false
     }
 
     override fun characterDataHandler(ch: CharArray, start: Int, length: Int) {
-        if (myReadPattern) {
-            var buffer = myBuffer
-            val oldLen = myBufferLength
+        if (readPattern) {
+            var buffer = this.buffer
+            val oldLen = bufferLength
             val newLen = oldLen + length
             if (newLen > buffer.size) {
                 buffer = ZLArrayUtils.createCopy(buffer, oldLen, newLen + 10)
-                myBuffer = buffer
+                this.buffer = buffer
             }
             System.arraycopy(ch, start, buffer, oldLen, length)
-            myBufferLength = newLen
+            bufferLength = newLen
         }
     }
 

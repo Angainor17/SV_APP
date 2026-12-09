@@ -25,20 +25,20 @@ import kotlin.math.pow
 abstract class SimpleAnimationProvider(bitmapManager: BitmapManager) :
     AnimationProvider(bitmapManager) {
 
-    private var mySpeedFactor: Float = 0f
+    private var speedFactor: Float = 0f
 
     override fun getPageToScrollTo(x: Int, y: Int): ZLViewEnums.PageIndex {
-        val direction = myDirection ?: return ZLViewEnums.PageIndex.current
+        val direction = this.direction ?: return ZLViewEnums.PageIndex.current
 
         return when (direction) {
             ZLViewEnums.Direction.rightToLeft ->
-                if (myStartX < x) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
+                if (startX < x) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
             ZLViewEnums.Direction.leftToRight ->
-                if (myStartX < x) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
+                if (startX < x) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
             ZLViewEnums.Direction.up ->
-                if (myStartY < y) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
+                if (startY < y) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
             ZLViewEnums.Direction.down ->
-                if (myStartY < y) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
+                if (startY < y) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
         }
     }
 
@@ -46,22 +46,22 @@ abstract class SimpleAnimationProvider(bitmapManager: BitmapManager) :
         var newX = x
         var newY = y
         if (newX == null || newY == null) {
-            if (myDirection!!.IsHorizontal) {
-                newX = if (mySpeed < 0f) myWidth else 0
+            if (direction!!.IsHorizontal) {
+                newX = if (scrollSpeed < 0f) width else 0
                 newY = 0
             } else {
                 newX = 0
-                newY = if (mySpeed < 0f) myHeight else 0
+                newY = if (scrollSpeed < 0f) height else 0
             }
         }
-        myEndX = newX!!
-        myStartX = newX
-        myEndY = newY!!
-        myStartY = newY
+        endX = newX!!
+        startX = newX
+        endY = newY!!
+        startY = newY
     }
 
     override fun startAnimatedScrollingInternal(speed: Int) {
-        mySpeedFactor = 1.5.pow(0.25 * speed).toFloat()
+        speedFactor = 1.5.pow(0.25 * speed).toFloat()
         doStep()
     }
 
@@ -70,25 +70,25 @@ abstract class SimpleAnimationProvider(bitmapManager: BitmapManager) :
             return
         }
 
-        val direction = myDirection!!
+        val direction = this.direction!!
         when (direction) {
-            ZLViewEnums.Direction.leftToRight -> myEndX -= mySpeed.toInt()
-            ZLViewEnums.Direction.rightToLeft -> myEndX += mySpeed.toInt()
-            ZLViewEnums.Direction.up -> myEndY += mySpeed.toInt()
-            ZLViewEnums.Direction.down -> myEndY -= mySpeed.toInt()
+            ZLViewEnums.Direction.leftToRight -> endX -= scrollSpeed.toInt()
+            ZLViewEnums.Direction.rightToLeft -> endX += scrollSpeed.toInt()
+            ZLViewEnums.Direction.up -> endY += scrollSpeed.toInt()
+            ZLViewEnums.Direction.down -> endY -= scrollSpeed.toInt()
         }
         val bound: Int
         if (getMode() == Mode.AnimatedScrollingForward) {
-            bound = if (direction.IsHorizontal) myWidth else myHeight
+            bound = if (direction.IsHorizontal) width else height
         } else {
             bound = 0
         }
-        if (mySpeed > 0f) {
+        if (scrollSpeed > 0f) {
             if (getScrollingShift() >= bound) {
                 if (direction.IsHorizontal) {
-                    myEndX = myStartX + bound
+                    endX = startX + bound
                 } else {
-                    myEndY = myStartY + bound
+                    endY = startY + bound
                 }
                 terminate()
                 return
@@ -96,14 +96,14 @@ abstract class SimpleAnimationProvider(bitmapManager: BitmapManager) :
         } else {
             if (getScrollingShift() <= -bound) {
                 if (direction.IsHorizontal) {
-                    myEndX = myStartX - bound
+                    endX = startX - bound
                 } else {
-                    myEndY = myStartY - bound
+                    endY = startY - bound
                 }
                 terminate()
                 return
             }
         }
-        mySpeed *= mySpeedFactor
+        scrollSpeed *= speedFactor
     }
 }

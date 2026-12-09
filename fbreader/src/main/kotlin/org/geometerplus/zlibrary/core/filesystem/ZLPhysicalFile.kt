@@ -26,9 +26,9 @@ import java.io.InputStream
 import java.util.ArrayList
 import java.util.Collections
 
-class ZLPhysicalFile(private val myFile: File) : ZLFile() {
-    private var myIsDirectory: Boolean? = null
-    private var myPath: String? = null
+class ZLPhysicalFile(private val file: File) : ZLFile() {
+    private var isDirectory: Boolean? = null
+    private var path: String? = null
 
     internal constructor(path: String) : this(File(path))
 
@@ -36,50 +36,50 @@ class ZLPhysicalFile(private val myFile: File) : ZLFile() {
         init()
     }
 
-    override fun exists(): Boolean = myFile.exists()
+    override fun exists(): Boolean = file.exists()
 
-    override fun size(): Long = myFile.length()
+    override fun size(): Long = file.length()
 
-    override fun lastModified(): Long = myFile.lastModified()
+    override fun lastModified(): Long = file.lastModified()
 
     override fun isDirectory(): Boolean {
-        if (myIsDirectory == null) {
-            myIsDirectory = myFile.isDirectory
+        if (isDirectory == null) {
+            isDirectory = file.isDirectory
         }
-        return myIsDirectory!!
+        return isDirectory!!
     }
 
-    override fun isReadable(): Boolean = myFile.canRead()
+    override fun isReadable(): Boolean = file.canRead()
 
-    fun delete(): Boolean = myFile.delete()
+    fun delete(): Boolean = file.delete()
 
-    fun javaFile(): File = myFile
+    fun javaFile(): File = file
 
     override fun getPath(): String {
-        var path = myPath
-        if (path == null) {
-            path = try {
-                myFile.canonicalPath
+        var resolved = path
+        if (resolved == null) {
+            resolved = try {
+                file.canonicalPath
             } catch (e: Exception) {
                 // should be never thrown
-                myFile.path
+                file.path
             }
-            myPath = path
+            path = resolved
         }
-        return path
+        return resolved
     }
 
-    override fun getLongName(): String = if (isDirectory()) getPath() else myFile.name
+    override fun getLongName(): String = if (isDirectory()) getPath() else file.name
 
     override fun getParent(): ZLFile? =
-        if (isDirectory()) null else ZLPhysicalFile(myFile.parent!!)
+        if (isDirectory()) null else ZLPhysicalFile(file.parent!!)
 
     override fun getPhysicalFile(): ZLPhysicalFile = this
 
-    override fun getInputStream(): InputStream = FileInputStream(myFile)
+    override fun getInputStream(): InputStream = FileInputStream(file)
 
     protected override fun directoryEntries(): List<ZLFile> {
-        val subFiles = myFile.listFiles()
+        val subFiles = file.listFiles()
         if (subFiles == null || subFiles.isEmpty()) {
             return Collections.emptyList()
         }

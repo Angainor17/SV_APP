@@ -24,35 +24,35 @@ import java.text.Normalizer
 
 abstract class TitledEntity<T : TitledEntity<T>>(title: String?) : Comparable<T> {
 
-    private var myTitle: String? = title
-    private var mySortKey: String? = null
+    private var title: String? = title
+    private var sortKey: String? = null
 
-    fun getTitle(): String = myTitle ?: ""
+    fun getTitle(): String = title ?: ""
 
     open fun setTitle(title: String?) {
-        myTitle = title
-        mySortKey = null
+        this.title = title
+        sortKey = null
     }
 
-    fun isTitleEmpty(): Boolean = myTitle == null || "" == myTitle
+    fun isTitleEmpty(): Boolean = title == null || "" == title
 
     protected fun resetSortKey() {
-        mySortKey = null
+        sortKey = null
     }
 
     abstract fun getLanguage(): String
 
     fun getSortKey(): String {
-        var sortKey = mySortKey
-        if (sortKey == null) {
+        var computed = sortKey
+        if (computed == null) {
             try {
-                sortKey = trim(myTitle, getLanguage())
+                computed = trim(title, getLanguage())
             } catch (t: Throwable) {
-                sortKey = myTitle
+                computed = title
             }
-            mySortKey = sortKey
+            sortKey = computed
         }
-        return sortKey ?: ""
+        return computed ?: ""
     }
 
     override fun compareTo(other: T): Int =

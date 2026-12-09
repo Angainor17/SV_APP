@@ -29,14 +29,14 @@ import java.io.IOException
 import java.io.InputStream
 
 class ZLFileImage(
-    private val myFile: ZLFile,
+    private val file: ZLFile,
     encoding: String?,
-    private val myOffsets: IntArray,
-    private val myLengths: IntArray,
-    private val myEncryptionInfo: FileEncryptionInfo?,
+    private val offsets: IntArray,
+    private val lengths: IntArray,
+    private val encryptionInfo: FileEncryptionInfo?,
 ) : ZLStreamImage {
 
-    private val myEncoding: String = encoding ?: ENCODING_NONE
+    private val encoding: String = encoding ?: ENCODING_NONE
 
     constructor(file: ZLFile, encoding: String?, offset: Int, length: Int) :
             this(file, encoding, intArrayOf(offset), intArrayOf(length), null)
@@ -45,31 +45,31 @@ class ZLFileImage(
             this(file, ENCODING_NONE, 0, file.size().toInt())
 
     override fun getURI(): String {
-        var result = "$SCHEME://${myFile.getPath()}\u0000$myEncoding\u0000${myOffsets.size}"
-        for (offset in myOffsets) {
+        var result = "$SCHEME://${file.getPath()}\u0000$encoding\u0000${offsets.size}"
+        for (offset in offsets) {
             result += "\u0000$offset"
         }
-        for (length in myLengths) {
+        for (length in lengths) {
             result += "\u0000$length"
         }
         return result
     }
 
     private fun baseInputStream(): InputStream {
-        if (myOffsets.size == 1) {
-            val offset = myOffsets[0]
-            val length = myLengths[0]
+        if (offsets.size == 1) {
+            val offset = offsets[0]
+            val length = lengths[0]
             return SliceInputStream(
-                myFile.getInputStream()!!,
+                file.getInputStream()!!,
                 offset,
                 if (length != 0) length else Int.MAX_VALUE
             )
         } else {
-            val streams = Array<InputStream>(myOffsets.size) { i ->
-                val offset = myOffsets[i]
-                val length = myLengths[i]
+            val streams = Array<InputStream>(offsets.size) { i ->
+                val offset = offsets[i]
+                val length = lengths[i]
                 SliceInputStream(
-                    myFile.getInputStream()!!,
+                    file.getInputStream()!!,
                     offset,
                     if (length != 0) length else Int.MAX_VALUE
                 )
@@ -80,22 +80,22 @@ class ZLFileImage(
 
     override fun inputStream(): InputStream? {
         try {
-            if (myEncryptionInfo != null) {
+            if (encryptionInfo != null) {
                 return null
             }
 
             var stream = baseInputStream()
-            if (ENCODING_NONE == myEncoding) {
+            if (ENCODING_NONE == encoding) {
                 return stream
-            } else if (ENCODING_HEX == myEncoding) {
+            } else if (ENCODING_HEX == encoding) {
                 return HexInputStream(stream)
-            } else if (ENCODING_BASE64 == myEncoding) {
+            } else if (ENCODING_BASE64 == encoding) {
                 stream = Base64InputStream(stream)
                 val len = stream.skip(stream.available().toLong()).toInt()
                 stream.close()
                 return SliceInputStream(Base64InputStream(baseInputStream()), 0, len)
             } else {
-                System.err.println("unsupported encoding: $myEncoding")
+                System.err.println("unsupported encoding: $encoding")
                 return null
             }
         } catch (e: IOException) {

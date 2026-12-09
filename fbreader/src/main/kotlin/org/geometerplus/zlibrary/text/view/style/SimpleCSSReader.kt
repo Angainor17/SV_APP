@@ -29,16 +29,16 @@ import java.util.HashMap
 import java.util.LinkedHashMap
 
 internal class SimpleCSSReader {
-    private var myState: State = State.EXPECT_SELECTOR
-    private var mySavedState: State = State.EXPECT_SELECTOR
-    private var myDescriptionMap = LinkedHashMap<Int, ZLTextNGStyleDescription>()
-    private var myCurrentMap: MutableMap<String, String>? = null
-    private var mySelector: String? = null
-    private var myName: String? = null
+    private var state: State = State.EXPECT_SELECTOR
+    private var savedState: State = State.EXPECT_SELECTOR
+    private var descriptionMap = LinkedHashMap<Int, ZLTextNGStyleDescription>()
+    private var currentMap: MutableMap<String, String>? = null
+    private var selector: String? = null
+    private var name: String? = null
 
     fun read(file: ZLFile): Map<Int, ZLTextNGStyleDescription> {
-        myDescriptionMap = LinkedHashMap()
-        myState = State.EXPECT_SELECTOR
+        descriptionMap = LinkedHashMap()
+        state = State.EXPECT_SELECTOR
 
         var stream: InputStream? = null
         try {
@@ -61,52 +61,52 @@ internal class SimpleCSSReader {
             }
         }
 
-        return myDescriptionMap
+        return descriptionMap
     }
 
     private fun processToken(token: String) {
-        if (myState != State.READ_COMMENT && token.startsWith("/*")) {
-            mySavedState = myState
-            myState = State.READ_COMMENT
+        if (state != State.READ_COMMENT && token.startsWith("/*")) {
+            savedState = state
+            state = State.READ_COMMENT
             return
         }
 
-        when (myState) {
+        when (state) {
             State.READ_COMMENT ->
                 if (token.endsWith("*/")) {
-                    myState = mySavedState
+                    state = savedState
                 }
             State.EXPECT_SELECTOR -> {
-                mySelector = token
-                myState = State.EXPECT_OPEN_BRACKET
+                selector = token
+                state = State.EXPECT_OPEN_BRACKET
             }
             State.EXPECT_OPEN_BRACKET ->
                 if ("{" == token) {
-                    myCurrentMap = HashMap()
-                    myState = State.EXPECT_NAME
+                    currentMap = HashMap()
+                    state = State.EXPECT_NAME
                 }
             State.EXPECT_NAME -> {
                 if ("}" == token) {
-                    val selector = mySelector
+                    val selector = this.selector
                     if (selector != null) {
                         try {
-                            myDescriptionMap[myCurrentMap!!.get("fbreader-id")!!.toInt()] =
-                                ZLTextNGStyleDescription(selector, myCurrentMap!!)
+                            descriptionMap[currentMap!!.get("fbreader-id")!!.toInt()] =
+                                ZLTextNGStyleDescription(selector, currentMap!!)
                         } catch (e: Exception) {
                             // ignore
                         }
                     }
-                    myState = State.EXPECT_SELECTOR
+                    state = State.EXPECT_SELECTOR
                 } else {
-                    myName = token
-                    myState = State.EXPECT_VALUE
+                    name = token
+                    state = State.EXPECT_VALUE
                 }
             }
             State.EXPECT_VALUE -> {
-                if (myCurrentMap != null && myName != null) {
-                    myCurrentMap!![myName!!] = token
+                if (currentMap != null && name != null) {
+                    currentMap!![name!!] = token
                 }
-                myState = State.EXPECT_NAME
+                state = State.EXPECT_NAME
             }
         }
     }

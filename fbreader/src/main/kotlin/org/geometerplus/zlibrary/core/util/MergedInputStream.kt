@@ -23,16 +23,16 @@ import java.io.IOException
 import java.io.InputStream
 
 class MergedInputStream constructor(
-    private val myStreams: Array<InputStream>,
+    private val streams: Array<InputStream>,
 ) : InputStream() {
-    private var myCurrentStream: InputStream = myStreams[0]
-    private var myCurrentStreamNumber: Int = 0
+    private var currentStream: InputStream = streams[0]
+    private var currentStreamNumber: Int = 0
 
     override fun read(): Int {
         var readed = -1
         var streamIsAvailable = true
         while (readed == -1 && streamIsAvailable) {
-            readed = myCurrentStream.read()
+            readed = currentStream.read()
             if (readed == -1) {
                 streamIsAvailable = nextStream()
             }
@@ -46,7 +46,7 @@ class MergedInputStream constructor(
         var streamIsAvailable = true
         var offset = off
         while (bytesToRead > 0 && streamIsAvailable) {
-            val readed = myCurrentStream.read(b, offset, bytesToRead)
+            val readed = currentStream.read(b, offset, bytesToRead)
             if (readed != -1) {
                 bytesToRead -= readed
                 offset += readed
@@ -60,12 +60,12 @@ class MergedInputStream constructor(
     }
 
     override fun skip(n: Long): Long {
-        var skipped = myCurrentStream.skip(n)
+        var skipped = currentStream.skip(n)
         var streamIsAvailable = true
         while (skipped < n && streamIsAvailable) {
             streamIsAvailable = nextStream()
             if (streamIsAvailable) {
-                skipped += myCurrentStream.skip(n - skipped)
+                skipped += currentStream.skip(n - skipped)
             }
         }
         return skipped
@@ -73,18 +73,18 @@ class MergedInputStream constructor(
 
     override fun available(): Int {
         var total = 0
-        for (i in myCurrentStreamNumber until myStreams.size) {
-            total += myStreams[i].available()
+        for (i in currentStreamNumber until streams.size) {
+            total += streams[i].available()
         }
         return total
     }
 
     private fun nextStream(): Boolean {
-        if (myCurrentStreamNumber + 1 >= myStreams.size) {
+        if (currentStreamNumber + 1 >= streams.size) {
             return false
         }
-        ++myCurrentStreamNumber
-        myCurrentStream = myStreams[myCurrentStreamNumber]
+        ++currentStreamNumber
+        currentStream = streams[currentStreamNumber]
         return true
     }
 }

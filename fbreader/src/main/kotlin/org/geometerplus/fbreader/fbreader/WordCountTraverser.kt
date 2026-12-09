@@ -25,10 +25,10 @@ import org.geometerplus.zlibrary.text.view.ZLTextView
 import org.geometerplus.zlibrary.text.view.ZLTextWord
 
 class WordCountTraverser(view: ZLTextView) : ZLTextTraverser(view) {
-    protected var myCount: Int = 0
+    private var count: Int = 0
 
     override fun processWord(word: ZLTextWord) {
-        ++myCount
+        ++count
     }
 
     override fun processControlElement(control: ZLTextControlElement) {
@@ -47,5 +47,5 @@ class WordCountTraverser(view: ZLTextView) : ZLTextTraverser(view) {
         // does nothing
     }
 
-    fun getCount(): Int = myCount
+    fun getCount(): Int = count
 }

@@ -21,12 +21,12 @@ package org.geometerplus.fbreader.fbreader
 
 import org.geometerplus.zlibrary.core.view.ZLViewEnums
 
-internal class VolumeKeyTurnPageAction(fbreader: FBReaderApp, private val myForward: Boolean) :
+internal class VolumeKeyTurnPageAction(fbreader: FBReaderApp, private val forward: Boolean) :
     FBAction(fbreader) {
     override fun run(vararg params: Any?) {
         val preferences = Reader.pageTurningOptions
         Reader.getViewWidget()!!.startAnimatedScrolling(
-            if (myForward) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous,
+            if (forward) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous,
             if (preferences.horizontal.getValue()) {
                 ZLViewEnums.Direction.rightToLeft
             } else {

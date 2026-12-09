@@ -28,7 +28,7 @@ import java.util.Collections
 import java.util.HashMap
 
 abstract class ZLXMLReaderAdapter : ZLXMLReader {
-    private var myNamespaceMap: Map<String, String> = Collections.emptyMap()
+    private var namespaceMap: Map<String, String> = Collections.emptyMap()
 
     fun readQuietly(file: ZLFile): Boolean =
         try {
@@ -81,11 +81,11 @@ abstract class ZLXMLReaderAdapter : ZLXMLReader {
     override fun processNamespaces(): Boolean = false
 
     override fun namespaceMapChangedHandler(namespaces: MutableMap<String, String>) {
-        myNamespaceMap = namespaces
+        namespaceMap = namespaces
     }
 
     fun testTag(namespace: String, name: String, tag: String): Boolean {
-        if (name == tag && namespace == myNamespaceMap.get("")) {
+        if (name == tag && namespace == namespaceMap.get("")) {
             return true
         }
         val nameLen = name.length
@@ -94,7 +94,7 @@ abstract class ZLXMLReaderAdapter : ZLXMLReader {
             return false
         }
         if (tag.endsWith(name) && tag[tagLen - nameLen - 1] == ':') {
-            return namespace == myNamespaceMap.get(tag.substring(0, tagLen - nameLen - 1))
+            return namespace == namespaceMap.get(tag.substring(0, tagLen - nameLen - 1))
         }
         return false
     }
@@ -113,7 +113,7 @@ abstract class ZLXMLReaderAdapter : ZLXMLReader {
             val key = attributes.getKey(i)
             if (key != null && key.endsWith(postfix)) {
                 val nsKey = key.substring(0, key.length - postfix.length)
-                if (namespace == myNamespaceMap.get(nsKey)) {
+                if (namespace == namespaceMap.get(nsKey)) {
                     return attributes.getValue(i)
                 }
             }
@@ -130,7 +130,7 @@ abstract class ZLXMLReaderAdapter : ZLXMLReader {
         for (i in size - 1 downTo 0) {
             val key = attributes.getKey(i)
             if (key != null && key.endsWith(postfix)) {
-                val ns = myNamespaceMap.get(key.substring(0, key.length - postfix.length))
+                val ns = namespaceMap.get(key.substring(0, key.length - postfix.length))
                 if (ns != null && predicate.accepts(ns)) {
                     return attributes.getValue(i)
                 }

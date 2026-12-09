@@ -24,11 +24,11 @@ import org.geometerplus.zlibrary.text.view.ZLTextPosition
 
 class EmptyTextSnippet(position: ZLTextPosition) : TextSnippet {
 
-    private val myPosition = ZLTextFixedPosition(position)
+    private val position = ZLTextFixedPosition(position)
 
-    override fun getStart(): ZLTextPosition = myPosition
+    override fun getStart(): ZLTextPosition = position
 
-    override fun getEnd(): ZLTextPosition = myPosition
+    override fun getEnd(): ZLTextPosition = position
 
     override fun getText(): String = ""
 }

@@ -2,30 +2,29 @@ package org.amse.ys.zip
 
 class NoCompressionDecompressor(
     inputStream: MyBufferedInputStream,
-    header: LocalFileHeader
+    private val header: LocalFileHeader
 ) : Decompressor() {
-    private val myHeader: LocalFileHeader = header
-    private val myStream: MyBufferedInputStream = inputStream
-    private var myCurrentPosition = 0
+    private val stream: MyBufferedInputStream = inputStream
+    private var currentPosition = 0
 
     override fun read(b: ByteArray?, off: Int, len: Int): Int {
         val left = available()
         if (left <= 0) {
             return -1
         }
-        val r = myStream.read(b, off, minOf(len, left))
-        myCurrentPosition += r
+        val r = stream.read(b, off, minOf(len, left))
+        currentPosition += r
         return r
     }
 
     override fun read(): Int {
-        return if (myCurrentPosition < myHeader.compressedSize) {
-            myCurrentPosition++
-            myStream.read()
+        return if (currentPosition < header.compressedSize) {
+            currentPosition++
+            stream.read()
         } else {
             -1
         }
     }
 
-    override fun available(): Int = myHeader.uncompressedSize - myCurrentPosition
+    override fun available(): Int = header.uncompressedSize - currentPosition
 }

@@ -24,32 +24,28 @@ abstract class ZLOption protected constructor(
     optionName: String,
     defaultStringValue: String?,
 ) {
-    val myId: StringPair = StringPair(group, optionName)
+    val id: StringPair = StringPair(group, optionName)
 
     var config: ConfigInstance = ConfigInstance()
 
-    protected var myDefaultStringValue: String = defaultStringValue ?: ""
-    protected var mySpecialName: String? = null
-
-    fun setSpecialName(specialName: String) {
-        mySpecialName = specialName
-    }
+    protected var defaultStringValue: String = defaultStringValue ?: ""
+    var specialName: String? = null
 
     open fun saveSpecialValue() {
     }
 
     protected fun getConfigValue(): String {
         val config = org.geometerplus.zlibrary.core.options.Config.Instance()
-        return if (config != null) config.getValue(myId, myDefaultStringValue) else myDefaultStringValue
+        return if (config != null) config.getValue(id, defaultStringValue) else defaultStringValue
     }
 
     protected fun setConfigValue(value: String) {
         val config = org.geometerplus.zlibrary.core.options.Config.Instance()
         if (config != null) {
-            if (myDefaultStringValue != value) {
-                config.setValue(myId, value)
+            if (defaultStringValue != value) {
+                config.setValue(id, value)
             } else {
-                config.unsetValue(myId)
+                config.unsetValue(id)
             }
         }
     }

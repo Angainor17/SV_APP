@@ -24,7 +24,7 @@ import android.util.AttributeSet
 import android.view.View
 
 abstract class MainView : View {
-    protected var myColorLevel: Int? = null
+    protected var colorLevel: Int? = null
 
     constructor(context: Context) : super(context)
 
@@ -33,7 +33,7 @@ abstract class MainView : View {
     constructor(context: Context, attrs: AttributeSet?, defStyle: Int) : super(context, attrs, defStyle)
 
     open fun getScreenBrightness(): Int {
-        val colorLevel = myColorLevel
+        val colorLevel = this.colorLevel
         return if (colorLevel != null) {
             (colorLevel - 0x60) * 25 / (0xFF - 0x60)
         } else {
@@ -48,14 +48,14 @@ abstract class MainView : View {
             else -> percent
         }
 
-        val oldColorLevel = myColorLevel
+        val oldColorLevel = colorLevel
         if (clamped >= 25) {
-            myColorLevel = null
+            colorLevel = null
         } else {
-            myColorLevel = 0x60 + (0xFF - 0x60) * maxOf(clamped, 0) / 25
+            colorLevel = 0x60 + (0xFF - 0x60) * maxOf(clamped, 0) / 25
         }
 
-        if (oldColorLevel !== myColorLevel) {
+        if (oldColorLevel !== colorLevel) {
             updateColorLevel()
             postInvalidate()
         }

@@ -24,7 +24,7 @@ import org.geometerplus.zlibrary.core.options.ZLStringOption
 import org.geometerplus.zlibrary.core.util.MimeType
 import java.io.IOException
 
-abstract class FileTypePalm(id: String, private val myPalmId: String) : FileType(id) {
+abstract class FileTypePalm(id: String, private val palmId: String) : FileType(id) {
 
     protected fun palmFileType(file: ZLFile): String? {
         // TODO: use database instead of option (?)
@@ -51,7 +51,7 @@ abstract class FileTypePalm(id: String, private val myPalmId: String) : FileType
     override fun acceptsFile(file: ZLFile): Boolean {
         val extension = file.getExtension()
         return ("pdb".equals(extension, ignoreCase = true) || "prc".equals(extension, ignoreCase = true)) &&
-            myPalmId == palmFileType(file)
+            palmId == palmFileType(file)
     }
 
     override fun defaultExtension(mime: MimeType): String = "pdb"

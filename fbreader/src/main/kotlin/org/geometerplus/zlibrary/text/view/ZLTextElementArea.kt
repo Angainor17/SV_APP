@@ -36,12 +36,12 @@ class ZLTextElementArea(
     val ColumnIndex: Int,
 ) : ZLTextFixedPosition(paragraphIndex, elementIndex, charIndex) {
 
-    private val myIsLastInElement: Boolean = lastInElement
+    private val isLastInElement: Boolean = lastInElement
 
     fun contains(x: Int, y: Int): Boolean =
         (y >= YStart) && (y <= YEnd) && (x >= XStart) && (x <= XEnd)
 
     fun isFirstInElement(): Boolean = charIndex == 0
 
-    fun isLastInElement(): Boolean = myIsLastInElement
+    fun isLastInElement(): Boolean = isLastInElement
 }

@@ -133,18 +133,18 @@ object BookUtil {
     }
 
     fun readMetainfo(book: AbstractBook, plugin: FormatPlugin) {
-        book.myEncoding = null
-        book.myLanguage = null
+        book.encoding = null
+        book.language = null
         book.setTitle(null)
-        book.myAuthors = null
-        book.myTags = null
-        book.mySeriesInfo = null
-        book.myUids = null
+        book.authors = null
+        book.tags = null
+        book.seriesInfo = null
+        book.uids = null
 
-        book.mySaveState = AbstractBook.SaveState.NotSaved
+        book.saveState = AbstractBook.SaveState.NotSaved
 
         plugin.readMetainfo(book)
-        val uids = book.myUids
+        val uids = book.uids
         if (uids == null || uids.isEmpty()) {
             plugin.readUids(book)
         }

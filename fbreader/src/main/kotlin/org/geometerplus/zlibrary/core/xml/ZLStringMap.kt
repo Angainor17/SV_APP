@@ -27,45 +27,45 @@ import org.geometerplus.zlibrary.core.util.ZLArrayUtils
 // put with the same key does not remove old entry
 
 class ZLStringMap {
-    private var myKeys: Array<String?> = arrayOfNulls(8)
-    private var myValues: Array<String?> = arrayOfNulls(8)
-    private var mySize: Int = 0
+    private var keys: Array<String?> = arrayOfNulls(8)
+    private var values: Array<String?> = arrayOfNulls(8)
+    private var size: Int = 0
 
     fun put(key: String, value: String) {
-        val size = mySize++
-        var keys = myKeys
-        if (keys.size == size) {
-            keys = ZLArrayUtils.createCopy(keys, size, size shl 1)
-            myKeys = keys
-            myValues = ZLArrayUtils.createCopy(myValues, size, size shl 1)
+        val index = size++
+        var current = keys
+        if (current.size == index) {
+            current = ZLArrayUtils.createCopy(current, index, index shl 1)
+            keys = current
+            values = ZLArrayUtils.createCopy(values, index, index shl 1)
         }
-        keys[size] = key
-        myValues[size] = value
+        current[index] = key
+        values[index] = value
     }
 
     /*
      * Parameter `key` must be an interned string.
      */
     fun getValue(key: String): String? {
-        var index = mySize
+        var index = size
         if (index > 0) {
-            val keys = myKeys
+            val keys = this.keys
             while (--index >= 0) {
                 if (keys[index] === key) {
-                    return myValues[index]
+                    return values[index]
                 }
             }
         }
         return null
     }
 
-    fun getSize(): Int = mySize
+    fun getSize(): Int = size
 
-    fun getKey(index: Int): String? = myKeys[index]
+    fun getKey(index: Int): String? = keys[index]
 
-    fun getValue(index: Int): String? = myValues[index]
+    fun getValue(index: Int): String? = values[index]
 
     fun clear() {
-        mySize = 0
+        size = 0
     }
 }

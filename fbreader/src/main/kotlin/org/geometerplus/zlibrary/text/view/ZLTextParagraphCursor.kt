@@ -37,7 +37,7 @@ class ZLTextParagraphCursor internal constructor(
 
     val index: Int = minOf(index, Model.getParagraphsNumber() - 1)
 
-    private val myElements = ArrayList<ZLTextElement>()
+    private val elements = ArrayList<ZLTextElement>()
 
     init {
         fill()
@@ -55,17 +55,17 @@ class ZLTextParagraphCursor internal constructor(
                     LineBreaker(Model.getLanguage()!!),
                     Model.getMarks(),
                     index,
-                    myElements,
+                    elements,
                 ).fill()
 
             ZLTextParagraph.Kind.EMPTY_LINE_PARAGRAPH ->
-                myElements.add(ZLTextWord(SPACE_ARRAY, 0, 1, 0))
+                elements.add(ZLTextWord(SPACE_ARRAY, 0, 1, 0))
 
             ZLTextParagraph.Kind.ENCRYPTED_SECTION_PARAGRAPH -> {
                 val entry = ZLTextOtherStyleEntry()
                 entry.setFontModifier(ZLTextStyleEntry.FontModifier.FONT_MODIFIER_BOLD, true)
-                myElements.add(ZLTextStyleElement(entry))
-                myElements.add(ZLTextWord(ZLResource.resource("drm").getResource("encryptedSection").getValue(), 0))
+                elements.add(ZLTextStyleElement(entry))
+                elements.add(ZLTextWord(ZLResource.resource("drm").getResource("encryptedSection").getValue(), 0))
             }
 
             else -> {}
@@ -73,7 +73,7 @@ class ZLTextParagraphCursor internal constructor(
     }
 
     fun clear() {
-        myElements.clear()
+        elements.clear()
     }
 
     fun isFirst(): Boolean = index == 0
@@ -92,7 +92,7 @@ class ZLTextParagraphCursor internal constructor(
     fun isEndOfSection(): Boolean =
         Model.getParagraph(index)!!.getKind() == ZLTextParagraph.Kind.END_OF_SECTION_PARAGRAPH
 
-    fun getParagraphLength(): Int = myElements.size
+    fun getParagraphLength(): Int = elements.size
 
     fun previous(): ZLTextParagraphCursor? =
         if (isFirst()) null else cursorManager.get(index - 1)
@@ -102,7 +102,7 @@ class ZLTextParagraphCursor internal constructor(
 
     fun getElement(index: Int): ZLTextElement? =
         try {
-            myElements[index]
+            elements[index]
         } catch (e: IndexOutOfBoundsException) {
             null
         }
@@ -110,37 +110,37 @@ class ZLTextParagraphCursor internal constructor(
     fun getParagraph(): ZLTextParagraph? = Model.getParagraph(index)
 
     override fun toString(): String =
-        "ZLTextParagraphCursor [$index (0..${myElements.size})]"
+        "ZLTextParagraphCursor [$index (0..${elements.size})]"
 
     private companion object {
         private val SPACE_ARRAY = charArrayOf(' ')
     }
 
     private class Processor(
-        private val myParagraph: ZLTextParagraph,
-        private val myExtManager: ExtensionElementManager?,
-        private val myLineBreaker: LineBreaker,
-        private val myMarks: List<ZLTextMark>,
+        private val paragraph: ZLTextParagraph,
+        private val extManager: ExtensionElementManager?,
+        private val lineBreaker: LineBreaker,
+        private val marks: List<ZLTextMark>,
         paragraphIndex: Int,
-        private val myElements: ArrayList<ZLTextElement>,
+        private val elements: ArrayList<ZLTextElement>,
     ) {
-        private var myOffset = 0
-        private var myFirstMark = 0
-        private var myLastMark = 0
+        private var offset = 0
+        private var firstMark = 0
+        private var lastMark = 0
 
         init {
             val mark = ZLTextMark(paragraphIndex, 0, 0)
             var i = 0
-            while (i < myMarks.size) {
-                if (myMarks[i].compareTo(mark) >= 0) {
+            while (i < marks.size) {
+                if (marks[i].compareTo(mark) >= 0) {
                     break
                 }
                 i++
             }
-            myFirstMark = i
-            myLastMark = myFirstMark
-            while (myLastMark != myMarks.size && myMarks[myLastMark].paragraphIndex == paragraphIndex) {
-                myLastMark++
+            firstMark = i
+            lastMark = firstMark
+            while (lastMark != marks.size && marks[lastMark].paragraphIndex == paragraphIndex) {
+                lastMark++
             }
         }
 
@@ -148,8 +148,8 @@ class ZLTextParagraphCursor internal constructor(
             var hyperlinkDepth = 0
             var hyperlink: ZLTextHyperlink? = null
 
-            val elements = myElements
-            val it = myParagraph.iterator()!!
+            val elements = this.elements
+            val it = paragraph.iterator()!!
             while (it.next()) {
                 when (it.getType()) {
                     ZLTextParagraph.Entry.TEXT ->
@@ -199,7 +199,7 @@ class ZLTextParagraphCursor internal constructor(
                         elements.add(ZLTextVideoElement(it.getVideoEntry().sources()))
 
                     ZLTextParagraph.Entry.EXTENSION -> {
-                        val extManager = myExtManager
+                        val extManager = this.extManager
                         if (extManager != null) {
                             elements.addAll(extManager.getElements(it.getExtensionEntry()))
                         }
@@ -221,7 +221,7 @@ class ZLTextParagraphCursor internal constructor(
 
         private fun processTextEntry(
             data: CharArray,
-            offset: Int,
+            dataOffset: Int,
             length: Int,
             hyperlink: ZLTextHyperlink?,
         ) {
@@ -230,11 +230,11 @@ class ZLTextParagraphCursor internal constructor(
                     ourBreaks = ByteArray(length)
                 }
                 val breaks = ourBreaks
-                myLineBreaker.setLineBreaks(data, offset, length, breaks)
+                lineBreaker.setLineBreaks(data, dataOffset, length, breaks)
 
                 val hSpace = ZLTextElement.HSpace
                 val nbSpace = ZLTextElement.NBSpace
-                val elements = myElements
+                val elements = this.elements
                 var ch = ' '
                 var previousChar = ' '
                 var spaceState = NO_SPACE
@@ -242,15 +242,15 @@ class ZLTextParagraphCursor internal constructor(
                 var index = 0
                 while (index < length) {
                     previousChar = ch
-                    ch = data[offset + index]
+                    ch = data[dataOffset + index]
                     if (Character.isWhitespace(ch)) {
                         if (index > 0 && spaceState == NO_SPACE) {
-                            addWord(data, offset + wordStart, index - wordStart, myOffset + wordStart, hyperlink)
+                            addWord(data, dataOffset + wordStart, index - wordStart, offset + wordStart, hyperlink)
                         }
                         spaceState = SPACE
                     } else if (Character.isSpaceChar(ch)) {
                         if (index > 0 && spaceState == NO_SPACE) {
-                            addWord(data, offset + wordStart, index - wordStart, myOffset + wordStart, hyperlink)
+                            addWord(data, dataOffset + wordStart, index - wordStart, offset + wordStart, hyperlink)
                         }
                         elements.add(nbSpace)
                         if (spaceState != SPACE) {
@@ -272,7 +272,10 @@ class ZLTextParagraphCursor internal constructor(
                                     previousChar != '-' &&
                                     index != wordStart
                                 ) {
-                                    addWord(data, offset + wordStart, index - wordStart, myOffset + wordStart, hyperlink)
+                                    addWord(
+                                        data, dataOffset + wordStart, index - wordStart,
+                                        offset + wordStart, hyperlink,
+                                    )
                                     wordStart = index
                                 }
                             }
@@ -285,32 +288,32 @@ class ZLTextParagraphCursor internal constructor(
                     SPACE -> elements.add(hSpace)
                     NON_BREAKABLE_SPACE -> elements.add(nbSpace)
                     NO_SPACE ->
-                        addWord(data, offset + wordStart, length - wordStart, myOffset + wordStart, hyperlink)
+                        addWord(data, dataOffset + wordStart, length - wordStart, offset + wordStart, hyperlink)
                 }
-                myOffset += length
+                offset += length
             }
         }
 
         private fun addWord(
             data: CharArray,
-            offset: Int,
+            dataOffset: Int,
             len: Int,
             paragraphOffset: Int,
             hyperlink: ZLTextHyperlink?,
         ) {
-            val word = ZLTextWord(data, offset, len, paragraphOffset)
-            var i = myFirstMark
-            while (i < myLastMark) {
-                val mark = myMarks[i]
+            val word = ZLTextWord(data, dataOffset, len, paragraphOffset)
+            var i = firstMark
+            while (i < lastMark) {
+                val mark = marks[i]
                 if (mark.offset < paragraphOffset + len && mark.offset + mark.length > paragraphOffset) {
                     word.addMark(mark.offset - paragraphOffset, mark.length)
                 }
                 i++
             }
             if (hyperlink != null) {
-                hyperlink.addElementIndex(myElements.size)
+                hyperlink.addElementIndex(elements.size)
             }
-            myElements.add(word)
+            elements.add(word)
         }
 
         private companion object {

@@ -28,19 +28,19 @@ import java.util.ArrayList
 import java.util.Collections
 
 class CachedCharStorage(directoryName: String, fileExtension: String, blocksNumber: Int) {
-    private val myArray = ArrayList<WeakReference<CharArray>>()
-    private val myDirectoryName: String
-    private val myFileExtension: String
+    private val array = ArrayList<WeakReference<CharArray>>()
+    private val directoryName: String
+    private val fileExtension: String
 
     init {
-        myDirectoryName = "$directoryName/"
-        myFileExtension = ".$fileExtension"
-        myArray.addAll(Collections.nCopies(blocksNumber, WeakReference<CharArray>(null)))
+        this.directoryName = "$directoryName/"
+        this.fileExtension = ".$fileExtension"
+        array.addAll(Collections.nCopies(blocksNumber, WeakReference<CharArray>(null)))
     }
 
-    private fun fileName(index: Int): String = "$myDirectoryName$index$myFileExtension"
+    private fun fileName(index: Int): String = "$directoryName$index$fileExtension"
 
-    fun size(): Int = myArray.size
+    fun size(): Int = array.size
 
     private fun exceptionMessage(index: Int, extra: String?): String {
         val buffer = StringBuilder("Cannot read ${fileName(index)}")
@@ -49,7 +49,7 @@ class CachedCharStorage(directoryName: String, fileExtension: String, blocksNumb
         }
         buffer.append("\n")
         try {
-            val dir = File(myDirectoryName)
+            val dir = File(directoryName)
             buffer.append("ts = ").append(System.currentTimeMillis()).append("\n")
             buffer.append("dir exists = ").append(dir.exists()).append("\n")
             for (f in dir.listFiles()) {
@@ -66,10 +66,10 @@ class CachedCharStorage(directoryName: String, fileExtension: String, blocksNumb
     }
 
     fun block(index: Int): CharArray? {
-        if (index < 0 || index >= myArray.size) {
+        if (index < 0 || index >= array.size) {
             return null
         }
-        val cached = myArray[index].get()
+        val cached = array[index].get()
         if (cached != null) {
             return cached
         }
@@ -93,7 +93,7 @@ class CachedCharStorage(directoryName: String, fileExtension: String, blocksNumb
         } catch (e: IOException) {
             throw CachedCharStorageException(exceptionMessage(index, null), e)
         }
-        myArray[index] = WeakReference(block)
+        array[index] = WeakReference(block)
         return block
     }
 }

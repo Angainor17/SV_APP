@@ -25,9 +25,9 @@ import android.graphics.Rect
 import org.geometerplus.zlibrary.core.image.ZLStreamImage
 import java.io.IOException
 
-class InputStreamImageData(private val myImage: ZLStreamImage) : ZLAndroidImageData() {
+class InputStreamImageData(private val image: ZLStreamImage) : ZLAndroidImageData() {
     override fun decodeWithOptions(options: BitmapFactory.Options): Bitmap? {
-        val stream = myImage.inputStream() ?: return null
+        val stream = image.inputStream() ?: return null
 
         val bmp = BitmapFactory.decodeStream(stream, Rect(), options)
         try {

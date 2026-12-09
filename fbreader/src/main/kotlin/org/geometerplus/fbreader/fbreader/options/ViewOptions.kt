@@ -45,9 +45,9 @@ class ViewOptions {
 
     val scrollbarType: ZLIntegerRangeOption
 
-    private var myColorProfile: ColorProfile? = null
-    private var myTextStyleCollection: ZLTextStyleCollection? = null
-    private var myFooterOptions: FooterOptions? = null
+    private var cachedColorProfile: ColorProfile? = null
+    private var cachedTextStyleCollection: ZLTextStyleCollection? = null
+    private var cachedFooterOptions: FooterOptions? = null
 
     init {
         val zlibrary = ZLibrary.Instance()
@@ -75,36 +75,36 @@ class ViewOptions {
             ZLIntegerRangeOption("Options", "FooterHeight", 8, dpi / 8, dpi / 20)
         colorProfileName =
             ZLStringOption("Options", "ColorProfile", ColorProfile.DAY)
-        colorProfileName.setSpecialName("colorProfile")
+        colorProfileName.specialName = "colorProfile"
     }
 
     val colorProfile: ColorProfile
         get() {
             val name = colorProfileName.getValue()
-            var profile = myColorProfile
+            var profile = cachedColorProfile
             if (profile == null || name != profile.name) {
                 profile = ColorProfile.get(name)
-                myColorProfile = profile
+                cachedColorProfile = profile
             }
             return profile
         }
 
     val textStyleCollection: ZLTextStyleCollection
         get() {
-            var collection = myTextStyleCollection
+            var collection = cachedTextStyleCollection
             if (collection == null) {
                 collection = ZLTextStyleCollection("Base")
-                myTextStyleCollection = collection
+                cachedTextStyleCollection = collection
             }
             return collection
         }
 
     val footerOptions: FooterOptions
         get() {
-            var options = myFooterOptions
+            var options = cachedFooterOptions
             if (options == null) {
                 options = FooterOptions()
-                myFooterOptions = options
+                cachedFooterOptions = options
             }
             return options
         }

@@ -31,30 +31,30 @@ import java.util.LinkedList
 import java.util.Queue
 
 class ZLXMLParser {
-    private val myXMLReader: ZLXMLReader
-    private val myStreamReader: Reader
-    private val myProcessNamespaces: Boolean
-    private val myBuffer: CharArray
-    private val myTagName = getMutableString()
-    private val myCData = getMutableString()
-    private val myAttributeName = getMutableString()
-    private val myAttributeValue = getMutableString()
-    private val myEntityName = getMutableString()
-    private var myBufferDescriptionLength = 0
+    private val xMLReader: ZLXMLReader
+    private val streamReader: Reader
+    private val processNamespaces: Boolean
+    private val buffer: CharArray
+    private val tagName = getMutableString()
+    private val cData = getMutableString()
+    private val attributeName = getMutableString()
+    private val attributeValue = getMutableString()
+    private val entityName = getMutableString()
+    private var bufferDescriptionLength = 0
 
     constructor(xmlReader: ZLXMLReader, reader: Reader, bufferSize: Int) {
-        myXMLReader = xmlReader
-        myProcessNamespaces = xmlReader.processNamespaces()
-        myBuffer = getBuffer(bufferSize)
-        myBufferDescriptionLength = 0
-        myStreamReader = reader
+        xMLReader = xmlReader
+        processNamespaces = xmlReader.processNamespaces()
+        buffer = getBuffer(bufferSize)
+        bufferDescriptionLength = 0
+        streamReader = reader
     }
 
     constructor(xmlReader: ZLXMLReader, stream: InputStream, bufferSize: Int) {
-        myXMLReader = xmlReader
-        myProcessNamespaces = xmlReader.processNamespaces()
+        xMLReader = xmlReader
+        processNamespaces = xmlReader.processNamespaces()
         val buffer = getBuffer(bufferSize)
-        myBuffer = buffer
+        this.buffer = buffer
 
         var encoding = "utf-8"
         var found = false
@@ -67,11 +67,11 @@ class ZLXMLParser {
                 break
             }
         }
-        myBufferDescriptionLength = len
+        bufferDescriptionLength = len
         if (found) {
             val xmlDescription = String(buffer, 0, len).trim()
             if (xmlDescription.startsWith("<?xml") && xmlDescription.endsWith("?>")) {
-                myBufferDescriptionLength = 0
+                bufferDescriptionLength = 0
                 val index = xmlDescription.indexOf("encoding")
                 if (index > 0) {
                     val startIndex = xmlDescription.indexOf('"', index)
@@ -85,33 +85,32 @@ class ZLXMLParser {
             }
         }
 
-        myStreamReader = InputStreamReader(stream, encoding)
+        streamReader = InputStreamReader(stream, encoding)
     }
 
     fun finish() {
-        storeBuffer(myBuffer)
-        storeString(myTagName)
-        storeString(myAttributeName)
-        storeString(myAttributeValue)
-        storeString(myEntityName)
+        storeBuffer(buffer)
+        storeString(tagName)
+        storeString(attributeName)
+        storeString(attributeValue)
+        storeString(entityName)
     }
 
     fun doIt() {
-        val xmlReader = myXMLReader
+        val xmlReader = xMLReader
         val entityMap = getDTDMap(xmlReader.externalDTDs())
         xmlReader.collectExternalEntities(entityMap)
-        val streamReader = myStreamReader
-        val processNamespaces = myProcessNamespaces
+        val streamReader = this.streamReader
         var oldNamespaceMap: HashMap<String, String>? = if (processNamespaces) HashMap() else null
         var currentNamespaceMap: HashMap<String, String>? = null
         val namespaceMapStack = ArrayList<HashMap<String, String>?>()
-        val buffer = myBuffer
-        val tagName = myTagName
-        val cData = myCData
-        val attributeName = myAttributeName
-        val attributeValue = myAttributeValue
+        val buffer = this.buffer
+        val tagName = this.tagName
+        val cData = this.cData
+        val attributeName = this.attributeName
+        val attributeValue = this.attributeValue
         val dontCacheAttributeValues = xmlReader.dontCacheAttributeValues()
-        val entityName = myEntityName
+        val entityName = this.entityName
         val strings = HashMap<ZLMutableString, String>()
         val attributes = ZLStringMap()
         var tagStack = arrayOfNulls<String>(10)
@@ -121,9 +120,9 @@ class ZLXMLParser {
         var savedState = START_DOCUMENT
         while (true) {
             var count: Int
-            if (myBufferDescriptionLength > 0) {
-                count = myBufferDescriptionLength
-                myBufferDescriptionLength = 0
+            if (bufferDescriptionLength > 0) {
+                count = bufferDescriptionLength
+                bufferDescriptionLength = 0
             } else {
                 count = streamReader.read(buffer)
             }
@@ -207,9 +206,9 @@ class ZLXMLParser {
                         END_OF_CDATA2 -> {
                             if (buffer[++i] == '>') {
                                 cData.append(buffer, startPosition, i - startPosition)
-                                val len = cData.myLength
+                                val len = cData.length
                                 if (len > 8) {
-                                    val data = cData.myData
+                                    val data = cData.data
                                     if (String(data, 0, 6) == "CDATA[") {
                                         xmlReader.characterDataHandler(data, 6, len - 8)
                                     }

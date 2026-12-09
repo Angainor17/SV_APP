@@ -24,18 +24,18 @@ abstract class ZLTextSimpleHighlighting protected constructor(
     start: ZLTextPosition,
     end: ZLTextPosition
 ) : ZLTextHighlighting() {
-    private val myStartPosition = ZLTextFixedPosition(start)
-    private val myEndPosition = ZLTextFixedPosition(end)
+    private val startPosition = ZLTextFixedPosition(start)
+    private val endPosition = ZLTextFixedPosition(end)
 
     override fun isEmpty(): Boolean = false
 
-    override fun getStartPosition(): ZLTextPosition = myStartPosition
+    override fun getStartPosition(): ZLTextPosition = startPosition
 
-    override fun getEndPosition(): ZLTextPosition = myEndPosition
+    override fun getEndPosition(): ZLTextPosition = endPosition
 
     override fun getStartArea(page: ZLTextPage): ZLTextElementArea? =
-        page.textElementMap.getFirstAfter(myStartPosition)
+        page.textElementMap.getFirstAfter(startPosition)
 
     override fun getEndArea(page: ZLTextPage): ZLTextElementArea? =
-        page.textElementMap.getLastBefore(myEndPosition)
+        page.textElementMap.getLastBefore(endPosition)
 }

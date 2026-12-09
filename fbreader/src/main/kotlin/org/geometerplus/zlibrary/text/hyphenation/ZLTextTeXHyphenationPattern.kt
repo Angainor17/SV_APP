@@ -25,10 +25,10 @@ class ZLTextTeXHyphenationPattern(
     length: Int,
     useValues: Boolean,
 ) {
-    private val mySymbols: CharArray
-    private val myValues: ByteArray?
-    private var myLength: Int
-    private var myHashCode: Int = 0
+    private val symbols: CharArray
+    private val values: ByteArray?
+    private var length: Int
+    private var cachedHashCode: Int = 0
 
     init {
         if (useValues) {
@@ -53,15 +53,15 @@ class ZLTextTeXHyphenationPattern(
                 }
             }
 
-            myLength = patternLength
-            mySymbols = symbols
-            myValues = values
+            this.length = patternLength
+            this.symbols = symbols
+            this.values = values
         } else {
             val symbols = CharArray(length)
             System.arraycopy(pattern, offset, symbols, 0, length)
-            myLength = length
-            mySymbols = symbols
-            myValues = null
+            this.length = length
+            this.symbols = symbols
+            this.values = null
         }
     }
 
@@ -69,14 +69,14 @@ class ZLTextTeXHyphenationPattern(
         // We assert
         //      1. this pattern doesn't use values
         //      length <= original pattern length
-        System.arraycopy(pattern, offset, mySymbols, 0, length)
-        myLength = length
-        myHashCode = 0
+        System.arraycopy(pattern, offset, symbols, 0, length)
+        this.length = length
+        cachedHashCode = 0
     }
 
     internal fun apply(mask: ByteArray, position: Int) {
-        val patternLength = myLength
-        val values = myValues!!
+        val patternLength = length
+        val values = this.values!!
         var j = position
         for (i in 0..patternLength) {
             val value = values[i]
@@ -88,20 +88,20 @@ class ZLTextTeXHyphenationPattern(
     }
 
     internal fun reset(length: Int) {
-        myLength = length
-        myHashCode = 0
+        this.length = length
+        cachedHashCode = 0
     }
 
-    internal fun length(): Int = myLength
+    internal fun length(): Int = length
 
     override fun equals(other: Any?): Boolean {
         val pattern = other as ZLTextTeXHyphenationPattern
-        val len = myLength
-        if (len != pattern.myLength) {
+        val len = length
+        if (len != pattern.length) {
             return false
         }
-        val symbols0 = mySymbols
-        val symbols1 = pattern.mySymbols
+        val symbols0 = symbols
+        val symbols1 = pattern.symbols
         var index = len
         while (index > 0) {
             index--
@@ -113,31 +113,31 @@ class ZLTextTeXHyphenationPattern(
     }
 
     override fun hashCode(): Int {
-        var hash = myHashCode
+        var hash = cachedHashCode
         if (hash == 0) {
-            val symbols = mySymbols
-            var index = myLength
+            val symbols = this.symbols
+            var index = length
             while (index > 0) {
                 index--
                 hash *= 31
                 hash += symbols[index].code
             }
-            myHashCode = hash
+            cachedHashCode = hash
         }
         return hash
     }
 
     override fun toString(): String {
         val buffer = StringBuilder()
-        val values = myValues
-        for (i in 0 until myLength) {
+        val values = this.values
+        for (i in 0 until length) {
             if (values != null) {
                 buffer.append(values[i].toInt())
             }
-            buffer.append(mySymbols[i])
+            buffer.append(symbols[i])
         }
         if (values != null) {
-            buffer.append(values[myLength].toInt())
+            buffer.append(values[length].toInt())
         }
         return buffer.toString()
     }

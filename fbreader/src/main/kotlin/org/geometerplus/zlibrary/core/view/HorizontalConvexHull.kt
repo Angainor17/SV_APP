@@ -23,7 +23,7 @@ import android.graphics.Rect
 import java.util.LinkedList
 
 class HorizontalConvexHull(rects: MutableCollection<Rect>) : Hull {
-    private val myRectangles = LinkedList<Rect>()
+    private val rectangles = LinkedList<Rect>()
 
     init {
         for (r in rects) {
@@ -33,13 +33,13 @@ class HorizontalConvexHull(rects: MutableCollection<Rect>) : Hull {
     }
 
     private fun addRect(rectangle: Rect) {
-        if (myRectangles.isEmpty()) {
-            myRectangles.add(Rect(rectangle))
+        if (rectangles.isEmpty()) {
+            rectangles.add(Rect(rectangle))
             return
         }
         val top = rectangle.top
         val bottom = rectangle.bottom
-        val iter = myRectangles.listIterator()
+        val iter = rectangles.listIterator()
         while (iter.hasNext()) {
             val r = iter.next()
             if (r.bottom <= top) {
@@ -66,20 +66,20 @@ class HorizontalConvexHull(rects: MutableCollection<Rect>) : Hull {
             r.right = maxOf(r.right, rectangle.right)
         }
 
-        val first = myRectangles.first()
+        val first = rectangles.first()
         if (top < first.top) {
-            myRectangles.add(0, Rect(rectangle.left, top, rectangle.right, minOf(bottom, first.top)))
+            rectangles.add(0, Rect(rectangle.left, top, rectangle.right, minOf(bottom, first.top)))
         }
 
-        val last = myRectangles.last()
+        val last = rectangles.last()
         if (bottom > last.bottom) {
-            myRectangles.add(Rect(rectangle.left, maxOf(top, last.bottom), rectangle.right, bottom))
+            rectangles.add(Rect(rectangle.left, maxOf(top, last.bottom), rectangle.right, bottom))
         }
     }
 
     private fun normalize() {
         var previous: Rect? = null
-        val iter = myRectangles.listIterator()
+        val iter = rectangles.listIterator()
         while (iter.hasNext()) {
             val current = iter.next()
             if (previous != null) {
@@ -110,7 +110,7 @@ class HorizontalConvexHull(rects: MutableCollection<Rect>) : Hull {
 
     override fun distanceTo(x: Int, y: Int): Int {
         var distance = Int.MAX_VALUE
-        for (r in myRectangles) {
+        for (r in rectangles) {
             val xd = if (r.left > x) r.left - x else if (r.right < x) x - r.right else 0
             val yd = if (r.top > y) r.top - y else if (r.bottom < y) y - r.bottom else 0
             distance = minOf(distance, maxOf(xd, yd))
@@ -122,7 +122,7 @@ class HorizontalConvexHull(rects: MutableCollection<Rect>) : Hull {
     }
 
     override fun isBefore(x: Int, y: Int): Boolean {
-        for (r in myRectangles) {
+        for (r in rectangles) {
             if (r.bottom < y || (r.top < y && r.right < x)) {
                 return true
             }
@@ -135,11 +135,11 @@ class HorizontalConvexHull(rects: MutableCollection<Rect>) : Hull {
             return
         }
 
-        val rectangles = LinkedList(myRectangles)
-        while (rectangles.isNotEmpty()) {
+        val remaining = LinkedList(rectangles)
+        while (remaining.isNotEmpty()) {
             val connected = LinkedList<Rect>()
             var previous: Rect? = null
-            val rectIter = rectangles.iterator()
+            val rectIter = remaining.iterator()
             while (rectIter.hasNext()) {
                 val current = rectIter.next()
                 if (previous != null &&

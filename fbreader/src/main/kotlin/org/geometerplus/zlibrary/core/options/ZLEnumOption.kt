@@ -22,32 +22,31 @@ package org.geometerplus.zlibrary.core.options
 class ZLEnumOption<T : Enum<T>>(
     group: String,
     optionName: String,
-    defaultValue: T,
+    private val defaultValue: T,
 ) : ZLOption(group, optionName, defaultValue.toString()) {
 
-    private var myValue: T? = null
-    private var myStringValue: String? = null
-    private val myEnumClass: Class<T> = defaultValue.declaringJavaClass
-    private val myDefaultValue: T = defaultValue
+    private var value: T? = null
+    private var stringValue: String? = null
+    private val enumClass: Class<T> = defaultValue.declaringJavaClass
 
     fun getValue(): T {
-        val stringValue = getConfigValue()
-        if (stringValue != myStringValue) {
-            myStringValue = stringValue
+        val rawValue = getConfigValue()
+        if (rawValue != stringValue) {
+            stringValue = rawValue
             try {
-                myValue = java.lang.Enum.valueOf(myEnumClass, stringValue)
+                this.value = java.lang.Enum.valueOf(enumClass, rawValue)
             } catch (t: Throwable) {
             }
         }
-        return myValue ?: myDefaultValue
+        return value ?: defaultValue
     }
 
     fun setValue(value: T?) {
         if (value == null) {
             return
         }
-        myValue = value
-        myStringValue = value.toString()
+        this.value = value
+        stringValue = value.toString()
         setConfigValue(value.toString())
     }
 }

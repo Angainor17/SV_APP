@@ -25,11 +25,11 @@ import org.geometerplus.zlibrary.core.image.ZLImageData
 import org.geometerplus.zlibrary.core.view.ZLPaintContext
 
 abstract class ZLAndroidImageData : ZLImageData {
-    private var myBitmap: Bitmap? = null
-    private var myRealWidth: Int = 0
-    private var myRealHeight: Int = 0
-    private var myLastRequestedSize: ZLPaintContext.Size? = null
-    private var myLastRequestedScaling: ZLPaintContext.ScalingType =
+    private var bitmap: Bitmap? = null
+    private var realWidth: Int = 0
+    private var realHeight: Int = 0
+    private var lastRequestedSize: ZLPaintContext.Size? = null
+    private var lastRequestedScaling: ZLPaintContext.ScalingType =
         ZLPaintContext.ScalingType.OriginalSize
 
     protected abstract fun decodeWithOptions(options: BitmapFactory.Options): Bitmap?
@@ -51,42 +51,42 @@ abstract class ZLAndroidImageData : ZLImageData {
         if (maxSize == null) {
             maxSize = ZLPaintContext.Size(-1, -1)
         }
-        if (maxSize != myLastRequestedSize || scaling != myLastRequestedScaling) {
-            myLastRequestedSize = maxSize
-            myLastRequestedScaling = scaling
+        if (maxSize != lastRequestedSize || scaling != lastRequestedScaling) {
+            lastRequestedSize = maxSize
+            lastRequestedScaling = scaling
 
-            if (myBitmap != null) {
-                myBitmap!!.recycle()
-                myBitmap = null
+            if (bitmap != null) {
+                bitmap!!.recycle()
+                bitmap = null
             }
             try {
                 val options = BitmapFactory.Options()
-                if (myRealWidth <= 0) {
+                if (realWidth <= 0) {
                     options.inJustDecodeBounds = true
                     decodeWithOptions(options)
-                    myRealWidth = options.outWidth
-                    myRealHeight = options.outHeight
+                    realWidth = options.outWidth
+                    realHeight = options.outHeight
                 }
                 options.inJustDecodeBounds = false
                 var coefficient = 1
                 if (scaling == ZLPaintContext.ScalingType.IntegerCoefficient) {
-                    if (myRealHeight > maxSize.Height || myRealWidth > maxSize.Width) {
+                    if (realHeight > maxSize.Height || realWidth > maxSize.Width) {
                         coefficient = 1 + maxOf(
-                            (myRealHeight - 1) / maxSize.Height,
-                            (myRealWidth - 1) / maxSize.Width,
+                            (realHeight - 1) / maxSize.Height,
+                            (realWidth - 1) / maxSize.Width,
                         )
                     }
                 }
                 options.inSampleSize = coefficient
-                val bitmap = decodeWithOptions(options)
-                myBitmap = bitmap
-                if (bitmap != null) {
+                val decoded = decodeWithOptions(options)
+                bitmap = decoded
+                if (decoded != null) {
                     when (scaling) {
                         ZLPaintContext.ScalingType.OriginalSize -> {
                         }
                         ZLPaintContext.ScalingType.FitMaximum -> {
-                            val bWidth = bitmap.width
-                            val bHeight = bitmap.height
+                            val bWidth = decoded.width
+                            val bHeight = decoded.height
                             if (bWidth > 0 && bHeight > 0 &&
                                 bWidth != maxSize.Width && bHeight != maxSize.Height
                             ) {
@@ -99,15 +99,15 @@ abstract class ZLAndroidImageData : ZLImageData {
                                     h = maxSize.Height
                                     w = maxOf(1, bWidth * h / bHeight)
                                 }
-                                val scaled = Bitmap.createScaledBitmap(bitmap, w, h, false)
+                                val scaled = Bitmap.createScaledBitmap(decoded, w, h, false)
                                 if (scaled != null) {
-                                    myBitmap = scaled
+                                    bitmap = scaled
                                 }
                             }
                         }
                         ZLPaintContext.ScalingType.IntegerCoefficient -> {
-                            val bWidth = bitmap.width
-                            val bHeight = bitmap.height
+                            val bWidth = decoded.width
+                            val bHeight = decoded.height
                             if (bWidth > 0 && bHeight > 0 &&
                                 (bWidth > maxSize.Width || bHeight > maxSize.Height)
                             ) {
@@ -120,9 +120,9 @@ abstract class ZLAndroidImageData : ZLImageData {
                                     h = maxSize.Height
                                     w = maxOf(1, bWidth * h / bHeight)
                                 }
-                                val scaled = Bitmap.createScaledBitmap(bitmap, w, h, false)
+                                val scaled = Bitmap.createScaledBitmap(decoded, w, h, false)
                                 if (scaled != null) {
-                                    myBitmap = scaled
+                                    bitmap = scaled
                                 }
                             }
                         }
@@ -132,6 +132,6 @@ abstract class ZLAndroidImageData : ZLImageData {
                 e.printStackTrace()
             }
         }
-        return myBitmap
+        return bitmap
     }
 }

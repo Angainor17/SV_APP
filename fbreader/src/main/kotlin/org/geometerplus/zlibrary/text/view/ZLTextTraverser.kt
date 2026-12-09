@@ -19,9 +19,7 @@
 
 package org.geometerplus.zlibrary.text.view
 
-abstract class ZLTextTraverser(view: ZLTextView) {
-    private val myView: ZLTextView = view
-
+abstract class ZLTextTraverser(private val view: ZLTextView) {
     protected abstract fun processWord(word: ZLTextWord)
 
     protected abstract fun processControlElement(control: ZLTextControlElement)
@@ -35,7 +33,7 @@ abstract class ZLTextTraverser(view: ZLTextView) {
     fun traverse(from: ZLTextPosition, to: ZLTextPosition) {
         val fromParagraph = from.paragraphIndex
         val toParagraph = to.paragraphIndex
-        var cursor = myView.cursor(fromParagraph)!!
+        var cursor = view.cursor(fromParagraph)!!
         for (i in fromParagraph..toParagraph) {
             val fromElement = if (i == fromParagraph) from.elementIndex else 0
             val toElement = if (i == toParagraph) to.elementIndex else cursor.getParagraphLength() - 1

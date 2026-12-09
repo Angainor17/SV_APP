@@ -23,22 +23,20 @@ import org.geometerplus.zlibrary.core.tree.ZLTree
 import org.geometerplus.zlibrary.text.model.ZLTextModel
 
 class TOCTree : ZLTree<TOCTree> {
-    private var myReference: Reference? = null
-
     var text: String? = null
         set(value) {
             field = if (value != null) trim(value) else null
         }
 
-    val reference: Reference?
-        get() = myReference
+    var reference: Reference? = null
+        private set
 
     constructor() : super()
 
     constructor(parent: TOCTree?) : super(parent)
 
     fun setReference(model: ZLTextModel?, reference: Int) {
-        myReference = Reference(reference, model)
+        this.reference = Reference(reference, model)
     }
 
     class Reference(

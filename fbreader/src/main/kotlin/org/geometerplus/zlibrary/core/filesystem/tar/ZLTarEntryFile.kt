@@ -31,13 +31,13 @@ class ZLTarEntryFile(
     name: String,
 ) : ZLArchiveEntryFile(parent, name) {
     override fun exists(): Boolean =
-        myParent.exists() && ZLTarEntryFile.archiveEntries(myParent).contains(this)
+        getParent().exists() && ZLTarEntryFile.archiveEntries(getParent()).contains(this)
 
     override fun size(): Long =
         throw UnsupportedOperationException("Tar entry size is not implemented")
 
     override fun getInputStream(): InputStream =
-        ZLTarInputStream(myParent.getInputStream()!!, myName)
+        ZLTarInputStream(getParent().getInputStream()!!, name)
 
     companion object {
         fun archiveEntries(archive: ZLFile): List<ZLFile> {

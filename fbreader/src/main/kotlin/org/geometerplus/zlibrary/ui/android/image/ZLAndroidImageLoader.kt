@@ -31,20 +31,20 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 
 class ZLAndroidImageLoader {
-    private val myPool: ExecutorService =
+    private val pool: ExecutorService =
         Executors.newFixedThreadPool(IMAGE_LOADING_THREADS_NUMBER, MinPriorityThreadFactory())
-    private val mySinglePool: ExecutorService =
+    private val singlePool: ExecutorService =
         Executors.newFixedThreadPool(1, MinPriorityThreadFactory())
-    private val myOnImageSyncRunnables = HashMap<String, LinkedList<Runnable>>()
-    private val myImageSynchronizedHandler = ImageSynchronizedHandler(this)
+    private val onImageSyncRunnables = HashMap<String, LinkedList<Runnable>>()
+    private val imageSynchronizedHandler = ImageSynchronizedHandler(this)
 
     fun startImageLoading(
         synchronizer: ZLImageProxy.Synchronizer,
         image: ZLImageProxy,
         postAction: Runnable?,
     ) {
-        synchronized(myOnImageSyncRunnables) {
-            var runnables = myOnImageSyncRunnables[image.id]
+        synchronized(onImageSyncRunnables) {
+            var runnables = onImageSyncRunnables[image.id]
             if (runnables != null) {
                 if (postAction != null && !runnables.contains(postAction)) {
                     runnables.add(postAction)
@@ -56,23 +56,23 @@ class ZLAndroidImageLoader {
             if (postAction != null) {
                 runnables.add(postAction)
             }
-            myOnImageSyncRunnables[image.id] = runnables
+            onImageSyncRunnables[image.id] = runnables
         }
 
-        val pool =
-            if (image.sourceType() == ZLImageProxy.SourceType.FILE) mySinglePool else myPool
-        pool.execute {
+        val executor =
+            if (image.sourceType() == ZLImageProxy.SourceType.FILE) singlePool else pool
+        executor.execute {
             synchronizer.synchronize(image) {
-                myImageSynchronizedHandler.fireMessage(image.id)
+                imageSynchronizedHandler.fireMessage(image.id)
             }
         }
     }
 
     private class MinPriorityThreadFactory : ThreadFactory {
-        private val myDefaultThreadFactory = Executors.defaultThreadFactory()
+        private val defaultThreadFactory = Executors.defaultThreadFactory()
 
         override fun newThread(r: Runnable): Thread {
-            val th = myDefaultThreadFactory.newThread(r)
+            val th = defaultThreadFactory.newThread(r)
             th.priority = Thread.MIN_PRIORITY
             return th
         }
@@ -85,8 +85,8 @@ class ZLAndroidImageLoader {
             val imageUrl = message.obj as String
             val loader = loaderRef.get() ?: return
 
-            val runnables: LinkedList<Runnable>? = synchronized(loader.myOnImageSyncRunnables) {
-                loader.myOnImageSyncRunnables.remove(imageUrl)
+            val runnables: LinkedList<Runnable>? = synchronized(loader.onImageSyncRunnables) {
+                loader.onImageSyncRunnables.remove(imageUrl)
             }
             if (runnables != null) {
                 for (runnable in runnables) {

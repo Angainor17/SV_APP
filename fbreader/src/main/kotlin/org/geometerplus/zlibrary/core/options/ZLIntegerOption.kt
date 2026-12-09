@@ -22,21 +22,21 @@ package org.geometerplus.zlibrary.core.options
 class ZLIntegerOption(group: String, optionName: String, defaultValue: Int) :
     ZLOption(group, optionName, defaultValue.toString()) {
 
-    private var myValue: Int = 0
-    private var myStringValue: String? = null
+    private var value: Int = 0
+    private var stringValue: String? = null
 
     fun getValue(): Int {
-        val stringValue = getConfigValue()
-        if (stringValue != myStringValue) {
-            myStringValue = stringValue
-            myValue = stringValue.toIntOrNull() ?: myValue
+        val rawValue = getConfigValue()
+        if (rawValue != stringValue) {
+            stringValue = rawValue
+            this.value = rawValue.toIntOrNull() ?: value
         }
-        return myValue
+        return value
     }
 
     fun setValue(value: Int) {
-        myValue = value
-        myStringValue = value.toString()
+        this.value = value
+        stringValue = value.toString()
         setConfigValue(value.toString())
     }
 }

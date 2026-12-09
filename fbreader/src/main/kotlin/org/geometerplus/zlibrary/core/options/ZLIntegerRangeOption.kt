@@ -31,25 +31,25 @@ class ZLIntegerRangeOption(
 
     val maxValue: Int = maxValue
 
-    private var myValue: Int = 0
-    private var myStringValue: String? = null
+    private var value: Int = 0
+    private var stringValue: String? = null
 
     fun getValue(): Int {
-        val stringValue = getConfigValue()
-        if (stringValue != myStringValue) {
-            myStringValue = stringValue
-            val parsed = stringValue.toIntOrNull()
+        val rawValue = getConfigValue()
+        if (rawValue != stringValue) {
+            stringValue = rawValue
+            val parsed = rawValue.toIntOrNull()
             if (parsed != null) {
-                myValue = valueInRange(parsed, minValue, maxValue)
+                this.value = valueInRange(parsed, minValue, maxValue)
             }
         }
-        return myValue
+        return value
     }
 
     fun setValue(value: Int) {
         val clamped = valueInRange(value, minValue, maxValue)
-        myValue = clamped
-        myStringValue = clamped.toString()
+        this.value = clamped
+        stringValue = clamped.toString()
         setConfigValue(clamped.toString())
     }
 

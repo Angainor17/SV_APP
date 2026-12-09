@@ -22,42 +22,42 @@ package org.geometerplus.zlibrary.core.xml
 import org.geometerplus.zlibrary.core.util.ZLArrayUtils
 
 class ZLMutableString(
-    var myData: CharArray,
-    var myLength: Int,
+    var data: CharArray,
+    var length: Int,
 ) {
     constructor() : this(CharArray(20), 0)
 
     constructor(len: Int) : this(CharArray(len), 0)
 
     constructor(container: ZLMutableString) : this(
-        ZLArrayUtils.createCopy(container.myData, container.myLength, container.myLength),
-        container.myLength,
+        ZLArrayUtils.createCopy(container.data, container.length, container.length),
+        container.length,
     )
 
     fun append(buffer: CharArray, offset: Int, count: Int) {
-        val len = myLength
-        var data = myData
+        val len = length
+        var data = this.data
         val newLength = len + count
         if (data.size < newLength) {
             data = ZLArrayUtils.createCopy(data, len, newLength)
-            myData = data
+            this.data = data
         }
         System.arraycopy(buffer, offset, data, len, count)
-        myLength = newLength
+        length = newLength
     }
 
     fun clear() {
-        myLength = 0
+        length = 0
     }
 
     override fun equals(other: Any?): Boolean {
         val container = other as ZLMutableString
-        val len = myLength
-        if (len != container.myLength) {
+        val len = length
+        if (len != container.length) {
             return false
         }
-        val data0 = myData
-        val data1 = container.myData
+        val data0 = data
+        val data1 = container.data
         for (i in len - 1 downTo 0) {
             if (data0[i] != data1[i]) {
                 return false
@@ -67,8 +67,8 @@ class ZLMutableString(
     }
 
     override fun hashCode(): Int {
-        val len = myLength
-        val data = myData
+        val len = length
+        val data = this.data
         var code = len * 31
         if (len > 1) {
             code += data[0].code
@@ -85,5 +85,5 @@ class ZLMutableString(
     }
 
     override fun toString(): String =
-        String(myData, 0, myLength).intern()
+        String(data, 0, length).intern()
 }

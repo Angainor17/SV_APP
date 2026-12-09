@@ -1,6 +1,6 @@
 package org.vimgadgets.linebreak
 
-class LineBreaker(private val myLanguage: String) {
+class LineBreaker(private val language: String) {
     companion object {
         const val NOBREAK: Char = 2.toChar()
 
@@ -21,6 +21,6 @@ class LineBreaker(private val myLanguage: String) {
     }
 
     fun setLineBreaks(data: CharArray, offset: Int, length: Int, breaks: ByteArray) {
-        setLineBreaksForCharArray(data, offset, length, myLanguage, breaks)
+        setLineBreaksForCharArray(data, offset, length, language, breaks)
     }
 }

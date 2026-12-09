@@ -27,8 +27,8 @@ import java.util.Timer
 import java.util.TimerTask
 
 abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) {
-    private val myIdToActionMap = HashMap<String, ZLAction>()
-    private val myDummyExecutor = object : SynchronousExecutor {
+    private val idToActionMap = HashMap<String, ZLAction>()
+    private val dummyExecutor = object : SynchronousExecutor {
         override fun execute(action: Runnable, uiPostAction: Runnable?) {
             action.run()
         }
@@ -37,21 +37,21 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
             action.run()
         }
     }
-    internal val myPopups = HashMap<String, PopupPanel>()
-    private val myTimerTaskPeriods = HashMap<Runnable, Long>()
-    private val myTimerTasks = HashMap<Runnable, TimerTask>()
-    private val myTimerLock = Any()
+    internal val popups = HashMap<String, PopupPanel>()
+    private val timerTaskPeriods = HashMap<Runnable, Long>()
+    private val timerTasks = HashMap<Runnable, TimerTask>()
+    private val timerLock = Any()
 
     @Volatile
-    private var myWindow: ZLApplicationWindow? = null
+    private var window: ZLApplicationWindow? = null
 
     @Volatile
-    private var myView: ZLView? = null
+    private var view: ZLView? = null
 
-    private var myActivePopup: PopupPanel? = null
+    private var activePopup: PopupPanel? = null
 
     @Volatile
-    private var myTimer: Timer? = null
+    private var timer: Timer? = null
 
     init {
         ourInstance = this
@@ -59,7 +59,7 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
 
     fun setView(view: ZLView?) {
         if (view != null) {
-            myView = view
+            this.view = view
             val widget = getViewWidget()
             if (widget != null) {
                 widget.reset()
@@ -69,70 +69,69 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
         }
     }
 
-    fun getCurrentView(): ZLView? = myView
+    fun getCurrentView(): ZLView? = view
 
     fun setWindow(window: ZLApplicationWindow) {
-        myWindow = window
+        this.window = window
     }
 
     fun initWindow() {
-        setView(myView)
+        setView(view)
     }
 
     protected fun setTitle(title: String) {
-        myWindow?.setWindowTitle(title)
+        window?.setWindowTitle(title)
     }
 
     protected fun showErrorMessage(resourceKey: String) {
-        myWindow?.showErrorMessage(resourceKey)
+        window?.showErrorMessage(resourceKey)
     }
 
     protected fun showErrorMessage(resourceKey: String, parameter: String) {
-        myWindow?.showErrorMessage(resourceKey, parameter)
+        window?.showErrorMessage(resourceKey, parameter)
     }
 
     protected fun createExecutor(key: String): SynchronousExecutor {
-        val window = myWindow
-        return window?.createExecutor(key) ?: myDummyExecutor
+        return window?.createExecutor(key) ?: dummyExecutor
     }
 
     protected fun processException(e: Exception) {
-        myWindow?.processException(e)
+        window?.processException(e)
     }
 
-    fun getViewWidget(): ZLViewWidget? = myWindow?.getViewWidget()
+    fun getViewWidget(): ZLViewWidget? = window?.getViewWidget()
 
     fun onRepaintFinished() {
-        myWindow?.refresh()
+        window?.refresh()
         for (popup in popupPanels()) {
             popup.update()
         }
     }
 
     fun hideActivePopup() {
-        val popup = myActivePopup
+        val popup = activePopup
         if (popup != null) {
             popup.hide_()
-            myActivePopup = null
+            activePopup = null
         }
     }
 
     fun showPopup(id: String) {
         hideActivePopup()
-        myActivePopup = myPopups[id]
-        myActivePopup?.show_()
+        activePopup = popups[id]
+        activePopup?.show_()
     }
 
     fun addAction(actionId: String, action: ZLAction) {
-        myIdToActionMap[actionId] = action
+        idToActionMap[actionId] = action
     }
 
     fun removeAction(actionId: String) {
-        myIdToActionMap.remove(actionId)
+        idToActionMap.remove(actionId)
     }
 
     fun isActionVisible(actionId: String): Boolean {
-        val action = myIdToActionMap[actionId]
+        val action = idToActionMap[actionId]
         return action != null && action.isVisible()
     }
 
@@ -140,12 +139,12 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
         if (actionId == null) {
             return false
         }
-        val action = myIdToActionMap[actionId]
+        val action = idToActionMap[actionId]
         return action != null && action.isEnabled()
     }
 
     fun isActionChecked(actionId: String): Boolean3 {
-        val action = myIdToActionMap[actionId]
+        val action = idToActionMap[actionId]
         return if (action != null) action.isChecked() else Boolean3.UNDEFINED
     }
 
@@ -153,7 +152,7 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
         if (actionId == null) {
             return
         }
-        val action = myIdToActionMap[actionId]
+        val action = idToActionMap[actionId]
         if (action != null) {
             action.checkAndRun(*params)
         }
@@ -164,38 +163,38 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
 
     fun runActionByKey(key: Int, longPress: Boolean): Boolean {
         val actionId = keyBindings().getBinding(key, longPress)
-        val action = myIdToActionMap[actionId]
+        val action = idToActionMap[actionId]
         return action != null && action.checkAndRun()
     }
 
     fun closeWindow(): Boolean {
         onWindowClosing()
-        myWindow?.close()
+        window?.close()
         return true
     }
 
     open fun onWindowClosing() {
     }
 
-    fun popupPanels(): Collection<PopupPanel> = myPopups.values
+    fun popupPanels(): Collection<PopupPanel> = popups.values
 
-    fun getActivePopup(): PopupPanel? = myActivePopup
+    fun getActivePopup(): PopupPanel? = activePopup
 
-    fun getPopupById(id: String): PopupPanel? = myPopups[id]
+    fun getPopupById(id: String): PopupPanel? = popups[id]
 
-    fun getBatteryLevel(): Int = myWindow?.getBatteryLevel() ?: 0
+    fun getBatteryLevel(): Int = window?.getBatteryLevel() ?: 0
 
     private fun addTimerTaskInternal(runnable: Runnable, periodMilliseconds: Long) {
         val task = MyTimerTask(runnable)
-        myTimer!!.schedule(task, periodMilliseconds / 2, periodMilliseconds)
-        myTimerTasks[runnable] = task
+        timer!!.schedule(task, periodMilliseconds / 2, periodMilliseconds)
+        timerTasks[runnable] = task
     }
 
     fun startTimer() {
-        synchronized(myTimerLock) {
-            if (myTimer == null) {
-                myTimer = Timer()
-                for (entry in myTimerTaskPeriods.entries) {
+        synchronized(timerLock) {
+            if (timer == null) {
+                timer = Timer()
+                for (entry in timerTaskPeriods.entries) {
                     addTimerTaskInternal(entry.key, entry.value)
                 }
             }
@@ -203,33 +202,33 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
     }
 
     fun stopTimer() {
-        synchronized(myTimerLock) {
-            if (myTimer != null) {
-                myTimer!!.cancel()
-                myTimer = null
-                myTimerTasks.clear()
+        synchronized(timerLock) {
+            if (timer != null) {
+                timer!!.cancel()
+                timer = null
+                timerTasks.clear()
             }
         }
     }
 
     fun addTimerTask(runnable: Runnable, periodMilliseconds: Long) {
-        synchronized(myTimerLock) {
+        synchronized(timerLock) {
             removeTimerTask(runnable)
-            myTimerTaskPeriods[runnable] = periodMilliseconds
-            if (myTimer != null) {
+            timerTaskPeriods[runnable] = periodMilliseconds
+            if (timer != null) {
                 addTimerTaskInternal(runnable, periodMilliseconds)
             }
         }
     }
 
     fun removeTimerTask(runnable: Runnable) {
-        synchronized(myTimerLock) {
-            val task = myTimerTasks[runnable]
+        synchronized(timerLock) {
+            val task = timerTasks[runnable]
             if (task != null) {
                 task.cancel()
-                myTimerTasks.remove(runnable)
+                timerTasks.remove(runnable)
             }
-            myTimerTaskPeriods.remove(runnable)
+            timerTaskPeriods.remove(runnable)
         }
     }
 
@@ -260,7 +259,7 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
 
     abstract class PopupPanel(protected val Application: ZLApplication) {
         init {
-            Application.myPopups[getId()] = this
+            Application.popups[getId()] = this
         }
 
         abstract fun getId(): String
@@ -272,9 +271,9 @@ abstract class ZLApplication protected constructor(val SystemInfo: SystemInfo?) 
         abstract fun show_()
     }
 
-    private class MyTimerTask(private val myRunnable: Runnable) : TimerTask() {
+    private class MyTimerTask(private val runnable: Runnable) : TimerTask() {
         override fun run() {
-            myRunnable.run()
+            runnable.run()
         }
     }
 

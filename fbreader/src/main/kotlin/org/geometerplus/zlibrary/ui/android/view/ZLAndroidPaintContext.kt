@@ -43,34 +43,34 @@ import org.geometerplus.zlibrary.ui.android.util.ZLAndroidColorUtil
 
 class ZLAndroidPaintContext(
     systemInfo: SystemInfo,
-    private val myCanvas: Canvas,
-    private val myGeometry: Geometry,
-    private val myScrollbarWidth: Int,
+    private val canvas: Canvas,
+    private val geometry: Geometry,
+    private val scrollbarWidth: Int,
 ) : ZLPaintContext(systemInfo) {
 
-    private val myTextPaint = Paint()
-    private val myLinePaint = Paint()
-    private val myFillPaint = Paint()
-    private val myOutlinePaint = Paint()
-    private var myBackgroundColor = ZLColor(0, 0, 0)
+    private val textPaint = Paint()
+    private val linePaint = Paint()
+    private val fillPaint = Paint()
+    private val outlinePaint = Paint()
+    private var backgroundColor = ZLColor(0, 0, 0)
 
     init {
-        myTextPaint.isLinearText = false
-        myTextPaint.isAntiAlias = AntiAliasOption.getValue()
+        textPaint.isLinearText = false
+        textPaint.isAntiAlias = AntiAliasOption.getValue()
         // DEV_KERN_TEXT_FLAG is deprecated and kerning is enabled by default
-        myTextPaint.isDither = DitheringOption.getValue()
-        myTextPaint.isSubpixelText = SubpixelOption.getValue()
+        textPaint.isDither = DitheringOption.getValue()
+        textPaint.isSubpixelText = SubpixelOption.getValue()
 
-        myLinePaint.style = Paint.Style.STROKE
+        linePaint.style = Paint.Style.STROKE
 
-        myFillPaint.isAntiAlias = AntiAliasOption.getValue()
+        fillPaint.isAntiAlias = AntiAliasOption.getValue()
 
-        myOutlinePaint.isAntiAlias = true
-        myOutlinePaint.isDither = true
-        myOutlinePaint.strokeWidth = 4f
-        myOutlinePaint.style = Paint.Style.STROKE
-        myOutlinePaint.pathEffect = CornerPathEffect(5f)
-        myOutlinePaint.maskFilter = EmbossMaskFilter(floatArrayOf(1f, 1f, 1f), 0.4f, 6f, 3.5f)
+        outlinePaint.isAntiAlias = true
+        outlinePaint.isDither = true
+        outlinePaint.strokeWidth = 4f
+        outlinePaint.style = Paint.Style.STROKE
+        outlinePaint.pathEffect = CornerPathEffect(5f)
+        outlinePaint.maskFilter = EmbossMaskFilter(floatArrayOf(1f, 1f, 1f), 0.4f, 6f, 3.5f)
     }
 
     override fun clear(wallpaperFile: ZLFile, mode: FillMode) {
@@ -112,16 +112,16 @@ class ZLAndroidPaintContext(
         }
         val wallpaper = ourWallpaper
         if (wallpaper != null) {
-            myBackgroundColor = ZLAndroidColorUtil.getAverageColor(wallpaper)
+            backgroundColor = ZLAndroidColorUtil.getAverageColor(wallpaper)
             val w = wallpaper.width
             val h = wallpaper.height
-            val g = myGeometry
+            val g = geometry
             when (mode) {
                 FillMode.fullscreen -> {
                     val m = Matrix()
                     m.preScale(1f * g.screenSize.Width / w, 1f * g.screenSize.Height / h)
                     m.postTranslate((-g.LeftMargin).toFloat(), (-g.TopMargin).toFloat())
-                    myCanvas.drawBitmap(wallpaper, m, myFillPaint)
+                    canvas.drawBitmap(wallpaper, m, fillPaint)
                 }
 
                 FillMode.stretch -> {
@@ -140,7 +140,7 @@ class ZLAndroidPaintContext(
                     }
                     m.preScale(scale, scale)
                     m.postTranslate(-dx, -dy)
-                    myCanvas.drawBitmap(wallpaper, m, myFillPaint)
+                    canvas.drawBitmap(wallpaper, m, fillPaint)
                 }
 
                 FillMode.tileVertically -> {
@@ -151,7 +151,7 @@ class ZLAndroidPaintContext(
                     m.postTranslate((-dx).toFloat(), (-dy).toFloat())
                     var ch = g.areaSize.Height + dy
                     while (ch > 0) {
-                        myCanvas.drawBitmap(wallpaper, m, myFillPaint)
+                        canvas.drawBitmap(wallpaper, m, fillPaint)
                         m.postTranslate(0f, h.toFloat())
                         ch -= h
                     }
@@ -165,7 +165,7 @@ class ZLAndroidPaintContext(
                     m.postTranslate((-dx).toFloat(), (-dy).toFloat())
                     var cw = g.areaSize.Width + dx
                     while (cw > 0) {
-                        myCanvas.drawBitmap(wallpaper, m, myFillPaint)
+                        canvas.drawBitmap(wallpaper, m, fillPaint)
                         m.postTranslate(w.toFloat(), 0f)
                         cw -= w
                     }
@@ -182,7 +182,7 @@ class ZLAndroidPaintContext(
                     while (cw < fullw) {
                         var ch = 0
                         while (ch < fullh) {
-                            myCanvas.drawBitmap(wallpaper, (cw - dx).toFloat(), (ch - dy).toFloat(), myFillPaint)
+                            canvas.drawBitmap(wallpaper, (cw - dx).toFloat(), (ch - dy).toFloat(), fillPaint)
                             ch += h
                         }
                         cw += w
@@ -195,18 +195,18 @@ class ZLAndroidPaintContext(
     }
 
     override fun clear(color: ZLColor) {
-        myBackgroundColor = color
-        myFillPaint.color = ZLAndroidColorUtil.rgb(color)
-        myCanvas.drawRect(
+        backgroundColor = color
+        fillPaint.color = ZLAndroidColorUtil.rgb(color)
+        canvas.drawRect(
             0f,
             0f,
-            myGeometry.areaSize.Width.toFloat(),
-            myGeometry.areaSize.Height.toFloat(),
-            myFillPaint,
+            geometry.areaSize.Width.toFloat(),
+            geometry.areaSize.Height.toFloat(),
+            fillPaint,
         )
     }
 
-    override fun getBackgroundColor(): ZLColor = myBackgroundColor
+    override fun getBackgroundColor(): ZLColor = backgroundColor
 
     override fun fillPolygon(xs: IntArray, ys: IntArray) {
         val path = Path()
@@ -215,7 +215,7 @@ class ZLAndroidPaintContext(
         for (i in 0..last) {
             path.lineTo(xs[i].toFloat(), ys[i].toFloat())
         }
-        myCanvas.drawPath(path, myFillPaint)
+        canvas.drawPath(path, fillPaint)
     }
 
     override fun drawPolygonalLine(xs: IntArray, ys: IntArray) {
@@ -225,7 +225,7 @@ class ZLAndroidPaintContext(
         for (i in 0..last) {
             path.lineTo(xs[i].toFloat(), ys[i].toFloat())
         }
-        myCanvas.drawPath(path, myLinePaint)
+        canvas.drawPath(path, linePaint)
     }
 
     override fun drawOutline(xs: IntArray, ys: IntArray) {
@@ -258,7 +258,7 @@ class ZLAndroidPaintContext(
             path.lineTo(xs[i].toFloat(), ys[i].toFloat())
         }
         path.lineTo(xEnd.toFloat(), yEnd.toFloat())
-        myCanvas.drawPath(path, myOutlinePaint)
+        canvas.drawPath(path, outlinePaint)
     }
 
     override fun setFontInternal(
@@ -276,32 +276,32 @@ class ZLAndroidPaintContext(
                 break
             }
         }
-        myTextPaint.typeface = typeface
-        myTextPaint.textSize = size.toFloat()
-        myTextPaint.isUnderlineText = underline
-        myTextPaint.isStrikeThruText = strikeThrough
+        textPaint.typeface = typeface
+        textPaint.textSize = size.toFloat()
+        textPaint.isUnderlineText = underline
+        textPaint.isStrikeThruText = strikeThrough
     }
 
     override fun setTextColor(color: ZLColor) {
-        myTextPaint.color = ZLAndroidColorUtil.rgb(color)
+        textPaint.color = ZLAndroidColorUtil.rgb(color)
     }
 
     override fun setLineColor(color: ZLColor) {
-        myLinePaint.color = ZLAndroidColorUtil.rgb(color)
-        myOutlinePaint.color = ZLAndroidColorUtil.rgb(color)
+        linePaint.color = ZLAndroidColorUtil.rgb(color)
+        outlinePaint.color = ZLAndroidColorUtil.rgb(color)
     }
 
     override fun setLineWidth(width: Int) {
-        myLinePaint.strokeWidth = width.toFloat()
+        linePaint.strokeWidth = width.toFloat()
     }
 
     override fun setFillColor(color: ZLColor, alpha: Int) {
-        myFillPaint.color = ZLAndroidColorUtil.rgba(color, alpha)
+        fillPaint.color = ZLAndroidColorUtil.rgba(color, alpha)
     }
 
-    override fun getWidth(): Int = myGeometry.areaSize.Width - myScrollbarWidth
+    override fun getWidth(): Int = geometry.areaSize.Width - scrollbarWidth
 
-    override fun getHeight(): Int = myGeometry.areaSize.Height
+    override fun getHeight(): Int = geometry.areaSize.Height
 
     override fun getStringWidth(string: CharArray, offset: Int, length: Int): Int {
         var containsSoftHyphen = false
@@ -312,7 +312,7 @@ class ZLAndroidPaintContext(
             }
         }
         return if (!containsSoftHyphen) {
-            (myTextPaint.measureText(String(string, offset, length)) + 0.5f).toInt()
+            (textPaint.measureText(String(string, offset, length)) + 0.5f).toInt()
         } else {
             val corrected = CharArray(length)
             var len = 0
@@ -322,23 +322,23 @@ class ZLAndroidPaintContext(
                     corrected[len++] = chr
                 }
             }
-            (myTextPaint.measureText(corrected, 0, len) + 0.5f).toInt()
+            (textPaint.measureText(corrected, 0, len) + 0.5f).toInt()
         }
     }
 
     override fun getSpaceWidthInternal(): Int =
-        (myTextPaint.measureText(" ", 0, 1) + 0.5f).toInt()
+        (textPaint.measureText(" ", 0, 1) + 0.5f).toInt()
 
     override fun getCharHeightInternal(chr: Char): Int {
         val r = Rect()
         val txt = charArrayOf(chr)
-        myTextPaint.getTextBounds(txt, 0, 1, r)
+        textPaint.getTextBounds(txt, 0, 1, r)
         return r.bottom - r.top
     }
 
-    override fun getStringHeightInternal(): Int = (myTextPaint.textSize + 0.5f).toInt()
+    override fun getStringHeightInternal(): Int = (textPaint.textSize + 0.5f).toInt()
 
-    override fun getDescentInternal(): Int = (myTextPaint.descent() + 0.5f).toInt()
+    override fun getDescentInternal(): Int = (textPaint.descent() + 0.5f).toInt()
 
     override fun drawString(x: Int, y: Int, string: CharArray, offset: Int, length: Int) {
         var containsSoftHyphen = false
@@ -349,7 +349,7 @@ class ZLAndroidPaintContext(
             }
         }
         if (!containsSoftHyphen) {
-            myCanvas.drawText(string, offset, length, x.toFloat(), y.toFloat(), myTextPaint)
+            canvas.drawText(string, offset, length, x.toFloat(), y.toFloat(), textPaint)
         } else {
             val corrected = CharArray(length)
             var len = 0
@@ -359,7 +359,7 @@ class ZLAndroidPaintContext(
                     corrected[len++] = chr
                 }
             }
-            myCanvas.drawText(corrected, 0, len, x.toFloat(), y.toFloat(), myTextPaint)
+            canvas.drawText(corrected, 0, len, x.toFloat(), y.toFloat(), textPaint)
         }
     }
 
@@ -384,21 +384,21 @@ class ZLAndroidPaintContext(
         if (bitmap != null && !bitmap.isRecycled) {
             when (adjustingMode) {
                 ColorAdjustingMode.LIGHTEN_TO_BACKGROUND ->
-                    myFillPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.LIGHTEN)
+                    fillPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.LIGHTEN)
 
                 ColorAdjustingMode.DARKEN_TO_BACKGROUND ->
-                    myFillPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DARKEN)
+                    fillPaint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DARKEN)
 
                 ColorAdjustingMode.NONE -> {}
             }
-            myCanvas.drawBitmap(bitmap, x.toFloat(), (y - bitmap.height).toFloat(), myFillPaint)
-            myFillPaint.xfermode = null
+            canvas.drawBitmap(bitmap, x.toFloat(), (y - bitmap.height).toFloat(), fillPaint)
+            fillPaint.xfermode = null
         }
     }
 
     override fun drawLine(x0: Int, y0: Int, x1: Int, y1: Int) {
-        val canvas = myCanvas
-        val paint = myLinePaint
+        val canvas = this.canvas
+        val paint = linePaint
         paint.isAntiAlias = false
         canvas.drawLine(x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(), paint)
         canvas.drawPoint(x0.toFloat(), y0.toFloat(), paint)
@@ -421,11 +421,11 @@ class ZLAndroidPaintContext(
             yy1 = yy0
             yy0 = swap
         }
-        myCanvas.drawRect(xx0.toFloat(), yy0.toFloat(), (xx1 + 1).toFloat(), (yy1 + 1).toFloat(), myFillPaint)
+        canvas.drawRect(xx0.toFloat(), yy0.toFloat(), (xx1 + 1).toFloat(), (yy1 + 1).toFloat(), fillPaint)
     }
 
     override fun fillCircle(x: Int, y: Int, radius: Int) {
-        myCanvas.drawCircle(x.toFloat(), y.toFloat(), radius.toFloat(), myFillPaint)
+        canvas.drawCircle(x.toFloat(), y.toFloat(), radius.toFloat(), fillPaint)
     }
 
     class Geometry(

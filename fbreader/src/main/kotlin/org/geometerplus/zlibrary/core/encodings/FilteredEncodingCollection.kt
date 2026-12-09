@@ -30,8 +30,8 @@ import java.util.HashMap
 import java.util.Locale
 
 abstract class FilteredEncodingCollection : EncodingCollection() {
-    private val myEncodings = ArrayList<Encoding>()
-    private val myEncodingByAlias = HashMap<String, Encoding>()
+    private val encodings = ArrayList<Encoding>()
+    private val encodingByAlias = HashMap<String, Encoding>()
 
     init {
         try {
@@ -44,14 +44,14 @@ abstract class FilteredEncodingCollection : EncodingCollection() {
 
     abstract fun isEncodingSupported(name: String): Boolean
 
-    override fun encodings(): List<Encoding> = Collections.unmodifiableList(myEncodings)
+    override fun encodings(): List<Encoding> = Collections.unmodifiableList(encodings)
 
     override fun getEncoding(alias: String): Encoding? {
-        var e = myEncodingByAlias[alias]
+        var e = encodingByAlias[alias]
         if (e == null && isEncodingSupported(alias)) {
             e = Encoding(null, alias, alias)
-            myEncodingByAlias[alias] = e
-            myEncodings.add(e)
+            encodingByAlias[alias] = e
+            encodings.add(e)
         }
         return e
     }
@@ -59,37 +59,37 @@ abstract class FilteredEncodingCollection : EncodingCollection() {
     override fun getEncoding(code: Int): Encoding? = getEncoding(code.toString())
 
     fun providesConverterFor(alias: String): Boolean =
-        myEncodingByAlias.containsKey(alias) || isEncodingSupported(alias)
+        encodingByAlias.containsKey(alias) || isEncodingSupported(alias)
 
     private inner class EncodingCollectionReader : DefaultHandler() {
-        private var myCurrentFamilyName: String? = null
-        private var myCurrentEncoding: Encoding? = null
+        private var currentFamilyName: String? = null
+        private var currentEncoding: Encoding? = null
 
         override fun startElement(uri: String, localName: String, qName: String, attributes: Attributes) {
             when (localName) {
-                "group" -> myCurrentFamilyName = attributes.getValue("name")
+                "group" -> currentFamilyName = attributes.getValue("name")
                 "encoding" -> {
                     val name = attributes.getValue("name").lowercase(Locale.ROOT)
                     val region = attributes.getValue("region")
                     if (isEncodingSupported(name)) {
-                        val encoding = Encoding(myCurrentFamilyName, name, "$name ($region)")
-                        myCurrentEncoding = encoding
-                        myEncodings.add(encoding)
-                        myEncodingByAlias[name] = encoding
+                        val encoding = Encoding(currentFamilyName, name, "$name ($region)")
+                        currentEncoding = encoding
+                        encodings.add(encoding)
+                        encodingByAlias[name] = encoding
                     } else {
-                        myCurrentEncoding = null
+                        currentEncoding = null
                     }
                 }
                 "code" -> {
-                    val encoding = myCurrentEncoding
+                    val encoding = currentEncoding
                     if (encoding != null) {
-                        myEncodingByAlias[attributes.getValue("number")] = encoding
+                        encodingByAlias[attributes.getValue("number")] = encoding
                     }
                 }
                 "alias" -> {
-                    val encoding = myCurrentEncoding
+                    val encoding = currentEncoding
                     if (encoding != null) {
-                        myEncodingByAlias[attributes.getValue("name").lowercase(Locale.ROOT)] = encoding
+                        encodingByAlias[attributes.getValue("name").lowercase(Locale.ROOT)] = encoding
                     }
                 }
             }

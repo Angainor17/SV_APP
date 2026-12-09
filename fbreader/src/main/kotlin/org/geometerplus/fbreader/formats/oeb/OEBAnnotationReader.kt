@@ -28,21 +28,21 @@ import java.io.IOException
 import java.util.Locale
 
 internal class OEBAnnotationReader : ZLXMLReaderAdapter(), XMLNamespaces {
-    private val myBuffer = StringBuilder()
-    private var myReadState = READ_NONE
+    private val buffer = StringBuilder()
+    private var readState = READ_NONE
 
     fun readAnnotation(file: ZLFile): String? {
-        myReadState = READ_NONE
-        myBuffer.delete(0, myBuffer.length)
+        readState = READ_NONE
+        buffer.delete(0, buffer.length)
 
         try {
             ZLXMLProcessor.read(this, file, 512)
-            val len = myBuffer.length
+            val len = buffer.length
             if (len > 1) {
-                if (myBuffer[len - 1] == '\n') {
-                    myBuffer.delete(len - 1, len)
+                if (buffer[len - 1] == '\n') {
+                    buffer.delete(len - 1, len)
                 }
-                return myBuffer.toString()
+                return buffer.toString()
             }
             return null
         } catch (e: IOException) {
@@ -57,22 +57,22 @@ internal class OEBAnnotationReader : ZLXMLReaderAdapter(), XMLNamespaces {
         if (testTag(XMLNamespaces.DublinCore, "description", lower) ||
             testTag(XMLNamespaces.DublinCoreLegacy, "description", lower)
         ) {
-            myReadState = READ_DESCRIPTION
-        } else if (myReadState == READ_DESCRIPTION) {
+            readState = READ_DESCRIPTION
+        } else if (readState == READ_DESCRIPTION) {
             // TODO: process tags
-            myBuffer.append(" ")
+            buffer.append(" ")
         }
         return false
     }
 
     override fun characterDataHandler(ch: CharArray, start: Int, length: Int) {
-        if (myReadState == READ_DESCRIPTION) {
-            myBuffer.append(String(ch, start, length).trim())
+        if (readState == READ_DESCRIPTION) {
+            buffer.append(String(ch, start, length).trim())
         }
     }
 
     override fun endElementHandler(tag: String): Boolean {
-        if (myReadState != READ_DESCRIPTION) {
+        if (readState != READ_DESCRIPTION) {
             return false
         }
         val lower = tag.lowercase(Locale.ROOT)
@@ -82,7 +82,7 @@ internal class OEBAnnotationReader : ZLXMLReaderAdapter(), XMLNamespaces {
             return true
         }
         // TODO: process tags
-        myBuffer.append(" ")
+        buffer.append(" ")
         return false
     }
 

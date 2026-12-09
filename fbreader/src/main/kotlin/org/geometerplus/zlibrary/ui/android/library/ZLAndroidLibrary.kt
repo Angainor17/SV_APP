@@ -41,7 +41,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TreeSet
 
-class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
+class ZLAndroidLibrary(private val application: Application) : ZLibrary() {
     val showStatusBarOption = ZLBooleanOption("LookNFeel", "ShowStatusBar", false)
 
     val oldShowActionBarOption = ZLBooleanOption("LookNFeel", "ShowActionBar", true)
@@ -61,17 +61,17 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
 
     val screenBrightnessLevelOption = ZLIntegerRangeOption("LookNFeel", "ScreenBrightnessLevel", 0, 100, 0)
 
-    private var myMetrics: DisplayMetrics? = null
+    private var metrics: DisplayMetrics? = null
 
     init {
-        showStatusBarOption.setSpecialName("statusBar")
-        oldShowActionBarOption.setSpecialName("actionBar")
-        showActionBarOption.setSpecialName("actionBarNew")
-        enableFullscreenModeOption.setSpecialName("enableFullscreen")
-        disableButtonLightsOption.setSpecialName("disableButtonLights")
+        showStatusBarOption.specialName = "statusBar"
+        oldShowActionBarOption.specialName = "actionBar"
+        showActionBarOption.specialName = "actionBarNew"
+        enableFullscreenModeOption.specialName = "enableFullscreen"
+        disableButtonLightsOption.specialName = "disableButtonLights"
     }
 
-    fun getAssets(): AssetManager = myApplication.assets
+    fun getAssets(): AssetManager = application.assets
 
     override fun createResourceFile(path: String): ZLResourceFile = AndroidAssetsFile(path)
 
@@ -81,7 +81,7 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
     override fun getVersionName(): String {
         try {
             val info: PackageInfo =
-                myApplication.packageManager.getPackageInfo(myApplication.packageName, 0)
+                application.packageManager.getPackageInfo(application.packageName, 0)
             return info.versionName ?: ""
         } catch (e: Exception) {
             return ""
@@ -91,7 +91,7 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
     override fun getFullVersionName(): String {
         try {
             val info: PackageInfo =
-                myApplication.packageManager.getPackageInfo(myApplication.packageName, 0)
+                application.packageManager.getPackageInfo(application.packageName, 0)
             return info.versionName + " (" + info.versionCode + ")"
         } catch (e: Exception) {
             return ""
@@ -99,15 +99,15 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
     }
 
     override fun getCurrentTimeString(): String =
-        DateFormat.getTimeFormat(myApplication.applicationContext).format(Date())
+        DateFormat.getTimeFormat(application.applicationContext).format(Date())
 
     private fun getMetrics(): DisplayMetrics {
-        var metrics = myMetrics
-        if (metrics == null) {
-            metrics = myApplication.applicationContext.resources.displayMetrics
-            myMetrics = metrics
+        var current = metrics
+        if (current == null) {
+            current = application.applicationContext.resources.displayMetrics
+            metrics = current
         }
-        return metrics
+        return current
     }
 
     override fun getDisplayDPI(): Int {
@@ -122,7 +122,7 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
     override fun defaultLanguageCodes(): List<String> {
         val set = TreeSet<String>()
         set.add(Locale.getDefault().language)
-        val manager = myApplication.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        val manager = application.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
         if (manager != null) {
             var country0 = manager.simCountryIso
             if (country0 != null) {
@@ -160,28 +160,28 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
     }
 
     private inner class AndroidAssetsFile : ZLResourceFile {
-        private val myParent: AndroidAssetsFile?
-        private var myStreamStatus: Int = StreamStatus.UNKNOWN
-        private var mySize: Long = -1
+        private val parent: AndroidAssetsFile?
+        private var streamStatus: Int = StreamStatus.UNKNOWN
+        private var size: Long = -1
 
         constructor(parent: AndroidAssetsFile, name: String) : super(
             if (parent.getPath().length == 0) name else parent.getPath() + '/' + name
         ) {
-            myParent = parent
+            this.parent = parent
         }
 
         constructor(path: String) : super(path) {
             if (path.length == 0) {
-                myParent = null
+                parent = null
             } else {
                 val index = path.lastIndexOf('/')
-                myParent = AndroidAssetsFile(if (index >= 0) path.substring(0, index) else "")
+                parent = AndroidAssetsFile(if (index >= 0) path.substring(0, index) else "")
             }
         }
 
         protected override fun directoryEntries(): List<ZLFile> {
             try {
-                val names = myApplication.assets.list(getPath())
+                val names = application.assets.list(getPath())
                 if (names != null && names.isNotEmpty()) {
                     val files = ArrayList<ZLFile>(names.size)
                     for (n in names) {
@@ -195,20 +195,20 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
         }
 
         private fun streamStatus(): Int {
-            if (myStreamStatus == StreamStatus.UNKNOWN) {
+            if (streamStatus == StreamStatus.UNKNOWN) {
                 try {
-                    val stream = myApplication.assets.open(getPath())
+                    val stream = application.assets.open(getPath())
                     if (stream == null) {
-                        myStreamStatus = StreamStatus.NULL
+                        streamStatus = StreamStatus.NULL
                     } else {
                         stream.close()
-                        myStreamStatus = StreamStatus.OK
+                        streamStatus = StreamStatus.OK
                     }
                 } catch (e: IOException) {
-                    myStreamStatus = StreamStatus.EXCEPTION
+                    streamStatus = StreamStatus.EXCEPTION
                 }
             }
-            return myStreamStatus
+            return streamStatus
         }
 
         override fun isDirectory(): Boolean = streamStatus() != StreamStatus.OK
@@ -226,7 +226,7 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
                 return false
             }
             try {
-                val names = myApplication.assets.list(getPath())
+                val names = application.assets.list(getPath())
                 if (names != null && names.isNotEmpty()) {
                     // directory exists
                     return true
@@ -237,15 +237,15 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
         }
 
         override fun size(): Long {
-            if (mySize == -1L) {
-                mySize = sizeInternal()
+            if (size == -1L) {
+                size = sizeInternal()
             }
-            return mySize
+            return size
         }
 
         private fun sizeInternal(): Long {
             try {
-                val descriptor: AssetFileDescriptor? = myApplication.assets.openFd(getPath())
+                val descriptor: AssetFileDescriptor? = application.assets.openFd(getPath())
                 // for some files (archives, crt) descriptor cannot be opened
                 if (descriptor == null) {
                     return sizeSlow()
@@ -264,24 +264,24 @@ class ZLAndroidLibrary(private val myApplication: Application) : ZLibrary() {
                 if (stream == null) {
                     return 0
                 }
-                var size = 0L
+                var total = 0L
                 val step = 1024L * 1024L
                 while (true) {
                     // TODO: does skip work as expected for these files?
                     val offset = stream.skip(step)
-                    size += offset
+                    total += offset
                     if (offset < step) {
                         break
                     }
                 }
-                return size
+                return total
             } catch (e: IOException) {
                 return 0
             }
         }
 
-        override fun getInputStream(): InputStream? = myApplication.assets.open(getPath())
+        override fun getInputStream(): InputStream? = application.assets.open(getPath())
 
-        override fun getParent(): ZLFile? = myParent
+        override fun getParent(): ZLFile? = parent
     }
 }

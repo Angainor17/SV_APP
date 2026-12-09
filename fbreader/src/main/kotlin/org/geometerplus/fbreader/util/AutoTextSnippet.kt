@@ -27,15 +27,15 @@ import org.geometerplus.zlibrary.text.view.ZLTextPosition
 import org.geometerplus.zlibrary.text.view.ZLTextWord
 import org.geometerplus.zlibrary.text.view.ZLTextWordCursor
 
-class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
+class AutoTextSnippet(startCursor: ZLTextWordCursor, maxChars: Int) : TextSnippet {
     val isEndOfText: Boolean
 
-    private val myStart: ZLTextPosition
-    private val myEnd: ZLTextPosition
-    private val myText: String
+    private val start: ZLTextPosition
+    private val end: ZLTextPosition
+    private val text: String
 
     init {
-        val cursor = ZLTextWordCursor(start)
+        val cursor = ZLTextWordCursor(startCursor)
 
         val buffer = Buffer(cursor)
         val sentenceBuffer = Buffer(cursor)
@@ -141,16 +141,16 @@ class AutoTextSnippet(start: ZLTextWordCursor, maxChars: Int) : TextSnippet {
             buffer.append(sentenceBuffer)
         }
 
-        myStart = ZLTextFixedPosition(start)
-        myEnd = buffer.cursor
-        myText = buffer.builder.toString()
+        start = ZLTextFixedPosition(startCursor)
+        end = buffer.cursor
+        text = buffer.builder.toString()
     }
 
-    override fun getStart(): ZLTextPosition = myStart
+    override fun getStart(): ZLTextPosition = start
 
-    override fun getEnd(): ZLTextPosition = myEnd
+    override fun getEnd(): ZLTextPosition = end
 
-    override fun getText(): String = myText
+    override fun getText(): String = text
 
     private class Buffer(cursor: ZLTextWordCursor) {
         val builder = StringBuilder()

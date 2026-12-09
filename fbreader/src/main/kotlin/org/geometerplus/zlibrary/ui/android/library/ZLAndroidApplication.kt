@@ -24,8 +24,8 @@ import org.geometerplus.android.fbreader.config.ConfigShadow
 import org.geometerplus.zlibrary.ui.android.image.ZLAndroidImageManager
 
 abstract class ZLAndroidApplication : Application() {
-    private var myLibrary: ZLAndroidLibrary? = null
-    private var myConfig: ConfigShadow? = null
+    private var library: ZLAndroidLibrary? = null
+    private var config: ConfigShadow? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -37,10 +37,10 @@ abstract class ZLAndroidApplication : Application() {
         } catch (t: Throwable) {
         }
 
-        myConfig = ConfigShadow(this)
+        config = ConfigShadow(this)
         ZLAndroidImageManager()
-        myLibrary = ZLAndroidLibrary(this)
+        library = ZLAndroidLibrary(this)
     }
 
-    fun library(): ZLAndroidLibrary = myLibrary!!
+    fun library(): ZLAndroidLibrary = library!!
 }

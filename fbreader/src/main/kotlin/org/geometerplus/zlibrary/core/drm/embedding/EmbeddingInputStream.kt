@@ -25,7 +25,7 @@ import java.io.InputStream
 import java.security.MessageDigest
 
 class EmbeddingInputStream(base: InputStream, uid: String) : InputStreamWithOffset(base) {
-    private val myKey: ByteArray = try {
+    private val key: ByteArray = try {
         MessageDigest.getInstance("SHA").digest(uid.toByteArray(Charsets.UTF_8))
     } catch (e: Exception) {
         throw IOException(e)
@@ -37,7 +37,7 @@ class EmbeddingInputStream(base: InputStream, uid: String) : InputStreamWithOffs
         if (bt == -1) {
             return -1
         }
-        return if (o > 1040) bt else ((bt xor myKey[o % myKey.size].toInt()) and 0xFF)
+        return if (o > 1040) bt else ((bt xor key[o % key.size].toInt()) and 0xFF)
     }
 
     override fun read(buffer: ByteArray, bOffset: Int, bCount: Int): Int {
@@ -47,7 +47,7 @@ class EmbeddingInputStream(base: InputStream, uid: String) : InputStreamWithOffs
             val e = minOf(1040 - o, len)
             for (c in 0 until e) {
                 buffer[bOffset + c] =
-                    (buffer[bOffset + c].toInt() xor myKey[(o + c) % myKey.size].toInt()).toByte()
+                    (buffer[bOffset + c].toInt() xor key[(o + c) % key.size].toInt()).toByte()
             }
         }
         return len

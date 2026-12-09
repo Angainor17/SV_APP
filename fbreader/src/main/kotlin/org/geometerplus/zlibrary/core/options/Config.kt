@@ -24,45 +24,45 @@ import java.util.HashMap
 import java.util.HashSet
 
 abstract class Config protected constructor() {
-    private val myNullString = StringBuilder("__NULL__").toString()
-    private val myCache: MutableMap<StringPair, String> =
+    private val nullString = StringBuilder("__NULL__").toString()
+    private val cache: MutableMap<StringPair, String> =
         Collections.synchronizedMap(HashMap<StringPair, String>())
-    private val myCachedGroups = HashSet<String>()
+    private val cachedGroups = HashSet<String>()
 
     init {
         ourInstance = this
     }
 
     open fun getValue(id: StringPair, defaultValue: String): String {
-        val cached = myCache[id]
+        val cached = cache[id]
         if (cached != null) {
-            return if (cached !== myNullString) cached else defaultValue
+            return if (cached !== nullString) cached else defaultValue
         }
-        val value: String = if (myCachedGroups.contains(id.group)) {
-            myNullString
+        val value: String = if (cachedGroups.contains(id.group)) {
+            nullString
         } else {
             try {
-                getValueInternal(id.group, id.name) ?: myNullString
+                getValueInternal(id.group, id.name) ?: nullString
             } catch (e: NotAvailableException) {
                 return defaultValue
             }
         }
-        myCache[id] = value
-        return if (value !== myNullString) value else defaultValue
+        cache[id] = value
+        return if (value !== nullString) value else defaultValue
     }
 
     open fun setValue(id: StringPair, value: String) {
-        val oldValue = myCache[id]
+        val oldValue = cache[id]
         if (oldValue != null && oldValue == value) {
             return
         }
-        myCache[id] = value
+        cache[id] = value
         setValueInternal(id.group, id.name, value)
     }
 
     fun requestAllValuesForGroup(group: String) {
-        synchronized(myCachedGroups) {
-            if (myCachedGroups.contains(group)) {
+        synchronized(cachedGroups) {
+            if (cachedGroups.contains(group)) {
                 return
             }
             val values: Map<String, String>
@@ -74,17 +74,17 @@ abstract class Config protected constructor() {
             for ((key, value) in values) {
                 setToCache(group, key, value)
             }
-            myCachedGroups.add(group)
+            cachedGroups.add(group)
         }
     }
 
     open fun unsetValue(id: StringPair) {
-        myCache[id] = myNullString
+        cache[id] = nullString
         unsetValueInternal(id.group, id.name)
     }
 
     protected fun setToCache(group: String, name: String, value: String?) {
-        myCache[StringPair(group, name)] = value ?: myNullString
+        cache[StringPair(group, name)] = value ?: nullString
     }
 
     abstract fun isInitialized(): Boolean

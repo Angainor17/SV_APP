@@ -23,32 +23,32 @@ import java.util.Collections
 import java.util.LinkedList
 
 abstract class AbstractBookCollection<B : AbstractBook> : IBookCollection<B> {
-    private val myListeners: MutableList<IBookCollection.Listener<B>> =
+    private val listeners: MutableList<IBookCollection.Listener<B>> =
         Collections.synchronizedList(LinkedList())
 
     override fun addListener(listener: IBookCollection.Listener<B>) {
-        if (!myListeners.contains(listener)) {
-            myListeners.add(listener)
+        if (!listeners.contains(listener)) {
+            listeners.add(listener)
         }
     }
 
     override fun removeListener(listener: IBookCollection.Listener<B>) {
-        myListeners.remove(listener)
+        listeners.remove(listener)
     }
 
-    protected fun hasListeners(): Boolean = !myListeners.isEmpty()
+    protected fun hasListeners(): Boolean = !listeners.isEmpty()
 
     protected fun fireBookEvent(event: BookEvent, book: B) {
-        synchronized(myListeners) {
-            for (listener in myListeners) {
+        synchronized(listeners) {
+            for (listener in listeners) {
                 listener.onBookEvent(event, book)
             }
         }
     }
 
     protected fun fireBuildEvent(status: IBookCollection.Status) {
-        synchronized(myListeners) {
-            for (listener in myListeners) {
+        synchronized(listeners) {
+            for (listener in listeners) {
                 listener.onBuildEvent(status)
             }
         }

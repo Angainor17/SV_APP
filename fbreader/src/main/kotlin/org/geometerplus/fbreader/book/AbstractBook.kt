@@ -36,75 +36,75 @@ abstract class AbstractBook internal constructor(
     var hasBookmark: Boolean = false
 
     @Volatile
-    protected var myId: Long = id
+    private var id: Long = id
 
     @Volatile
-    internal var myEncoding: String? = encoding
+    internal var encoding: String? = encoding
 
     @Volatile
-    internal var myLanguage: String? = language
+    internal var language: String? = language
 
     @Volatile
-    internal var myAuthors: MutableList<Author>? = null
+    internal var authors: MutableList<Author>? = null
 
     @Volatile
-    internal var myTags: MutableList<Tag>? = null
+    internal var tags: MutableList<Tag>? = null
 
     @Volatile
-    protected var myLabels: MutableList<Label>? = null
+    private var labels: MutableList<Label>? = null
 
     @Volatile
-    internal var mySeriesInfo: SeriesInfo? = null
+    internal var seriesInfo: SeriesInfo? = null
 
     @Volatile
-    internal var myUids: MutableList<UID>? = null
+    internal var uids: MutableList<UID>? = null
 
     @Volatile
-    protected var myProgress: RationalNumber? = null
+    private var progress: RationalNumber? = null
 
     @Volatile
-    internal var mySaveState: SaveState = SaveState.Saved
+    internal var saveState: SaveState = SaveState.Saved
 
     abstract fun getPath(): String
 
     fun updateFrom(book: AbstractBook?) {
-        if (book == null || myId != book.myId) {
+        if (book == null || id != book.id) {
             return
         }
         setTitle(book.getTitle())
-        setEncoding(book.myEncoding)
-        setLanguage(book.myLanguage)
-        if (!ComparisonUtil.equal(myAuthors, book.myAuthors)) {
-            myAuthors = book.myAuthors?.let { ArrayList(it) }
-            mySaveState = SaveState.NotSaved
+        setEncoding(book.encoding)
+        setLanguage(book.language)
+        if (!ComparisonUtil.equal(authors, book.authors)) {
+            authors = book.authors?.let { ArrayList(it) }
+            saveState = SaveState.NotSaved
         }
-        if (!ComparisonUtil.equal(myTags, book.myTags)) {
-            myTags = book.myTags?.let { ArrayList(it) }
-            mySaveState = SaveState.NotSaved
+        if (!ComparisonUtil.equal(tags, book.tags)) {
+            tags = book.tags?.let { ArrayList(it) }
+            saveState = SaveState.NotSaved
         }
-        if (!MiscUtil.listsEquals(myLabels, book.myLabels)) {
-            myLabels = book.myLabels?.let { ArrayList(it) }
-            mySaveState = SaveState.NotSaved
+        if (!MiscUtil.listsEquals(labels, book.labels)) {
+            labels = book.labels?.let { ArrayList(it) }
+            saveState = SaveState.NotSaved
         }
-        if (!ComparisonUtil.equal(mySeriesInfo, book.mySeriesInfo)) {
-            mySeriesInfo = book.mySeriesInfo
-            mySaveState = SaveState.NotSaved
+        if (!ComparisonUtil.equal(seriesInfo, book.seriesInfo)) {
+            seriesInfo = book.seriesInfo
+            saveState = SaveState.NotSaved
         }
-        if (!MiscUtil.listsEquals(myUids, book.myUids)) {
-            myUids = book.myUids?.let { ArrayList(it) }
-            mySaveState = SaveState.NotSaved
+        if (!MiscUtil.listsEquals(uids, book.uids)) {
+            uids = book.uids?.let { ArrayList(it) }
+            saveState = SaveState.NotSaved
         }
-        setProgress(book.myProgress)
+        setProgress(book.progress)
         if (hasBookmark != book.hasBookmark) {
             hasBookmark = book.hasBookmark
-            mySaveState = SaveState.NotSaved
+            saveState = SaveState.NotSaved
         }
     }
 
-    fun authors(): List<Author> = myAuthors ?: emptyList()
+    fun authors(): List<Author> = authors ?: emptyList()
 
     fun authorsString(separator: String): String? {
-        val authors = myAuthors
+        val authors = this.authors
         if (authors == null || authors.isEmpty()) {
             return null
         }
@@ -122,14 +122,14 @@ abstract class AbstractBook internal constructor(
     }
 
     fun addAuthorWithNoCheck(author: Author) {
-        val authors = myAuthors ?: ArrayList<Author>().also { myAuthors = it }
+        val authors = this.authors ?: ArrayList<Author>().also { this.authors = it }
         authors.add(author)
     }
 
     fun removeAllAuthors() {
-        if (myAuthors != null) {
-            myAuthors = null
-            mySaveState = SaveState.NotSaved
+        if (authors != null) {
+            authors = null
+            saveState = SaveState.NotSaved
         }
     }
 
@@ -137,10 +137,10 @@ abstract class AbstractBook internal constructor(
         if (author == null) {
             return
         }
-        val authors = myAuthors ?: ArrayList<Author>().also { myAuthors = it }
+        val authors = this.authors ?: ArrayList<Author>().also { this.authors = it }
         if (!authors.contains(author)) {
             authors.add(author)
-            mySaveState = SaveState.NotSaved
+            saveState = SaveState.NotSaved
         }
     }
 
@@ -152,7 +152,7 @@ abstract class AbstractBook internal constructor(
         addAuthor(Author.create(name, sortKey))
     }
 
-    fun getId(): Long = myId
+    fun getId(): Long = id
 
     override fun setTitle(title: String?) {
         if (title == null) {
@@ -164,14 +164,14 @@ abstract class AbstractBook internal constructor(
         }
         if (getTitle() != t) {
             super.setTitle(t)
-            mySaveState = SaveState.NotSaved
+            saveState = SaveState.NotSaved
         }
     }
 
-    fun getSeriesInfo(): SeriesInfo? = mySeriesInfo
+    fun getSeriesInfo(): SeriesInfo? = seriesInfo
 
     fun setSeriesInfoWithNoCheck(name: String?, index: String?) {
-        mySeriesInfo = SeriesInfo.createSeriesInfo(name, index)
+        seriesInfo = SeriesInfo.createSeriesInfo(name, index)
     }
 
     fun setSeriesInfo(name: String?, index: String?) {
@@ -179,44 +179,44 @@ abstract class AbstractBook internal constructor(
     }
 
     fun setSeriesInfo(name: String?, index: BigDecimal?) {
-        val seriesInfo = mySeriesInfo
+        val seriesInfo = this.seriesInfo
         if (seriesInfo == null) {
             if (name != null) {
-                mySeriesInfo = SeriesInfo(name, index)
-                mySaveState = SaveState.NotSaved
+                this.seriesInfo = SeriesInfo(name, index)
+                saveState = SaveState.NotSaved
             }
         } else if (name == null) {
-            mySeriesInfo = null
-            mySaveState = SaveState.NotSaved
+            this.seriesInfo = null
+            saveState = SaveState.NotSaved
         } else if (name != seriesInfo.series.getTitle() || seriesInfo.index !== index) {
-            mySeriesInfo = SeriesInfo(name, index)
-            mySaveState = SaveState.NotSaved
+            this.seriesInfo = SeriesInfo(name, index)
+            saveState = SaveState.NotSaved
         }
     }
 
-    override fun getLanguage(): String = myLanguage ?: ""
+    override fun getLanguage(): String = language ?: ""
 
-    fun setLanguage(language: String?) {
-        if (!ComparisonUtil.equal(myLanguage, language)) {
-            myLanguage = language
+    fun setLanguage(newLanguage: String?) {
+        if (!ComparisonUtil.equal(language, newLanguage)) {
+            language = newLanguage
             resetSortKey()
-            mySaveState = SaveState.NotSaved
+            saveState = SaveState.NotSaved
         }
     }
 
-    fun getEncodingNoDetection(): String? = myEncoding
+    fun getEncodingNoDetection(): String? = encoding
 
-    fun setEncoding(encoding: String?) {
-        if (!ComparisonUtil.equal(myEncoding, encoding)) {
-            myEncoding = encoding
-            mySaveState = SaveState.NotSaved
+    fun setEncoding(newEncoding: String?) {
+        if (!ComparisonUtil.equal(encoding, newEncoding)) {
+            encoding = newEncoding
+            saveState = SaveState.NotSaved
         }
     }
 
-    fun tags(): List<Tag> = myTags ?: emptyList()
+    fun tags(): List<Tag> = tags ?: emptyList()
 
     fun tagsString(separator: String): String? {
-        val tags = myTags
+        val tags = this.tags
         if (tags == null || tags.isEmpty()) {
             return null
         }
@@ -238,23 +238,23 @@ abstract class AbstractBook internal constructor(
     }
 
     fun addTagWithNoCheck(tag: Tag) {
-        val tags = myTags ?: ArrayList<Tag>().also { myTags = it }
+        val tags = this.tags ?: ArrayList<Tag>().also { this.tags = it }
         tags.add(tag)
     }
 
     fun removeAllTags() {
-        if (myTags != null) {
-            myTags = null
-            mySaveState = SaveState.NotSaved
+        if (tags != null) {
+            tags = null
+            saveState = SaveState.NotSaved
         }
     }
 
     fun addTag(tag: Tag?) {
         if (tag != null) {
-            val tags = myTags ?: ArrayList<Tag>().also { myTags = it }
+            val tags = this.tags ?: ArrayList<Tag>().also { this.tags = it }
             if (!tags.contains(tag)) {
                 tags.add(tag)
-                mySaveState = SaveState.NotSaved
+                saveState = SaveState.NotSaved
             }
         }
     }
@@ -272,11 +272,11 @@ abstract class AbstractBook internal constructor(
         return false
     }
 
-    fun labels(): List<Label> = myLabels ?: emptyList()
+    fun labels(): List<Label> = labels ?: emptyList()
 
     fun addLabelWithNoCheck(label: Label) {
-        val labels = myLabels ?: ArrayList<Label>().also { myLabels = it }
-        labels.add(label)
+        val list = labels ?: ArrayList<Label>().also { labels = it }
+        list.add(label)
     }
 
     fun addNewLabel(label: String) {
@@ -284,21 +284,21 @@ abstract class AbstractBook internal constructor(
     }
 
     fun addLabel(label: Label) {
-        val labels = myLabels ?: ArrayList<Label>().also { myLabels = it }
-        if (!labels.contains(label)) {
-            labels.add(label)
-            mySaveState = SaveState.NotSaved
+        val list = labels ?: ArrayList<Label>().also { labels = it }
+        if (!list.contains(label)) {
+            list.add(label)
+            saveState = SaveState.NotSaved
         }
     }
 
     fun removeLabel(label: String) {
-        val labels = myLabels
-        if (labels != null && labels.remove(Label(label))) {
-            mySaveState = SaveState.NotSaved
+        val list = labels
+        if (list != null && list.remove(Label(label))) {
+            saveState = SaveState.NotSaved
         }
     }
 
-    fun uids(): List<UID> = myUids ?: emptyList()
+    fun uids(): List<UID> = uids ?: emptyList()
 
     fun addUid(type: String, id: String) {
         addUid(UID(type, id))
@@ -308,7 +308,7 @@ abstract class AbstractBook internal constructor(
         if (uid == null) {
             return
         }
-        val uids = myUids ?: ArrayList<UID>().also { myUids = it }
+        val uids = this.uids ?: ArrayList<UID>().also { this.uids = it }
         uids.add(uid)
     }
 
@@ -316,39 +316,39 @@ abstract class AbstractBook internal constructor(
         if (uid == null) {
             return
         }
-        val uids = myUids ?: ArrayList<UID>().also { myUids = it }
+        val uids = this.uids ?: ArrayList<UID>().also { this.uids = it }
         if (!uids.contains(uid)) {
             uids.add(uid)
-            mySaveState = SaveState.NotSaved
+            saveState = SaveState.NotSaved
         }
     }
 
-    fun matchesUid(uid: UID): Boolean = myUids?.contains(uid) ?: false
+    fun matchesUid(uid: UID): Boolean = uids?.contains(uid) ?: false
 
-    fun getProgress(): RationalNumber? = myProgress
+    fun getProgress(): RationalNumber? = progress
 
     fun setProgress(progress: RationalNumber?) {
-        if (!ComparisonUtil.equal(myProgress, progress)) {
-            myProgress = progress
-            if (mySaveState == SaveState.Saved) {
-                mySaveState = SaveState.ProgressNotSaved
+        if (!ComparisonUtil.equal(this.progress, progress)) {
+            this.progress = progress
+            if (saveState == SaveState.Saved) {
+                saveState = SaveState.ProgressNotSaved
             }
         }
     }
 
     fun setProgressWithNoCheck(progress: RationalNumber?) {
-        myProgress = progress
+        this.progress = progress
     }
 
     fun matches(pattern: String): Boolean {
         if (MiscUtil.matchesIgnoreCase(getTitle(), pattern)) {
             return true
         }
-        val seriesInfo = mySeriesInfo
+        val seriesInfo = this.seriesInfo
         if (seriesInfo != null && MiscUtil.matchesIgnoreCase(seriesInfo.series.getTitle(), pattern)) {
             return true
         }
-        val authors = myAuthors
+        val authors = this.authors
         if (authors != null) {
             for (author in authors) {
                 if (MiscUtil.matchesIgnoreCase(author.DisplayName, pattern)) {
@@ -356,7 +356,7 @@ abstract class AbstractBook internal constructor(
                 }
             }
         }
-        val tags = myTags
+        val tags = this.tags
         if (tags != null) {
             for (tag in tags) {
                 if (MiscUtil.matchesIgnoreCase(tag.Name, pattern)) {
@@ -379,7 +379,7 @@ abstract class AbstractBook internal constructor(
     }
 
     override fun toString(): String =
-        javaClass.name + "[" + getPath() + ", " + myId + ", " + getTitle() + "]"
+        javaClass.name + "[" + getPath() + ", " + id + ", " + getTitle() + "]"
 
     internal enum class SaveState {
         Saved,

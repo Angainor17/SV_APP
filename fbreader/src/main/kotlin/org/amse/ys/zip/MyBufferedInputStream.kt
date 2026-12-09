@@ -4,59 +4,59 @@ import org.geometerplus.zlibrary.core.util.InputStreamHolder
 import java.io.InputStream
 
 class MyBufferedInputStream(
-    private val myStreamHolder: InputStreamHolder,
+    private val streamHolder: InputStreamHolder,
     bufferSize: Int
 ) : InputStream() {
-    private lateinit var myFileInputStream: InputStream
-    private val myBuffer = ByteArray(bufferSize)
-    private var myBytesReady = 0
-    private var myPositionInBuffer = 0
-    private var myCurrentPosition = 0
+    private lateinit var fileInputStream: InputStream
+    private val buffer = ByteArray(bufferSize)
+    private var bytesReady = 0
+    private var positionInBuffer = 0
+    private var currentPosition = 0
 
     init {
-        myFileInputStream = myStreamHolder.getInputStream()!!
+        fileInputStream = streamHolder.getInputStream()!!
     }
 
     constructor(streamHolder: InputStreamHolder) : this(streamHolder, 1 shl 10)
 
-    override fun available(): Int = myFileInputStream.available() + myBytesReady
+    override fun available(): Int = fileInputStream.available() + bytesReady
 
-    internal fun offset(): Int = myCurrentPosition
+    internal fun offset(): Int = currentPosition
 
     override fun read(b: ByteArray?, off: Int, len: Int): Int {
-        var ready = if (len < myBytesReady) len else myBytesReady
+        var ready = if (len < bytesReady) len else bytesReady
         var remaining = len
         var offset = off
         if (ready > 0) {
             if (b != null) {
-                System.arraycopy(myBuffer, myPositionInBuffer, b, offset, ready)
+                System.arraycopy(buffer, positionInBuffer, b, offset, ready)
             }
             remaining -= ready
-            myBytesReady -= ready
-            myPositionInBuffer += ready
+            bytesReady -= ready
+            positionInBuffer += ready
             offset += ready
         }
         if (remaining > 0) {
-            val ready2 = myFileInputStream.read(b, offset, remaining)
+            val ready2 = fileInputStream.read(b, offset, remaining)
             if (ready2 >= 0) {
                 ready += ready2
             }
         }
-        myCurrentPosition += ready
+        currentPosition += ready
         return if (ready > 0) ready else -1
     }
 
     override fun read(): Int {
-        myCurrentPosition++
-        if (myBytesReady <= 0) {
-            myPositionInBuffer = 0
-            myBytesReady = myFileInputStream.read(myBuffer)
-            if (myBytesReady <= 0) {
+        currentPosition++
+        if (bytesReady <= 0) {
+            positionInBuffer = 0
+            bytesReady = fileInputStream.read(buffer)
+            if (bytesReady <= 0) {
                 return -1
             }
         }
-        myBytesReady--
-        return myBuffer[myPositionInBuffer++].toInt() and 255
+        bytesReady--
+        return buffer[positionInBuffer++].toInt() and 255
     }
 
     internal fun read2Bytes(): Int {
@@ -93,23 +93,23 @@ class MyBufferedInputStream(
     }
 
     override fun skip(n: Long): Long {
-        if (myBytesReady.toLong() >= n) {
-            myBytesReady = (myBytesReady.toLong() - n).toInt()
-            myPositionInBuffer = (myPositionInBuffer.toLong() + n).toInt()
-            myCurrentPosition = (myCurrentPosition.toLong() + n).toInt()
+        if (bytesReady.toLong() >= n) {
+            bytesReady = (bytesReady.toLong() - n).toInt()
+            positionInBuffer = (positionInBuffer.toLong() + n).toInt()
+            currentPosition = (currentPosition.toLong() + n).toInt()
             return n
         } else {
-            var left = n - myBytesReady.toLong()
-            myBytesReady = 0
-            left -= myFileInputStream.skip(left)
+            var left = n - bytesReady.toLong()
+            bytesReady = 0
+            left -= fileInputStream.skip(left)
             while (left > 0) {
-                val skipped = myFileInputStream.read(myBuffer, 0, minOf(left.toInt(), myBuffer.size))
+                val skipped = fileInputStream.read(buffer, 0, minOf(left.toInt(), buffer.size))
                 if (skipped <= 0) {
                     break
                 }
                 left -= skipped.toLong()
             }
-            myCurrentPosition = (myCurrentPosition.toLong() + (n - left)).toInt()
+            currentPosition = (currentPosition.toLong() + (n - left)).toInt()
             return n - left
         }
     }
@@ -118,26 +118,26 @@ class MyBufferedInputStream(
         if (n <= 0) {
             return
         }
-        myFileInputStream.close()
-        myFileInputStream = myStreamHolder.getInputStream()!!
-        myBytesReady = 0
-        myPositionInBuffer = 0
-        val position = myCurrentPosition - n
-        myCurrentPosition = 0
+        fileInputStream.close()
+        fileInputStream = streamHolder.getInputStream()!!
+        bytesReady = 0
+        positionInBuffer = 0
+        val position = currentPosition - n
+        currentPosition = 0
         skip(position.toLong())
     }
 
     fun setPosition(position: Int) {
-        if (myCurrentPosition < position) {
-            skip((position - myCurrentPosition).toLong())
+        if (currentPosition < position) {
+            skip((position - currentPosition).toLong())
         } else {
-            backSkip(myCurrentPosition - position)
+            backSkip(currentPosition - position)
         }
     }
 
     override fun close() {
-        myFileInputStream.close()
-        myBytesReady = 0
+        fileInputStream.close()
+        bytesReady = 0
     }
 }
 

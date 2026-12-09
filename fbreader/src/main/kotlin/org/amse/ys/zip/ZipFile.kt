@@ -8,7 +8,7 @@ import java.io.InputStream
 import java.util.LinkedList
 import java.util.TreeMap
 
-class ZipFile(private val myStreamHolder: InputStreamHolder) {
+class ZipFile(private val streamHolder: InputStreamHolder) {
 
     constructor(fileName: String) : this(object : InputStreamHolder {
         override fun getInputStream(): InputStream? = FileInputStream(fileName)
@@ -18,16 +18,16 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
         override fun getInputStream(): InputStream? = FileInputStream(file)
     })
 
-    private val myFileHeaders = TreeMap<String, LocalFileHeader>(String.CASE_INSENSITIVE_ORDER)
-    private val myStoredStreams = LinkedList<MyBufferedInputStream>()
-    private var myAllFilesAreRead = false
+    private val fileHeaders = TreeMap<String, LocalFileHeader>(String.CASE_INSENSITIVE_ORDER)
+    private val storedStreams = LinkedList<MyBufferedInputStream>()
+    private var allFilesAreRead = false
 
     fun headers(): Collection<LocalFileHeader> {
         try {
             readAllHeaders()
         } catch (e: IOException) {
         }
-        return myFileHeaders.values
+        return fileHeaders.values
     }
 
     private fun readFileHeader(baseStream: MyBufferedInputStream, fileToFind: String?): Boolean {
@@ -38,7 +38,7 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
         }
         val fileName = header.fileName
         if (fileName != null) {
-            myFileHeaders[fileName] = header
+            fileHeaders[fileName] = header
             if (fileName.equals(fileToFind, ignoreCase = true)) {
                 return true
             }
@@ -52,13 +52,13 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
     }
 
     private fun readAllHeaders() {
-        if (myAllFilesAreRead) {
+        if (allFilesAreRead) {
             return
         }
-        myAllFilesAreRead = true
+        allFilesAreRead = true
         val baseStream = getBaseStream()
         baseStream.setPosition(0)
-        myFileHeaders.clear()
+        fileHeaders.clear()
         try {
             while (baseStream.available() > 0) {
                 readFileHeader(baseStream, null)
@@ -84,16 +84,16 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
 
     @Synchronized
     internal fun storeBaseStream(baseStream: MyBufferedInputStream) {
-        myStoredStreams.add(baseStream)
+        storedStreams.add(baseStream)
     }
 
     @Synchronized
     internal fun getBaseStream(): MyBufferedInputStream {
-        val stored = myStoredStreams.poll()
+        val stored = storedStreams.poll()
         if (stored != null) {
             return stored
         }
-        return MyBufferedInputStream(myStreamHolder)
+        return MyBufferedInputStream(streamHolder)
     }
 
     private fun createZipInputStream(header: LocalFileHeader): ZipInputStream =
@@ -112,12 +112,12 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
     fun getInputStream(entryName: String): InputStream = createZipInputStream(getHeader(entryName))
 
     fun getHeader(entryName: String): LocalFileHeader {
-        if (myFileHeaders.isNotEmpty()) {
-            val header = myFileHeaders[entryName]
+        if (fileHeaders.isNotEmpty()) {
+            val header = fileHeaders[entryName]
             if (header != null) {
                 return header
             }
-            if (myAllFilesAreRead) {
+            if (allFilesAreRead) {
                 throw ZipException("Entry $entryName is not found")
             }
         }
@@ -126,7 +126,7 @@ class ZipFile(private val myStreamHolder: InputStreamHolder) {
         try {
             while (baseStream.available() > 0 && !readFileHeader(baseStream, entryName)) {
             }
-            val header = myFileHeaders[entryName]
+            val header = fileHeaders[entryName]
             if (header != null) {
                 return header
             }

@@ -25,22 +25,22 @@ import java.util.HashMap
 class FontManager {
     val entries: MutableMap<String, FontEntry> = Collections.synchronizedMap(HashMap<String, FontEntry>())
 
-    private val myFamilyLists = ArrayList<MutableList<String>>()
+    private val familyLists = ArrayList<MutableList<String>>()
 
     @Synchronized
     fun index(families: MutableList<String>): Int {
-        for (i in 0 until myFamilyLists.size) {
-            if (myFamilyLists[i] == families) {
+        for (i in 0 until familyLists.size) {
+            if (familyLists[i] == families) {
                 return i
             }
         }
-        myFamilyLists.add(ArrayList(families))
-        return myFamilyLists.size - 1
+        familyLists.add(ArrayList(families))
+        return familyLists.size - 1
     }
 
     @Synchronized
     fun getFamilyEntries(index: Int): List<FontEntry> = try {
-        val families = myFamilyLists[index]
+        val families = familyLists[index]
         val result = ArrayList<FontEntry>(families.size)
         for (f in families) {
             val e = entries[f]

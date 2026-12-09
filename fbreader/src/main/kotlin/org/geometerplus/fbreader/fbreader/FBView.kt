@@ -53,44 +53,44 @@ import org.geometerplus.zlibrary.text.view.ZLTextWordRegionSoul
 import org.geometerplus.zlibrary.text.view.style.ZLTextStyleCollection
 import java.util.TreeSet
 
-open class FBView(private val myReader: FBReaderApp) : ZLTextView(
-    myReader
+open class FBView(private val reader: FBReaderApp) : ZLTextView(
+    reader
 ) {
-    private val myViewOptions: ViewOptions
-    var myFooter: Footer? = null
-    private var myStartY = 0
-    private var myIsBrightnessAdjustmentInProgress = false
-    private var myStartBrightness = 0
-    private var myZoneMap: TapZoneMap? = null
+    private val viewOptions: ViewOptions
+    private var footer: Footer? = null
+    private var startY = 0
+    private var isBrightnessAdjustmentInProgress = false
+    private var startBrightness = 0
+    private var cachedZoneMap: TapZoneMap? = null
 
     init {
-        myViewOptions = myReader.viewOptions
+        viewOptions = reader.viewOptions
     }
 
     public override var model: ZLTextModel?
         get() = super.model
         set(model) {
             super.model = model
-            if (myFooter != null) {
-                myFooter!!.resetTOCMarks()
+            if (footer != null) {
+                footer!!.resetTOCMarks()
             }
         }
 
     private val zoneMap: TapZoneMap
         get() {
-            val prefs = myReader.pageTurningOptions
+            val prefs = reader.pageTurningOptions
             var id = prefs.tapZoneMap.getValue()
             if ("" == id) {
                 id = if (prefs.horizontal.getValue()) "right_to_left" else "up"
             }
-            if (myZoneMap == null || id != myZoneMap!!.name) {
-                myZoneMap = zoneMap(id)
+            if (cachedZoneMap == null || id != cachedZoneMap!!.name) {
+                cachedZoneMap = zoneMap(id)
             }
-            return myZoneMap!!
+            return cachedZoneMap!!
         }
 
     open fun onFingerSingleTapLastResort(x: Int, y: Int) {
-        myReader.runAction(
+        reader.runAction(
             this.zoneMap.getActionByCoordinates(
                 x, y, getContextWidth(), getContextHeight(),
                 if (isDoubleTapSupported()) TapZoneMap.Tap.singleNotDoubleTap else TapZoneMap.Tap.singleTap
@@ -102,38 +102,38 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
         val hyperlinkRegion = findRegion(x, y, maxSelectionDistance(), ZLTextRegion.HyperlinkFilter)
         if (hyperlinkRegion != null) {
             outlineRegion(hyperlinkRegion)
-            myReader.getViewWidget()!!.reset()
-            myReader.getViewWidget()!!.repaint()
-            myReader.runAction(ActionCode.PROCESS_HYPERLINK)
+            reader.getViewWidget()!!.reset()
+            reader.getViewWidget()!!.repaint()
+            reader.runAction(ActionCode.PROCESS_HYPERLINK)
             return
         }
 
         val bookRegion = findRegion(x, y, 0, ZLTextRegion.ExtensionFilter)
         if (bookRegion != null) {
-            myReader.runAction(ActionCode.DISPLAY_BOOK_POPUP, bookRegion)
+            reader.runAction(ActionCode.DISPLAY_BOOK_POPUP, bookRegion)
             return
         }
 
         val videoRegion = findRegion(x, y, 0, ZLTextRegion.VideoFilter)
         if (videoRegion != null) {
             outlineRegion(videoRegion)
-            myReader.getViewWidget()!!.reset()
-            myReader.getViewWidget()!!.repaint()
-            myReader.runAction(ActionCode.OPEN_VIDEO, videoRegion.soul as ZLTextVideoRegionSoul)
+            reader.getViewWidget()!!.reset()
+            reader.getViewWidget()!!.repaint()
+            reader.runAction(ActionCode.OPEN_VIDEO, videoRegion.soul as ZLTextVideoRegionSoul)
             return
         }
 
         val highlighting = findHighlighting(x, y, maxSelectionDistance())
         if (highlighting is BookmarkHighlighting) {
-            myReader.runAction(
+            reader.runAction(
                 ActionCode.SELECTION_BOOKMARK,
                 highlighting.bookmark
             )
             return
         }
 
-        if (myReader.isActionEnabled(ActionCode.HIDE_TOAST)) {
-            myReader.runAction(ActionCode.HIDE_TOAST)
+        if (reader.isActionEnabled(ActionCode.HIDE_TOAST)) {
+            reader.runAction(ActionCode.HIDE_TOAST)
             return
         }
 
@@ -141,13 +141,13 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
     }
 
     public override fun isDoubleTapSupported(): Boolean {
-        return myReader.miscOptions.enableDoubleTap.getValue()
+        return reader.miscOptions.enableDoubleTap.getValue()
     }
 
     public override fun onFingerDoubleTap(x: Int, y: Int) {
-        myReader.runAction(ActionCode.HIDE_TOAST)
+        reader.runAction(ActionCode.HIDE_TOAST)
 
-        myReader.runAction(
+        reader.runAction(
             this.zoneMap.getActionByCoordinates(
                 x, y, getContextWidth(), getContextHeight(), TapZoneMap.Tap.doubleTap
             ), x, y
@@ -155,20 +155,20 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
     }
 
     public override fun onFingerPress(x: Int, y: Int) {
-        myReader.runAction(ActionCode.HIDE_TOAST)
+        reader.runAction(ActionCode.HIDE_TOAST)
 
         val maxDist = (Instance().getDisplayDPI() / 4).toFloat()
         val cursor = findSelectionCursor(x, y, maxDist * maxDist)
         if (cursor != null) {
-            myReader.runAction(ActionCode.SELECTION_HIDE_PANEL)
+            reader.runAction(ActionCode.SELECTION_HIDE_PANEL)
             moveSelectionCursorTo(cursor, x, y)
             return
         }
 
-        if (myReader.miscOptions.allowScreenBrightnessAdjustment.getValue() && x < getContextWidth() / 10) {
-            myIsBrightnessAdjustmentInProgress = true
-            myStartY = y
-            myStartBrightness = myReader.getViewWidget()!!.getScreenBrightness()
+        if (reader.miscOptions.allowScreenBrightnessAdjustment.getValue() && x < getContextWidth() / 10) {
+            isBrightnessAdjustmentInProgress = true
+            startY = y
+            startBrightness = reader.getViewWidget()!!.getScreenBrightness()
             return
         }
 
@@ -178,7 +178,7 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
     private val isFlickScrollingEnabled: Boolean
         get() {
             val fingerScrolling =
-                myReader.pageTurningOptions.fingerScrolling.getValue()
+                reader.pageTurningOptions.fingerScrolling.getValue()
             return fingerScrolling == FingerScrollingType.byFlick ||
                     fingerScrolling == FingerScrollingType.byTapAndFlick
         }
@@ -188,10 +188,10 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
             return
         }
 
-        val horizontal = myReader.pageTurningOptions.horizontal.getValue()
+        val horizontal = reader.pageTurningOptions.horizontal.getValue()
         val direction =
             if (horizontal) ZLViewEnums.Direction.rightToLeft else ZLViewEnums.Direction.up
-        myReader.getViewWidget()!!.startManualScrolling(x, y, direction)
+        reader.getViewWidget()!!.startManualScrolling(x, y, direction)
     }
 
     public override fun onFingerMove(x: Int, y: Int) {
@@ -202,18 +202,18 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
         }
 
         synchronized(this) {
-            if (myIsBrightnessAdjustmentInProgress) {
+            if (isBrightnessAdjustmentInProgress) {
                 if (x >= getContextWidth() / 5) {
-                    myIsBrightnessAdjustmentInProgress = false
+                    isBrightnessAdjustmentInProgress = false
                     startManualScrolling(x, y)
                 } else {
-                    val delta = (myStartBrightness + 30) * (myStartY - y) / getContextHeight()
-                    myReader.getViewWidget()!!.setScreenBrightness(myStartBrightness + delta)
+                    val delta = (startBrightness + 30) * (startY - y) / getContextHeight()
+                    reader.getViewWidget()!!.setScreenBrightness(startBrightness + delta)
                     return
                 }
             }
             if (this.isFlickScrollingEnabled) {
-                myReader.getViewWidget()!!.scrollManuallyTo(x, y)
+                reader.getViewWidget()!!.scrollManuallyTo(x, y)
             }
         }
     }
@@ -222,24 +222,24 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
         val cursor = selectionCursorInMovement
         if (cursor != null) {
             releaseSelectionCursor()
-        } else if (myIsBrightnessAdjustmentInProgress) {
-            myIsBrightnessAdjustmentInProgress = false
+        } else if (isBrightnessAdjustmentInProgress) {
+            isBrightnessAdjustmentInProgress = false
         } else if (this.isFlickScrollingEnabled) {
-            myReader.getViewWidget()!!.startAnimatedScrolling(
-                x, y, myReader.pageTurningOptions.animationSpeed.getValue()
+            reader.getViewWidget()!!.startAnimatedScrolling(
+                x, y, reader.pageTurningOptions.animationSpeed.getValue()
             )
         }
     }
 
     public override fun onFingerLongPress(x: Int, y: Int): Boolean {
-        myReader.runAction(ActionCode.HIDE_TOAST)
+        reader.runAction(ActionCode.HIDE_TOAST)
 
         val region = findRegion(x, y, maxSelectionDistance(), ZLTextRegion.AnyRegionFilter)
         if (region != null) {
             val soul = region.soul
             var doSelectRegion = false
             if (soul is ZLTextWordRegionSoul) {
-                when (myReader.miscOptions.wordTappingAction.getValue()) {
+                when (reader.miscOptions.wordTappingAction.getValue()) {
                     WordTappingActionEnum.startSelecting -> {
                         // SELECTION_HIDE_PANEL не вызываем - панель должна оставаться видимой
                         // При нажатии на маркер для движения, SELECTION_HIDE_PANEL вызывается в onFingerPress
@@ -258,7 +258,7 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
                 }
             } else if (soul is ZLTextImageRegionSoul) {
                 doSelectRegion =
-                    myReader.imageOptions.tapAction.getValue() !=
+                    reader.imageOptions.tapAction.getValue() !=
                             ImageOptions.TapActionEnum.doNothing
             } else if (soul is ZLTextHyperlinkRegionSoul) {
                 doSelectRegion = true
@@ -266,8 +266,8 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
 
             if (doSelectRegion) {
                 outlineRegion(region)
-                myReader.getViewWidget()!!.reset()
-                myReader.getViewWidget()!!.repaint()
+                reader.getViewWidget()!!.reset()
+                reader.getViewWidget()!!.repaint()
                 return true
             }
         }
@@ -287,7 +287,7 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
             if (soul is ZLTextHyperlinkRegionSoul ||
                 soul is ZLTextWordRegionSoul
             ) {
-                if (myReader.miscOptions.wordTappingAction.getValue() !=
+                if (reader.miscOptions.wordTappingAction.getValue() !=
                     WordTappingActionEnum.doNothing
                 ) {
                     region = findRegion(x, y, maxSelectionDistance(), ZLTextRegion.AnyRegionFilter)
@@ -297,8 +297,8 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
                             || soul is ZLTextWordRegionSoul
                         ) {
                             outlineRegion(region)
-                            myReader.getViewWidget()!!.reset()
-                            myReader.getViewWidget()!!.repaint()
+                            reader.getViewWidget()!!.reset()
+                            reader.getViewWidget()!!.repaint()
                         }
                     }
                 }
@@ -320,16 +320,16 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
             var doRunAction = false
             if (soul is ZLTextWordRegionSoul) {
                 doRunAction =
-                    myReader.miscOptions.wordTappingAction.getValue() ==
+                    reader.miscOptions.wordTappingAction.getValue() ==
                             WordTappingActionEnum.openDictionary
             } else if (soul is ZLTextImageRegionSoul) {
                 doRunAction =
-                    myReader.imageOptions.tapAction.getValue() ==
+                    reader.imageOptions.tapAction.getValue() ==
                             ImageOptions.TapActionEnum.openImageView
             }
 
             if (doRunAction) {
-                myReader.runAction(ActionCode.PROCESS_HYPERLINK)
+                reader.runAction(ActionCode.PROCESS_HYPERLINK)
             }
         }
     }
@@ -349,44 +349,44 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
         val direction =
             if (diffY != 0) (if (diffY > 0) ZLViewEnums.Direction.down else ZLViewEnums.Direction.up) else (if (diffX > 0) ZLViewEnums.Direction.leftToRight else ZLViewEnums.Direction.rightToLeft)
 
-        MoveCursorAction(myReader, direction).run()
+        MoveCursorAction(reader, direction).run()
         return true
     }
 
     override fun getTextStyleCollection(): ZLTextStyleCollection {
-        return myViewOptions.textStyleCollection
+        return viewOptions.textStyleCollection
     }
 
     override fun getImageFitting(): ImageFitting {
-        return myReader.imageOptions.fitToScreen.getValue()
+        return reader.imageOptions.fitToScreen.getValue()
     }
 
     override fun getLeftMargin(): Int {
-        return myViewOptions.leftMargin.getValue()
+        return viewOptions.leftMargin.getValue()
     }
 
     override fun getRightMargin(): Int {
-        return myViewOptions.rightMargin.getValue()
+        return viewOptions.rightMargin.getValue()
     }
 
     override fun getTopMargin(): Int {
-        return myViewOptions.topMargin.getValue()
+        return viewOptions.topMargin.getValue()
     }
 
     override fun getBottomMargin(): Int {
-        return myViewOptions.bottomMargin.getValue()
+        return viewOptions.bottomMargin.getValue()
     }
 
     override fun getSpaceBetweenColumns(): Int {
-        return myViewOptions.spaceBetweenColumns.getValue()
+        return viewOptions.spaceBetweenColumns.getValue()
     }
 
     override fun twoColumnView(): Boolean {
-        return getContextHeight() <= getContextWidth() && myViewOptions.twoColumnView.getValue()
+        return getContextHeight() <= getContextWidth() && viewOptions.twoColumnView.getValue()
     }
 
     override fun getWallpaperFile(): ZLFile? {
-        val filePath = myViewOptions.colorProfile.wallpaperOption.getValue()
+        val filePath = viewOptions.colorProfile.wallpaperOption.getValue()
         if ("" == filePath) {
             return null
         }
@@ -402,27 +402,27 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
         return if (getWallpaperFile() is ZLResourceFile)
             FillMode.tileMirror
         else
-            myViewOptions.colorProfile.fillModeOption.getValue()
+            viewOptions.colorProfile.fillModeOption.getValue()
     }
 
     override fun getBackgroundColor(): ZLColor? {
-        return myViewOptions.colorProfile.backgroundOption.getValue()
+        return viewOptions.colorProfile.backgroundOption.getValue()
     }
 
     override fun getSelectionBackgroundColor(): ZLColor? {
-        return myViewOptions.colorProfile.selectionBackgroundOption.getValue()
+        return viewOptions.colorProfile.selectionBackgroundOption.getValue()
     }
 
     override fun getSelectionForegroundColor(): ZLColor? {
-        return myViewOptions.colorProfile.selectionForegroundOption.getValue()
+        return viewOptions.colorProfile.selectionForegroundOption.getValue()
     }
 
     override fun getTextColor(hyperlink: ZLTextHyperlink): ZLColor? {
-        val profile = myViewOptions.colorProfile
+        val profile = viewOptions.colorProfile
         when (hyperlink.Type) {
             FBHyperlinkType.NONE -> return profile.regularTextOption.getValue()
-            FBHyperlinkType.INTERNAL, FBHyperlinkType.FOOTNOTE -> return if (myReader.Collection.isHyperlinkVisited(
-                    myReader.currentBook!!,
+            FBHyperlinkType.INTERNAL, FBHyperlinkType.FOOTNOTE -> return if (reader.Collection.isHyperlinkVisited(
+                    reader.currentBook!!,
                     hyperlink.Id!!
                 )
             )
@@ -436,53 +436,53 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
     }
 
     override fun getHighlightingBackgroundColor(): ZLColor? {
-        return myViewOptions.colorProfile.highlightingBackgroundOption.getValue()
+        return viewOptions.colorProfile.highlightingBackgroundOption.getValue()
     }
 
     override fun getHighlightingForegroundColor(): ZLColor? {
-        return myViewOptions.colorProfile.highlightingForegroundOption.getValue()
+        return viewOptions.colorProfile.highlightingForegroundOption.getValue()
     }
 
     override val footerArea: Footer?
         get() {
-            when (myViewOptions.scrollbarType.getValue()) {
+            when (viewOptions.scrollbarType.getValue()) {
                 SCROLLBAR_SHOW_AS_FOOTER -> {
-                    val footer = myFooter
-                    if (footer !is FooterNewStyle) {
-                        if (footer != null) {
-                            myReader.removeTimerTask(footer.updateTask)
+                    val current = footer
+                    if (current !is FooterNewStyle) {
+                        if (current != null) {
+                            reader.removeTimerTask(current.updateTask)
                         }
-                        myFooter = FooterNewStyle()
-                        myReader.addTimerTask(myFooter!!.updateTask, 15000)
+                        footer = FooterNewStyle()
+                        reader.addTimerTask(footer!!.updateTask, 15000)
                     }
                 }
 
                 SCROLLBAR_SHOW_AS_FOOTER_OLD_STYLE -> {
-                    val footer = myFooter
-                    if (footer !is FooterOldStyle) {
-                        if (footer != null) {
-                            myReader.removeTimerTask(footer.updateTask)
+                    val current = footer
+                    if (current !is FooterOldStyle) {
+                        if (current != null) {
+                            reader.removeTimerTask(current.updateTask)
                         }
-                        myFooter = FooterOldStyle()
-                        myReader.addTimerTask(myFooter!!.updateTask, 15000)
+                        footer = FooterOldStyle()
+                        reader.addTimerTask(footer!!.updateTask, 15000)
                     }
                 }
 
                 else -> {
-                    val footer = myFooter
-                    if (footer != null) {
-                        myReader.removeTimerTask(footer.updateTask)
-                        myFooter = null
+                    val current = footer
+                    if (current != null) {
+                        reader.removeTimerTask(current.updateTask)
+                        footer = null
                     }
                 }
             }
-            return myFooter
+            return footer
         }
 
     override fun releaseSelectionCursor() {
         super.releaseSelectionCursor()
         if (this.countOfSelectedWords > 0) {
-            myReader.runAction(ActionCode.SELECTION_SHOW_PANEL)
+            reader.runAction(ActionCode.SELECTION_SHOW_PANEL)
         }
     }
 
@@ -508,17 +508,17 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
         }
 
     public override fun scrollbarType(): Int {
-        return myViewOptions.scrollbarType.getValue()
+        return viewOptions.scrollbarType.getValue()
     }
 
     public override fun getAnimationType(): ZLViewEnums.Animation {
-        return myReader.pageTurningOptions.animation.getValue()
+        return reader.pageTurningOptions.animation.getValue()
     }
 
     override val adjustingModeForImages: ColorAdjustingMode?
         get() {
-            if (myReader.imageOptions.matchBackground.getValue()) {
-                if (ColorProfile.DAY == myViewOptions.colorProfile.name) {
+            if (reader.imageOptions.matchBackground.getValue()) {
+                if (ColorProfile.DAY == viewOptions.colorProfile.name) {
                     return ColorAdjustingMode.DARKEN_TO_BACKGROUND
                 } else {
                     return ColorAdjustingMode.LIGHTEN_TO_BACKGROUND
@@ -531,40 +531,40 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
     @Synchronized
     override fun onScrollingFinished(pageIndex: PageIndex) {
         super.onScrollingFinished(pageIndex)
-        myReader.storePosition()
+        reader.storePosition()
     }
 
     override val extensionManager: ExtensionElementManager?
         get() = null
 
     abstract inner class Footer : FooterArea {
-        protected var myTOCMarks: ArrayList<TOCTree>? = null
+        protected var tOCMarks: ArrayList<TOCTree>? = null
         internal val updateTask: Runnable = object : Runnable {
             override fun run() {
-                myReader.getViewWidget()!!.repaint()
+                reader.getViewWidget()!!.repaint()
             }
         }
-        private var myMaxTOCMarksNumber = -1
-        private var myFontEntry: MutableList<FontEntry>? = null
-        private val myHeightMap: MutableMap<String?, Int?> = HashMap<String?, Int?>()
-        private val myCharHeightMap: MutableMap<String?, Int?> = HashMap<String?, Int?>()
+        private var maxTOCMarksNumber = -1
+        private var fontEntry: MutableList<FontEntry>? = null
+        private val heightMap: MutableMap<String?, Int?> = HashMap<String?, Int?>()
+        private val charHeightMap: MutableMap<String?, Int?> = HashMap<String?, Int?>()
 
         override val height: Int
-            get() = myViewOptions.footerHeight.getValue()
+            get() = viewOptions.footerHeight.getValue()
 
         @Synchronized
         fun resetTOCMarks() {
-            myTOCMarks = null
+            tOCMarks = null
         }
 
         @Synchronized
         protected fun updateTOCMarks(model: BookModel, maxNumber: Int) {
-            if (myTOCMarks != null && myMaxTOCMarksNumber == maxNumber) {
+            if (tOCMarks != null && maxTOCMarksNumber == maxNumber) {
                 return
             }
 
-            myTOCMarks = ArrayList<TOCTree>()
-            myMaxTOCMarksNumber = maxNumber
+            tOCMarks = ArrayList<TOCTree>()
+            maxTOCMarksNumber = maxNumber
 
             val toc = model.tocTree
             if (toc == null) {
@@ -590,13 +590,13 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
                 }
             }
             for (tocItem in toc.allSubtrees(maxLevel)) {
-                myTOCMarks!!.add(tocItem)
+                tOCMarks!!.add(tocItem)
             }
         }
 
         protected open fun buildInfoString(pagePosition: PagePosition, separator: String?): String {
             val info = StringBuilder()
-            val footerOptions = myViewOptions.footerOptions
+            val footerOptions = viewOptions.footerOptions
 
             if (footerOptions.showProgressAsPages()) {
                 maybeAddSeparator(info, separator)
@@ -616,7 +616,7 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
             }
             if (footerOptions.showBattery.getValue()) {
                 maybeAddSeparator(info, separator)
-                info.append(myReader.getBatteryLevel())
+                info.append(reader.getBatteryLevel())
                 info.append("%")
             }
             return info.toString()
@@ -630,30 +630,30 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
 
         @Synchronized
         protected fun setFont(context: ZLPaintContext, height: Int, bold: Boolean): Int {
-            val family = myViewOptions.footerOptions.font.getValue()
-            if (myFontEntry == null || family != myFontEntry!!.get(0).Family) {
-                myFontEntry = mutableListOf(systemEntry(family))
+            val family = viewOptions.footerOptions.font.getValue()
+            if (fontEntry == null || family != fontEntry!!.get(0).Family) {
+                fontEntry = mutableListOf(systemEntry(family))
             }
             val key = family + (if (bold) "N" else "B") + height
-            val cached = myHeightMap.get(key)
+            val cached = heightMap.get(key)
             if (cached != null) {
-                context.setFont(myFontEntry!!, cached, bold, false, false, false)
-                val charHeight = myCharHeightMap.get(key)
+                context.setFont(fontEntry!!, cached, bold, false, false, false)
+                val charHeight = charHeightMap.get(key)
                 return if (charHeight != null) charHeight else height
             } else {
                 var h = height + 2
                 var charHeight = height
                 val max = if (height < 9) height - 1 else height - 2
                 while (h > 5) {
-                    context.setFont(myFontEntry!!, h, bold, false, false, false)
+                    context.setFont(fontEntry!!, h, bold, false, false, false)
                     charHeight = context.getCharHeight('H')
                     if (charHeight <= max) {
                         break
                     }
                     --h
                 }
-                myHeightMap.put(key, h)
-                myCharHeightMap.put(key, charHeight)
+                heightMap.put(key, h)
+                charHeightMap.put(key, charHeight)
                 return charHeight
             }
         }
@@ -669,7 +669,7 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
                 context.clear(getBackgroundColor()!!)
             }
 
-            val model = myReader.model
+            val model = reader.model
             if (model == null) {
                 return
             }
@@ -677,7 +677,7 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
             //final ZLColor bgColor = getBackgroundColor();
             // TODO: separate color option for footer color
             val fgColor = getTextColor(ZLTextHyperlink.NO_LINK)
-            val fillColor = myViewOptions.colorProfile.footerFillOption.getValue()
+            val fillColor = viewOptions.colorProfile.footerFillOption.getValue()
 
             val left = getLeftMargin()
             val right = context.getWidth() - getRightMargin()
@@ -716,11 +716,11 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
                 lineWidth + 1
             )
 
-            val footerOptions = myViewOptions.footerOptions
+            val footerOptions = viewOptions.footerOptions
             if (footerOptions.showTocMarks.getValue()) {
                 updateTOCMarks(model, footerOptions.maxTocMarks.getValue())
                 val fullLength = sizeOfFullText()
-                for (tocItem in myTOCMarks!!) {
+                for (tocItem in tOCMarks!!) {
                     val reference = tocItem.reference
                     if (reference != null) {
                         val refCoord = sizeOfTextBeforeParagraph(reference.ParagraphIndex)
@@ -736,10 +736,10 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
     open inner class FooterNewStyle : Footer() {
         @Synchronized
         override fun paint(context: ZLPaintContext) {
-            val cProfile = myViewOptions.colorProfile
+            val cProfile = viewOptions.colorProfile
             context.clear(cProfile.footerNgBackgroundOption.getValue()!!)
 
-            val model = myReader.model
+            val model = reader.model
             if (model == null) {
                 return
             }
@@ -777,14 +777,14 @@ open class FBView(private val myReader: FBReaderApp) : ZLTextView(
             }
 
             // draw labels
-            val footerOptions = myViewOptions.footerOptions
+            val footerOptions = viewOptions.footerOptions
             if (footerOptions.showTocMarks.getValue()) {
                 val labels = TreeSet<Int?>()
                 labels.add(left)
                 labels.add(gaugeRight)
                 updateTOCMarks(model, footerOptions.maxTocMarks.getValue())
                 val fullLength = sizeOfFullText()
-                for (tocItem in myTOCMarks!!) {
+                for (tocItem in tOCMarks!!) {
                     val reference = tocItem.reference
                     if (reference != null) {
                         val refCoord = sizeOfTextBeforeParagraph(reference.ParagraphIndex)

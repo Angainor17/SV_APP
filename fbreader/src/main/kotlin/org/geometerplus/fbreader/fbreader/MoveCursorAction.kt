@@ -26,7 +26,7 @@ import org.geometerplus.zlibrary.text.view.ZLTextView
 
 internal class MoveCursorAction(
     fbreader: FBReaderApp,
-    private val myDirection: ZLViewEnums.Direction,
+    private val direction: ZLViewEnums.Direction,
 ) : FBAction(fbreader) {
 
     public override fun run(vararg params: Any?) {
@@ -40,11 +40,11 @@ internal class MoveCursorAction(
                 ZLTextRegion.ImageOrHyperlinkFilter
             }
 
-        val region = fbView.nextRegion(myDirection, filter)
+        val region = fbView.nextRegion(direction, filter)
         if (region != null) {
             fbView.outlineRegion(region)
         } else {
-            when (myDirection) {
+            when (direction) {
                 ZLViewEnums.Direction.down ->
                     fbView.turnPage(true, ZLTextView.ScrollingMode.SCROLL_LINES, 1)
 

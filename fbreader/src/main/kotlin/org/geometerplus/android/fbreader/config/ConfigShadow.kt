@@ -31,7 +31,7 @@ import org.geometerplus.zlibrary.core.options.Config.NotAvailableException
  * defaults and writes were dropped. Special option values (a small set of UI options)
  * were already stored directly in SharedPreferences and continue to do so here.
  */
-class ConfigShadow(private val myContext: Context) : Config() {
+class ConfigShadow(private val context: Context) : Config() {
     override fun isInitialized(): Boolean = false
 
     override fun runOnConnect(runnable: Runnable) {
@@ -47,20 +47,20 @@ class ConfigShadow(private val myContext: Context) : Config() {
     }
 
     override fun getSpecialBooleanValue(name: String, defaultValue: Boolean): Boolean =
-        myContext.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
+        context.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
             .getBoolean(name, defaultValue)
 
     override fun setSpecialBooleanValue(name: String, value: Boolean) {
-        myContext.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
+        context.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
             .edit().putBoolean(name, value).apply()
     }
 
     override fun getSpecialStringValue(name: String, defaultValue: String): String? =
-        myContext.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
+        context.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
             .getString(name, defaultValue)
 
     override fun setSpecialStringValue(name: String, value: String) {
-        myContext.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
+        context.getSharedPreferences("fbreader.ui", Context.MODE_PRIVATE)
             .edit().putString(name, value).apply()
     }
 

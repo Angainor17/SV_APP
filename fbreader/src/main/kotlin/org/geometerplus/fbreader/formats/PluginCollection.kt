@@ -29,13 +29,13 @@ import java.util.LinkedList
 
 class PluginCollection private constructor(systemInfo: SystemInfo) : IFormatPluginCollection {
 
-    private val myBuiltinPlugins = LinkedList<BuiltinFormatPlugin>()
-    private val myExternalPlugins = LinkedList<ExternalFormatPlugin>()
+    private val builtinPlugins = LinkedList<BuiltinFormatPlugin>()
+    private val externalPlugins = LinkedList<ExternalFormatPlugin>()
 
     init {
-        myExternalPlugins.add(DjVuPlugin(systemInfo))
-        myExternalPlugins.add(PDFPlugin(systemInfo))
-        myExternalPlugins.add(ComicBookPlugin(systemInfo))
+        externalPlugins.add(DjVuPlugin(systemInfo))
+        externalPlugins.add(PDFPlugin(systemInfo))
+        externalPlugins.add(ComicBookPlugin(systemInfo))
     }
 
     override fun getPlugin(file: ZLFile): FormatPlugin? {
@@ -52,12 +52,12 @@ class PluginCollection private constructor(systemInfo: SystemInfo) : IFormatPlug
             return null
         }
 
-        for (p in myBuiltinPlugins) {
+        for (p in builtinPlugins) {
             if (fileType.Id.equals(p.supportedFileType(), ignoreCase = true)) {
                 return p
             }
         }
-        for (p in myExternalPlugins) {
+        for (p in externalPlugins) {
             if (fileType.Id.equals(p.supportedFileType(), ignoreCase = true)) {
                 return p
             }
@@ -67,8 +67,8 @@ class PluginCollection private constructor(systemInfo: SystemInfo) : IFormatPlug
 
     fun plugins(): List<FormatPlugin> {
         val all = ArrayList<FormatPlugin>()
-        all.addAll(myBuiltinPlugins)
-        all.addAll(myExternalPlugins)
+        all.addAll(builtinPlugins)
+        all.addAll(externalPlugins)
         Collections.sort(all) { p0, p1 ->
             val diff = p0.priority() - p1.priority()
             if (diff != 0) diff else p0.supportedFileType().compareTo(p1.supportedFileType())
@@ -109,7 +109,7 @@ class PluginCollection private constructor(systemInfo: SystemInfo) : IFormatPlug
                 // This code cannot be moved to constructor
                 // because nativePlugins() is a native method
                 for (p in instance.nativePlugins(systemInfo)) {
-                    instance.myBuiltinPlugins.add(p)
+                    instance.builtinPlugins.add(p)
                     System.err.println("native plugin: $p")
                 }
             }

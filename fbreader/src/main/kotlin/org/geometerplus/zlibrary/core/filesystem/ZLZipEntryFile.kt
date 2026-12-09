@@ -31,20 +31,20 @@ internal class ZLZipEntryFile internal constructor(
 ) : ZLArchiveEntryFile(parent, name) {
     override fun exists(): Boolean =
         try {
-            myParent.exists() && getZipFile(myParent).entryExists(myName)
+            getParent().exists() && getZipFile(getParent()).entryExists(name)
         } catch (e: IOException) {
             false
         }
 
     override fun size(): Long =
         try {
-            getZipFile(myParent).getEntrySize(myName).toLong()
+            getZipFile(getParent()).getEntrySize(name).toLong()
         } catch (e: IOException) {
             0L
         }
 
     override fun getInputStream(): InputStream =
-        getZipFile(myParent).getInputStream(myName)
+        getZipFile(getParent()).getInputStream(name)
 
     companion object {
         private val ourZipFileMap = HashMap<ZLFile, ZipFile>()

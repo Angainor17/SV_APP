@@ -20,9 +20,9 @@
 package org.geometerplus.zlibrary.text.model
 
 internal class ZLTextSpecialParagraphImpl(
-    private val myKind: Byte,
+    private val kind: Byte,
     model: ZLTextPlainModel,
     offset: Int
 ) : ZLTextParagraphImpl(model, offset) {
-    override fun getKind(): Byte = myKind
+    override fun getKind(): Byte = kind
 }

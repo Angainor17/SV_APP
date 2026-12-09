@@ -22,15 +22,15 @@ package org.geometerplus.zlibrary.ui.android.image
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 
-class BitmapImageData private constructor(private val myBitmap: Bitmap) : ZLAndroidImageData() {
+class BitmapImageData private constructor(private val bitmap: Bitmap) : ZLAndroidImageData() {
     override fun decodeWithOptions(options: BitmapFactory.Options): Bitmap? {
         val scaleFactor = options.inSampleSize
         if (scaleFactor <= 1) {
-            return myBitmap
+            return bitmap
         }
         return try {
             Bitmap.createScaledBitmap(
-                myBitmap, myBitmap.width / scaleFactor, myBitmap.height / scaleFactor, false
+                bitmap, bitmap.width / scaleFactor, bitmap.height / scaleFactor, false
             )
         } catch (e: Exception) {
             null

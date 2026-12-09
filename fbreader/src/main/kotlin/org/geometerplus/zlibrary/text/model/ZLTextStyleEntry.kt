@@ -26,80 +26,80 @@ import org.geometerplus.zlibrary.core.fonts.FontManager
 abstract class ZLTextStyleEntry protected constructor(depth: Short) {
     val depth: Short = depth
 
-    private var myFeatureMask: Short = 0
-    private val myLengths = arrayOfNulls<Length>(Feature.NUMBER_OF_LENGTHS)
-    private var myAlignmentType: Byte = 0
-    private var myFontEntries: List<FontEntry>? = null
-    private var mySupportedFontModifiers: Byte = 0
-    private var myFontModifiers: Byte = 0
-    private var myVerticalAlignCode: Byte = 0
+    private var featureMask: Short = 0
+    private val lengths = arrayOfNulls<Length>(Feature.NUMBER_OF_LENGTHS)
+    private var alignmentType: Byte = 0
+    private var fontEntries: List<FontEntry>? = null
+    private var supportedFontModifiers: Byte = 0
+    private var fontModifiers: Byte = 0
+    private var verticalAlignCode: Byte = 0
 
     fun isFeatureSupported(featureId: Int): Boolean =
-        isFeatureSupported(myFeatureMask, featureId)
+        isFeatureSupported(featureMask, featureId)
 
     fun setLength(featureId: Int, size: Short, unit: Byte) {
-        myFeatureMask = (myFeatureMask.toInt() or (1 shl featureId)).toShort()
-        myLengths[featureId] = Length(size, unit)
+        featureMask = (featureMask.toInt() or (1 shl featureId)).toShort()
+        lengths[featureId] = Length(size, unit)
     }
 
     fun getLength(featureId: Int, metrics: ZLTextMetrics, fontSize: Int): Int =
-        compute(myLengths[featureId]!!, metrics, fontSize, featureId)
+        compute(lengths[featureId]!!, metrics, fontSize, featureId)
 
     fun hasNonZeroLength(featureId: Int): Boolean =
-        myLengths[featureId]!!.Size.toInt() != 0
+        lengths[featureId]!!.Size.toInt() != 0
 
-    fun getAlignmentType(): Byte = myAlignmentType
+    fun getAlignmentType(): Byte = alignmentType
 
     fun setAlignmentType(alignmentType: Byte) {
-        myFeatureMask = (myFeatureMask.toInt() or (1 shl Feature.ALIGNMENT_TYPE)).toShort()
-        myAlignmentType = alignmentType
+        featureMask = (featureMask.toInt() or (1 shl Feature.ALIGNMENT_TYPE)).toShort()
+        this.alignmentType = alignmentType
     }
 
     fun setFontFamilies(fontManager: FontManager, fontFamiliesIndex: Int) {
-        myFeatureMask = (myFeatureMask.toInt() or (1 shl Feature.FONT_FAMILY)).toShort()
-        myFontEntries = fontManager.getFamilyEntries(fontFamiliesIndex)
+        featureMask = (featureMask.toInt() or (1 shl Feature.FONT_FAMILY)).toShort()
+        fontEntries = fontManager.getFamilyEntries(fontFamiliesIndex)
     }
 
-    fun getFontEntries(): List<FontEntry>? = myFontEntries
+    fun getFontEntries(): List<FontEntry>? = fontEntries
 
     fun setFontModifiers(supported: Byte, values: Byte) {
-        myFeatureMask = (myFeatureMask.toInt() or (1 shl Feature.FONT_STYLE_MODIFIER)).toShort()
-        mySupportedFontModifiers = supported
-        myFontModifiers = values
+        featureMask = (featureMask.toInt() or (1 shl Feature.FONT_STYLE_MODIFIER)).toShort()
+        supportedFontModifiers = supported
+        fontModifiers = values
     }
 
     fun setFontModifier(modifier: Byte, on: Boolean) {
-        myFeatureMask = (myFeatureMask.toInt() or (1 shl Feature.FONT_STYLE_MODIFIER)).toShort()
-        mySupportedFontModifiers = (mySupportedFontModifiers.toInt() or modifier.toInt()).toByte()
-        myFontModifiers = if (on) {
-            (myFontModifiers.toInt() or modifier.toInt()).toByte()
+        featureMask = (featureMask.toInt() or (1 shl Feature.FONT_STYLE_MODIFIER)).toShort()
+        supportedFontModifiers = (supportedFontModifiers.toInt() or modifier.toInt()).toByte()
+        fontModifiers = if (on) {
+            (fontModifiers.toInt() or modifier.toInt()).toByte()
         } else {
-            (myFontModifiers.toInt() and modifier.toInt().inv()).toByte()
+            (fontModifiers.toInt() and modifier.toInt().inv()).toByte()
         }
     }
 
     fun getFontModifier(modifier: Byte): Boolean3 {
-        if ((mySupportedFontModifiers.toInt() and modifier.toInt()) == 0) {
+        if ((supportedFontModifiers.toInt() and modifier.toInt()) == 0) {
             return Boolean3.UNDEFINED
         }
-        return if ((myFontModifiers.toInt() and modifier.toInt()) == 0) Boolean3.FALSE else Boolean3.TRUE
+        return if ((fontModifiers.toInt() and modifier.toInt()) == 0) Boolean3.FALSE else Boolean3.TRUE
     }
 
-    fun getVerticalAlignCode(): Byte = myVerticalAlignCode
+    fun getVerticalAlignCode(): Byte = verticalAlignCode
 
     fun setVerticalAlignCode(code: Byte) {
-        myFeatureMask = (myFeatureMask.toInt() or (1 shl Feature.NON_LENGTH_VERTICAL_ALIGN)).toShort()
-        myVerticalAlignCode = code
+        featureMask = (featureMask.toInt() or (1 shl Feature.NON_LENGTH_VERTICAL_ALIGN)).toShort()
+        verticalAlignCode = code
     }
 
     override fun toString(): String {
         val buffer = StringBuilder("StyleEntry[")
-        buffer.append("features: ").append(myFeatureMask).append(";")
+        buffer.append("features: ").append(featureMask).append(";")
         if (isFeatureSupported(Feature.LENGTH_SPACE_BEFORE)) {
-            buffer.append("space-before: ").append(myLengths[Feature.LENGTH_SPACE_BEFORE]).append(";")
+            buffer.append("space-before: ").append(lengths[Feature.LENGTH_SPACE_BEFORE]).append(";")
         }
         if (isFeatureSupported(Feature.LENGTH_SPACE_AFTER)) {
-            buffer.append("space-after: ").append(myLengths[Feature.LENGTH_SPACE_AFTER]).append(";")
+            buffer.append("space-after: ").append(lengths[Feature.LENGTH_SPACE_AFTER]).append(";")
         }
         buffer.append("]")
         return buffer.toString()

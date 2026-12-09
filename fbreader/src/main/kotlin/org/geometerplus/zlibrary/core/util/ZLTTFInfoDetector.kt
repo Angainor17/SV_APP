@@ -26,7 +26,7 @@ import java.io.InputStream
 import java.util.Locale
 
 class ZLTTFInfoDetector {
-    private var myPosition: Int = 0
+    private var position: Int = 0
 
     fun collectFonts(files: Iterable<File>?): HashMap<String, Array<File?>> {
         val fonts = HashMap<String, Array<File?>>()
@@ -87,14 +87,14 @@ class ZLTTFInfoDetector {
     }
 
     fun detectInfo(stream: InputStream): ZLTTFInfo? {
-        myPosition = 0
+        position = 0
 
         val subtable = ByteArray(12)
-        myPosition += stream.read(subtable)
+        position += stream.read(subtable)
 
         val numTables = getInt16(subtable, 4)
         val tables = ByteArray(16 * numTables)
-        myPosition += stream.read(tables)
+        position += stream.read(tables)
 
         var nameInfo: TableInfo? = null
         for (i in 0 until numTables) {
@@ -110,21 +110,21 @@ class ZLTTFInfoDetector {
     }
 
     private fun readTable(stream: InputStream, info: TableInfo): ByteArray {
-        myPosition += stream.skip((info.offset - myPosition).toLong()).toInt()
+        position += stream.skip((info.offset - position).toLong()).toInt()
         val buffer = ByteArray(info.length)
-        while (myPosition < info.offset) {
-            val len = stream.read(buffer, 0, minOf(info.offset - myPosition, info.length))
+        while (position < info.offset) {
+            val len = stream.read(buffer, 0, minOf(info.offset - position, info.length))
             if (len <= 0) {
                 throw IOException("Table ${info.name} not found in TTF file")
             }
-            myPosition += len
+            position += len
         }
-        myPosition += stream.read(buffer)
+        position += stream.read(buffer)
         return buffer
     }
 
     private fun readFontInfo(stream: InputStream, nameInfo: TableInfo): ZLTTFInfo? {
-        if (nameInfo.offset < myPosition || nameInfo.length <= 0) {
+        if (nameInfo.offset < position || nameInfo.length <= 0) {
             return null
         }
         val buffer: ByteArray

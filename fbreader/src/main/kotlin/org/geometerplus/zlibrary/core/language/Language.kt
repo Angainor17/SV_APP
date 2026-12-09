@@ -28,9 +28,9 @@ class Language(code: String, root: ZLResource) : Comparable<Language> {
 
     val name: String = root.getResource(code).let { if (it.hasValue()) it.getValue() else code }
 
-    private val mySortKey: String = Normalizer.normalize(name, Normalizer.Form.NFKD)
+    private val sortKey: String = Normalizer.normalize(name, Normalizer.Form.NFKD)
 
-    private val myOrder: Order = when {
+    private val order: Order = when {
         SYSTEM_CODE == code || ANY_CODE == code -> Order.Before
         MULTI_CODE == code || OTHER_CODE == code -> Order.After
         else -> Order.Normal
@@ -39,8 +39,8 @@ class Language(code: String, root: ZLResource) : Comparable<Language> {
     constructor(code: String) : this(code, ZLResource.resource("language"))
 
     override fun compareTo(other: Language): Int {
-        val diff = myOrder.compareTo(other.myOrder)
-        return if (diff != 0) diff else mySortKey.compareTo(other.mySortKey)
+        val diff = order.compareTo(other.order)
+        return if (diff != 0) diff else sortKey.compareTo(other.sortKey)
     }
 
     override fun equals(other: Any?): Boolean {

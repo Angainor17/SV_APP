@@ -25,12 +25,12 @@ import java.util.TreeMap
 
 class MimeType private constructor(
     val Name: String?,
-    private val myParameters: Map<String, String>?
+    private val parameters: Map<String, String>?
 ) {
 
-    fun clean(): MimeType = if (myParameters == null) this else get(Name)
+    fun clean(): MimeType = if (parameters == null) this else get(Name)
 
-    fun getParameter(key: String): String? = myParameters?.get(key)
+    fun getParameter(key: String): String? = parameters?.get(key)
 
     fun weakEquals(type: MimeType): Boolean = ComparisonUtil.equal(Name, type.Name)
 
@@ -42,18 +42,18 @@ class MimeType private constructor(
             return false
         }
         return ComparisonUtil.equal(Name, other.Name) &&
-            MiscUtil.mapsEquals(myParameters, other.myParameters)
+            MiscUtil.mapsEquals(parameters, other.parameters)
     }
 
     override fun hashCode(): Int = ComparisonUtil.hashCode(Name)
 
     override fun toString(): String {
         val name = Name ?: return ""
-        if (myParameters == null) {
+        if (parameters == null) {
             return name
         }
         val buffer = StringBuilder(name)
-        for ((key, value) in myParameters) {
+        for ((key, value) in parameters) {
             buffer.append(';').append(key).append('=').append(value)
         }
         return buffer.toString()

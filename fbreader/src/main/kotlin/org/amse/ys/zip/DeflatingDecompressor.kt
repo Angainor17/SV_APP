@@ -4,141 +4,141 @@ internal class DeflatingDecompressor(
     inputStream: MyBufferedInputStream,
     header: LocalFileHeader
 ) : Decompressor() {
-    private val myInBuffer = ByteArray(IN_BUFFER_SIZE)
-    private val myOutBuffer = ByteArray(OUT_BUFFER_SIZE)
+    private val inBuffer = ByteArray(IN_BUFFER_SIZE)
+    private val outBuffer = ByteArray(OUT_BUFFER_SIZE)
 
-    private lateinit var myStream: MyBufferedInputStream
-    private var myCompressedAvailable = 0
-    private var myAvailable = 0
-    private var myInBufferOffset = 0
-    private var myInBufferLength = 0
-    private var myOutBufferOffset = 0
-    private var myOutBufferLength = 0
+    private lateinit var stream: MyBufferedInputStream
+    private var compressedAvailable = 0
+    private var available = 0
+    private var inBufferOffset = 0
+    private var inBufferLength = 0
+    private var outBufferOffset = 0
+    private var outBufferLength = 0
 
     @Volatile
-    private var myInflatorId = -1
+    private var inflatorId = -1
 
     init {
         reset(inputStream, header)
     }
 
     internal fun reset(inputStream: MyBufferedInputStream, header: LocalFileHeader) {
-        if (myInflatorId != -1) {
-            endInflating(myInflatorId)
-            myInflatorId = -1
+        if (inflatorId != -1) {
+            endInflating(inflatorId)
+            inflatorId = -1
         }
-        myStream = inputStream
-        myCompressedAvailable = header.compressedSize
-        if (myCompressedAvailable <= 0) {
-            myCompressedAvailable = Integer.MAX_VALUE
+        stream = inputStream
+        compressedAvailable = header.compressedSize
+        if (compressedAvailable <= 0) {
+            compressedAvailable = Integer.MAX_VALUE
         }
-        myAvailable = header.uncompressedSize
-        if (myAvailable <= 0) {
-            myAvailable = Integer.MAX_VALUE
+        available = header.uncompressedSize
+        if (available <= 0) {
+            available = Integer.MAX_VALUE
         }
-        myInBufferOffset = IN_BUFFER_SIZE
-        myInBufferLength = 0
-        myOutBufferOffset = OUT_BUFFER_SIZE
-        myOutBufferLength = 0
-        myInflatorId = startInflating()
-        if (myInflatorId == -1) {
+        inBufferOffset = IN_BUFFER_SIZE
+        inBufferLength = 0
+        outBufferOffset = OUT_BUFFER_SIZE
+        outBufferLength = 0
+        inflatorId = startInflating()
+        if (inflatorId == -1) {
             throw ZipException("cannot start inflating")
         }
     }
 
-    override fun available(): Int = myAvailable
+    override fun available(): Int = available
 
     override fun read(b: ByteArray?, off: Int, len: Int): Int {
-        if (myAvailable <= 0) {
+        if (available <= 0) {
             return -1
         }
-        var readLen = if (len > myAvailable) myAvailable else len
+        var readLen = if (len > available) available else len
         var offset = off
         var toFill = readLen
         while (toFill > 0) {
-            if (myOutBufferLength == 0) {
+            if (outBufferLength == 0) {
                 fillOutBuffer()
             }
-            if (myOutBufferLength == 0) {
+            if (outBufferLength == 0) {
                 readLen -= toFill
                 break
             }
-            val ready = if (toFill < myOutBufferLength) toFill else myOutBufferLength
+            val ready = if (toFill < outBufferLength) toFill else outBufferLength
             if (b != null) {
-                System.arraycopy(myOutBuffer, myOutBufferOffset, b, offset, ready)
+                System.arraycopy(outBuffer, outBufferOffset, b, offset, ready)
             }
             offset += ready
-            myOutBufferOffset += ready
+            outBufferOffset += ready
             toFill -= ready
-            myOutBufferLength -= ready
+            outBufferLength -= ready
         }
         if (readLen > 0) {
-            myAvailable -= readLen
+            available -= readLen
         } else {
-            myAvailable = 0
+            available = 0
         }
         return readLen
     }
 
     override fun read(): Int {
-        if (myAvailable <= 0) {
+        if (available <= 0) {
             return -1
         }
-        if (myOutBufferLength == 0) {
+        if (outBufferLength == 0) {
             fillOutBuffer()
         }
-        if (myOutBufferLength == 0) {
-            myAvailable = 0
+        if (outBufferLength == 0) {
+            available = 0
             return -1
         }
-        --myAvailable
-        --myOutBufferLength
-        return myOutBuffer[myOutBufferOffset++].toInt()
+        --available
+        --outBufferLength
+        return outBuffer[outBufferOffset++].toInt()
     }
 
     private fun fillOutBuffer() {
-        if (myInflatorId == -1) {
+        if (inflatorId == -1) {
             return
         }
-        while (myOutBufferLength == 0) {
-            if (myInBufferLength == 0) {
-                myInBufferOffset = 0
-                val toRead = if (myCompressedAvailable < IN_BUFFER_SIZE) myCompressedAvailable else IN_BUFFER_SIZE
-                myInBufferLength = myStream.read(myInBuffer, 0, toRead)
-                if (myInBufferLength < toRead) {
-                    myCompressedAvailable = 0
+        while (outBufferLength == 0) {
+            if (inBufferLength == 0) {
+                inBufferOffset = 0
+                val toRead = if (compressedAvailable < IN_BUFFER_SIZE) compressedAvailable else IN_BUFFER_SIZE
+                inBufferLength = stream.read(inBuffer, 0, toRead)
+                if (inBufferLength < toRead) {
+                    compressedAvailable = 0
                 } else {
-                    myCompressedAvailable -= toRead
+                    compressedAvailable -= toRead
                 }
             }
-            if (myInBufferLength <= 0) {
+            if (inBufferLength <= 0) {
                 break
             }
-            val result = inflate(myInflatorId, myInBuffer, myInBufferOffset, myInBufferLength, myOutBuffer)
+            val result = inflate(inflatorId, inBuffer, inBufferOffset, inBufferLength, outBuffer)
             if (result <= 0) {
                 val extraInfo = StringBuilder()
-                    .append(myStream.offset()).append(":")
-                    .append(myInBufferOffset).append(":")
-                    .append(myInBufferLength).append(":")
-                    .append(myOutBuffer.size).append(":")
-                for (i in 0 until minOf(10, myInBufferLength)) {
-                    extraInfo.append(myInBuffer[myInBufferOffset + i]).append(",")
+                    .append(stream.offset()).append(":")
+                    .append(inBufferOffset).append(":")
+                    .append(inBufferLength).append(":")
+                    .append(outBuffer.size).append(":")
+                for (i in 0 until minOf(10, inBufferLength)) {
+                    extraInfo.append(inBuffer[inBufferOffset + i]).append(",")
                 }
                 throw ZipException("Cannot inflate zip-compressed block, code = " + result + ";extra info = " + extraInfo)
             }
             val inCount = (result shr 16).toInt() and 0xFFFF
-            if (inCount > myInBufferLength) {
-                throw ZipException("Invalid inflating result, code = " + result + "; buffer length = " + myInBufferLength)
+            if (inCount > inBufferLength) {
+                throw ZipException("Invalid inflating result, code = " + result + "; buffer length = " + inBufferLength)
             }
             val outCount = result.toInt() and 0xFFFF
-            myInBufferOffset += inCount
-            myInBufferLength -= inCount
-            myOutBufferOffset = 0
-            myOutBufferLength = outCount
+            inBufferOffset += inCount
+            inBufferLength -= inCount
+            outBufferOffset = 0
+            outBufferLength = outCount
             if ((result and (1L shl 32)) != 0L) {
-                endInflating(myInflatorId)
-                myInflatorId = -1
-                myStream.backSkip(myInBufferLength)
+                endInflating(inflatorId)
+                inflatorId = -1
+                stream.backSkip(inBufferLength)
                 break
             }
         }

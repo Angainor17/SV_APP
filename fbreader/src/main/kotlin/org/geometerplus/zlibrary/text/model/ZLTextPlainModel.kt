@@ -25,40 +25,40 @@ import org.geometerplus.zlibrary.core.util.ZLSearchPattern
 import org.geometerplus.zlibrary.core.util.ZLSearchUtil
 
 class ZLTextPlainModel(
-    private val myId: String,
-    private val myLanguage: String,
-    private val myParagraphsNumber: Int,
-    private val myStartEntryIndices: IntArray,
-    private val myStartEntryOffsets: IntArray,
-    private val myParagraphLengths: IntArray,
-    private val myTextSizes: IntArray,
-    private val myParagraphKinds: ByteArray,
+    private val id: String,
+    private val language: String,
+    private val paragraphsNumber: Int,
+    private val startEntryIndices: IntArray,
+    private val startEntryOffsets: IntArray,
+    private val paragraphLengths: IntArray,
+    private val textSizes: IntArray,
+    private val paragraphKinds: ByteArray,
     directoryName: String,
     fileExtension: String,
     blocksNumber: Int,
-    private val myImageMap: Map<String, ZLImage>,
-    private val myFontManager: FontManager,
+    private val imageMap: Map<String, ZLImage>,
+    private val fontManager: FontManager,
 ) : ZLTextModel, ZLTextStyleEntry.Feature {
 
-    private val myStorage = CachedCharStorage(directoryName, fileExtension, blocksNumber)
-    private var myMarks: ArrayList<ZLTextMark>? = null
+    private val storage = CachedCharStorage(directoryName, fileExtension, blocksNumber)
+    private var marks: ArrayList<ZLTextMark>? = null
 
-    override fun getId(): String? = myId
+    override fun getId(): String? = id
 
-    override fun getLanguage(): String? = myLanguage
+    override fun getLanguage(): String? = language
 
     override fun getFirstMark(): ZLTextMark? {
-        val marks = myMarks
+        val marks = this.marks
         return if (marks == null || marks.isEmpty()) null else marks[0]
     }
 
     override fun getLastMark(): ZLTextMark? {
-        val marks = myMarks
+        val marks = this.marks
         return if (marks == null || marks.isEmpty()) null else marks[marks.size - 1]
     }
 
     override fun getNextMark(position: ZLTextMark): ZLTextMark? {
-        val marks = myMarks ?: return null
+        val marks = this.marks ?: return null
 
         var mark: ZLTextMark? = null
         for (current in marks) {
@@ -72,7 +72,7 @@ class ZLTextPlainModel(
     }
 
     override fun getPreviousMark(position: ZLTextMark): ZLTextMark? {
-        val marks = myMarks ?: return null
+        val marks = this.marks ?: return null
 
         var mark: ZLTextMark? = null
         for (current in marks) {
@@ -88,15 +88,15 @@ class ZLTextPlainModel(
     override fun search(text: String, startIndex: Int, endIndex: Int, ignoreCase: Boolean): Int {
         var count = 0
         val pattern = ZLSearchPattern(text, ignoreCase)
-        val marks = ArrayList<ZLTextMark>()
-        myMarks = marks
+        val found = ArrayList<ZLTextMark>()
+        marks = found
         var start = startIndex
-        if (start > myParagraphsNumber) {
-            start = myParagraphsNumber
+        if (start > paragraphsNumber) {
+            start = paragraphsNumber
         }
         var end = endIndex
-        if (end > myParagraphsNumber) {
-            end = myParagraphsNumber
+        if (end > paragraphsNumber) {
+            end = paragraphsNumber
         }
         var index = start
         val it = EntryIteratorImpl(index)
@@ -109,7 +109,7 @@ class ZLTextPlainModel(
                     val textLength = it.getTextLength()
                     var res = ZLSearchUtil.find(textData, textOffset, textLength, pattern)
                     while (res != null) {
-                        marks.add(ZLTextMark(index, offset + res.Start, res.Length))
+                        found.add(ZLTextMark(index, offset + res.Start, res.Length))
                         ++count
                         res = ZLSearchUtil.find(textData, textOffset, textLength, pattern, res.Start + 1)
                     }
@@ -124,16 +124,16 @@ class ZLTextPlainModel(
         return count
     }
 
-    override fun getMarks(): List<ZLTextMark> = myMarks ?: emptyList()
+    override fun getMarks(): List<ZLTextMark> = marks ?: emptyList()
 
     override fun removeAllMarks() {
-        myMarks = null
+        marks = null
     }
 
-    override fun getParagraphsNumber(): Int = myParagraphsNumber
+    override fun getParagraphsNumber(): Int = paragraphsNumber
 
     override fun getParagraph(index: Int): ZLTextParagraph {
-        val kind = myParagraphKinds[index]
+        val kind = paragraphKinds[index]
         return if (kind == ZLTextParagraph.Kind.TEXT_PARAGRAPH) {
             ZLTextParagraphImpl(this, index)
         } else {
@@ -142,25 +142,25 @@ class ZLTextPlainModel(
     }
 
     override fun getTextLength(index: Int): Int {
-        if (myTextSizes.isEmpty()) {
+        if (textSizes.isEmpty()) {
             return 0
         }
-        return myTextSizes[maxOf(minOf(index, myParagraphsNumber - 1), 0)]
+        return textSizes[maxOf(minOf(index, paragraphsNumber - 1), 0)]
     }
 
     override fun findParagraphByTextLength(length: Int): Int {
-        val index = binarySearch(myTextSizes, myParagraphsNumber, length)
+        val index = binarySearch(textSizes, paragraphsNumber, length)
         if (index >= 0) {
             return index
         }
-        return minOf(-index - 1, myParagraphsNumber - 1)
+        return minOf(-index - 1, paragraphsNumber - 1)
     }
 
     internal inner class EntryIteratorImpl(index: Int) : ZLTextParagraph.EntryIterator {
-        private var myDataIndex: Int = 0
-        private var myDataOffset: Int = 0
-        private var myCounter: Int = 0
-        private var myLength: Int = 0
+        private var dataIndex: Int = 0
+        private var dataOffset: Int = 0
+        private var counter: Int = 0
+        private var length: Int = 0
         private var myType: Byte = 0
 
         // TextEntry data
@@ -169,37 +169,37 @@ class ZLTextPlainModel(
         private var myTextLength: Int = 0
 
         // ControlEntry data
-        private var myControlKind: Byte = 0
-        private var myControlIsStart: Boolean = false
+        private var controlKind: Byte = 0
+        private var controlIsStart: Boolean = false
 
         // HyperlinkControlEntry data
-        private var myHyperlinkType: Byte = 0
-        private var myHyperlinkId: String? = null
+        private var hyperlinkType: Byte = 0
+        private var hyperlinkId: String? = null
 
         // ImageEntry
-        private var myImageEntry: ZLImageEntry? = null
+        private var imageEntry: ZLImageEntry? = null
 
         // VideoEntry
-        private var myVideoEntry: ZLVideoEntry? = null
+        private var videoEntry: ZLVideoEntry? = null
 
         // ExtensionEntry
-        private var myExtensionEntry: ExtensionEntry? = null
+        private var extensionEntry: ExtensionEntry? = null
 
         // StyleEntry
-        private var myStyleEntry: ZLTextStyleEntry? = null
+        private var styleEntry: ZLTextStyleEntry? = null
 
         // FixedHSpaceEntry data
-        private var myFixedHSpaceLength: Short = 0
+        private var fixedHSpaceLength: Short = 0
 
         init {
             reset(index)
         }
 
         fun reset(index: Int) {
-            myCounter = 0
-            myLength = myParagraphLengths[index]
-            myDataIndex = myStartEntryIndices[index]
-            myDataOffset = myStartEntryOffsets[index]
+            counter = 0
+            length = paragraphLengths[index]
+            dataIndex = startEntryIndices[index]
+            dataOffset = startEntryOffsets[index]
         }
 
         override fun getType(): Byte = myType
@@ -210,84 +210,84 @@ class ZLTextPlainModel(
 
         override fun getTextLength(): Int = myTextLength
 
-        override fun getControlKind(): Byte = myControlKind
+        override fun getControlKind(): Byte = controlKind
 
-        override fun getControlIsStart(): Boolean = myControlIsStart
+        override fun getControlIsStart(): Boolean = controlIsStart
 
-        override fun getHyperlinkType(): Byte = myHyperlinkType
+        override fun getHyperlinkType(): Byte = hyperlinkType
 
-        override fun getHyperlinkId(): String = myHyperlinkId!!
+        override fun getHyperlinkId(): String = hyperlinkId!!
 
-        override fun getImageEntry(): ZLImageEntry = myImageEntry!!
+        override fun getImageEntry(): ZLImageEntry = imageEntry!!
 
-        override fun getVideoEntry(): ZLVideoEntry = myVideoEntry!!
+        override fun getVideoEntry(): ZLVideoEntry = videoEntry!!
 
-        override fun getExtensionEntry(): ExtensionEntry = myExtensionEntry!!
+        override fun getExtensionEntry(): ExtensionEntry = extensionEntry!!
 
-        override fun getStyleEntry(): ZLTextStyleEntry = myStyleEntry!!
+        override fun getStyleEntry(): ZLTextStyleEntry = styleEntry!!
 
-        override fun getFixedHSpaceLength(): Short = myFixedHSpaceLength
+        override fun getFixedHSpaceLength(): Short = fixedHSpaceLength
 
         override fun next(): Boolean {
-            if (myCounter >= myLength) {
+            if (counter >= length) {
                 return false
             }
 
-            var dataOffset = myDataOffset
-            var data = myStorage.block(myDataIndex) ?: return false
-            if (dataOffset >= data.size) {
-                data = myStorage.block(++myDataIndex) ?: return false
-                dataOffset = 0
+            var pos = dataOffset
+            var data = storage.block(dataIndex) ?: return false
+            if (pos >= data.size) {
+                data = storage.block(++dataIndex) ?: return false
+                pos = 0
             }
-            var first = data[dataOffset].toShort()
+            var first = data[pos].toShort()
             var type = first.toByte()
             if (type == 0.toByte()) {
-                data = myStorage.block(++myDataIndex) ?: return false
-                dataOffset = 0
+                data = storage.block(++dataIndex) ?: return false
+                pos = 0
                 first = data[0].toShort()
                 type = first.toByte()
             }
             myType = type
-            ++dataOffset
+            ++pos
             when (type) {
                 ZLTextParagraph.Entry.TEXT -> {
-                    var textLength = data[dataOffset++].code
-                    textLength += data[dataOffset++].code shl 16
-                    textLength = minOf(textLength, data.size - dataOffset)
+                    var textLength = data[pos++].code
+                    textLength += data[pos++].code shl 16
+                    textLength = minOf(textLength, data.size - pos)
                     myTextLength = textLength
                     myTextData = data
-                    myTextOffset = dataOffset
-                    dataOffset += textLength
+                    myTextOffset = pos
+                    pos += textLength
                 }
 
                 ZLTextParagraph.Entry.CONTROL -> {
-                    val kind = data[dataOffset++].toShort()
-                    myControlKind = kind.toByte()
-                    myControlIsStart = (kind.toInt() and 0x0100) == 0x0100
-                    myHyperlinkType = 0
+                    val kind = data[pos++].toShort()
+                    controlKind = kind.toByte()
+                    controlIsStart = (kind.toInt() and 0x0100) == 0x0100
+                    hyperlinkType = 0
                 }
 
                 ZLTextParagraph.Entry.HYPERLINK_CONTROL -> {
-                    val kind = data[dataOffset++].toShort()
-                    myControlKind = kind.toByte()
-                    myControlIsStart = true
-                    myHyperlinkType = (kind.toInt() shr 8).toByte()
-                    val labelLength = data[dataOffset++].toShort()
-                    myHyperlinkId = String(data, dataOffset, labelLength.toInt())
-                    dataOffset += labelLength.toInt()
+                    val kind = data[pos++].toShort()
+                    controlKind = kind.toByte()
+                    controlIsStart = true
+                    hyperlinkType = (kind.toInt() shr 8).toByte()
+                    val labelLength = data[pos++].toShort()
+                    hyperlinkId = String(data, pos, labelLength.toInt())
+                    pos += labelLength.toInt()
                 }
 
                 ZLTextParagraph.Entry.IMAGE -> {
-                    val vOffset = data[dataOffset++].toShort()
-                    val len = data[dataOffset++].toShort()
-                    val id = String(data, dataOffset, len.toInt())
-                    dataOffset += len.toInt()
-                    val isCover = data[dataOffset++] != ' '
-                    myImageEntry = ZLImageEntry(myImageMap, id, vOffset, isCover)
+                    val vOffset = data[pos++].toShort()
+                    val len = data[pos++].toShort()
+                    val id = String(data, pos, len.toInt())
+                    pos += len.toInt()
+                    val isCover = data[pos++] != ' '
+                    imageEntry = ZLImageEntry(imageMap, id, vOffset, isCover)
                 }
 
                 ZLTextParagraph.Entry.FIXED_HSPACE -> {
-                    myFixedHSpaceLength = data[dataOffset++].toShort()
+                    fixedHSpaceLength = data[pos++].toShort()
                 }
 
                 ZLTextParagraph.Entry.STYLE_CSS,
@@ -301,18 +301,18 @@ class ZLTextPlainModel(
                             ZLTextOtherStyleEntry()
                         }
 
-                    val mask = data[dataOffset++].toShort()
+                    val mask = data[pos++].toShort()
                     for (i in 0 until ZLTextStyleEntry.Feature.NUMBER_OF_LENGTHS) {
                         if (ZLTextStyleEntry.isFeatureSupported(mask, i)) {
-                            val size = data[dataOffset++].toShort()
-                            val unit = data[dataOffset++].toByte()
+                            val size = data[pos++].toShort()
+                            val unit = data[pos++].toByte()
                             entry.setLength(i, size, unit)
                         }
                     }
                     if (ZLTextStyleEntry.isFeatureSupported(mask, ZLTextStyleEntry.Feature.ALIGNMENT_TYPE) ||
                         ZLTextStyleEntry.isFeatureSupported(mask, ZLTextStyleEntry.Feature.NON_LENGTH_VERTICAL_ALIGN)
                     ) {
-                        val value = data[dataOffset++].toShort()
+                        val value = data[pos++].toShort()
                         if (ZLTextStyleEntry.isFeatureSupported(mask, ZLTextStyleEntry.Feature.ALIGNMENT_TYPE)) {
                             entry.setAlignmentType((value.toInt() and 0xFF).toByte())
                         }
@@ -321,17 +321,17 @@ class ZLTextPlainModel(
                         }
                     }
                     if (ZLTextStyleEntry.isFeatureSupported(mask, ZLTextStyleEntry.Feature.FONT_FAMILY)) {
-                        entry.setFontFamilies(myFontManager, data[dataOffset++].toShort().toInt())
+                        entry.setFontFamilies(fontManager, data[pos++].toShort().toInt())
                     }
                     if (ZLTextStyleEntry.isFeatureSupported(mask, ZLTextStyleEntry.Feature.FONT_STYLE_MODIFIER)) {
-                        val value = data[dataOffset++].toShort()
+                        val value = data[pos++].toShort()
                         entry.setFontModifiers(
                             (value.toInt() and 0xFF).toByte(),
                             ((value.toInt() shr 8) and 0xFF).toByte(),
                         )
                     }
 
-                    myStyleEntry = entry
+                    styleEntry = entry
                 }
 
                 ZLTextParagraph.Entry.STYLE_CLOSE,
@@ -342,39 +342,39 @@ class ZLTextPlainModel(
                 }
 
                 ZLTextParagraph.Entry.VIDEO -> {
-                    myVideoEntry = ZLVideoEntry()
-                    val mapSize = data[dataOffset++].toShort()
+                    videoEntry = ZLVideoEntry()
+                    val mapSize = data[pos++].toShort()
                     for (i in 0 until mapSize.toInt()) {
-                        var len = data[dataOffset++].toShort()
-                        val mime = String(data, dataOffset, len.toInt())
-                        dataOffset += len.toInt()
-                        len = data[dataOffset++].toShort()
-                        val src = String(data, dataOffset, len.toInt())
-                        dataOffset += len.toInt()
-                        myVideoEntry!!.addSource(mime, src)
+                        var len = data[pos++].toShort()
+                        val mime = String(data, pos, len.toInt())
+                        pos += len.toInt()
+                        len = data[pos++].toShort()
+                        val src = String(data, pos, len.toInt())
+                        pos += len.toInt()
+                        videoEntry!!.addSource(mime, src)
                     }
                 }
 
                 ZLTextParagraph.Entry.EXTENSION -> {
-                    val kindLength = data[dataOffset++].toShort()
-                    val kind = String(data, dataOffset, kindLength.toInt())
-                    dataOffset += kindLength.toInt()
+                    val kindLength = data[pos++].toShort()
+                    val kind = String(data, pos, kindLength.toInt())
+                    pos += kindLength.toInt()
 
                     val map = HashMap<String, String>()
                     val dataSize = ((first.toInt() shr 8) and 0xFF).toShort()
                     for (i in 0 until dataSize.toInt()) {
-                        val keyLength = data[dataOffset++].toShort()
-                        val key = String(data, dataOffset, keyLength.toInt())
-                        dataOffset += keyLength.toInt()
-                        val valueLength = data[dataOffset++].toShort()
-                        map[key] = String(data, dataOffset, valueLength.toInt())
-                        dataOffset += valueLength.toInt()
+                        val keyLength = data[pos++].toShort()
+                        val key = String(data, pos, keyLength.toInt())
+                        pos += keyLength.toInt()
+                        val valueLength = data[pos++].toShort()
+                        map[key] = String(data, pos, valueLength.toInt())
+                        pos += valueLength.toInt()
                     }
-                    myExtensionEntry = ExtensionEntry(kind, map)
+                    extensionEntry = ExtensionEntry(kind, map)
                 }
             }
-            ++myCounter
-            myDataOffset = dataOffset
+            ++counter
+            dataOffset = pos
             return true
         }
     }

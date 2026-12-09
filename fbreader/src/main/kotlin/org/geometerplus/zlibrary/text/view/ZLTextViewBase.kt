@@ -31,27 +31,27 @@ import org.geometerplus.zlibrary.text.view.style.ZLTextNGStyle
 import org.geometerplus.zlibrary.text.view.style.ZLTextStyleCollection
 
 abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) {
-    private var myTextStyle: ZLTextStyle? = null
-    private var myWordHeight: Int = -1
-    private var myMetrics: ZLTextMetrics? = null
-    private var myMaxSelectionDistance: Int = 0
-    private var myWordPartArray: CharArray = CharArray(20)
+    private var textStyle: ZLTextStyle? = null
+    private var wordHeight: Int = -1
+    private var metrics: ZLTextMetrics? = null
+    private var maxSelectionDistance: Int = 0
+    private var wordPartArray: CharArray = CharArray(20)
 
     fun maxSelectionDistance(): Int {
-        if (myMaxSelectionDistance == 0) {
-            myMaxSelectionDistance = ZLibrary.Instance().getDisplayDPI() / 20
+        if (maxSelectionDistance == 0) {
+            maxSelectionDistance = ZLibrary.Instance().getDisplayDPI() / 20
         }
-        return myMaxSelectionDistance
+        return maxSelectionDistance
     }
 
     protected open fun resetMetrics() {
-        myMetrics = null
+        metrics = null
     }
 
     protected open fun metrics(): ZLTextMetrics {
         // this local variable is used to guarantee null will not
         // be returned from this method even in multi-thread environment
-        var m = myMetrics
+        var m = metrics
         if (m == null) {
             m = ZLTextMetrics(
                 ZLibrary.Instance().getDisplayDPI(),
@@ -61,17 +61,17 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
                 100,
                 getTextStyleCollection().baseStyle.getFontSize()
             )
-            myMetrics = m
+            metrics = m
         }
         return m
     }
 
     fun getWordHeight(): Int {
-        if (myWordHeight == -1) {
-            val textStyle = myTextStyle!!
-            myWordHeight = getContext().getStringHeight() * textStyle.getLineSpacePercent() / 100 + textStyle.getVerticalAlign(metrics())
+        if (wordHeight == -1) {
+            val textStyle = this.textStyle!!
+            wordHeight = getContext().getStringHeight() * textStyle.getLineSpacePercent() / 100 + textStyle.getVerticalAlign(metrics())
         }
-        return myWordHeight
+        return wordHeight
     }
 
     abstract fun getTextStyleCollection(): ZLTextStyleCollection
@@ -127,16 +127,16 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
         }
 
     fun getTextStyle(): ZLTextStyle {
-        if (myTextStyle == null) {
+        if (textStyle == null) {
             resetTextStyle()
         }
-        return myTextStyle!!
+        return textStyle!!
     }
 
     fun setTextStyle(style: ZLTextStyle) {
-        if (myTextStyle !== style) {
-            myTextStyle = style
-            myWordHeight = -1
+        if (textStyle !== style) {
+            textStyle = style
+            wordHeight = -1
         }
         getContext().setFont(
             style.getFontEntries(),
@@ -178,19 +178,19 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
             val hyperlink = if (control is ZLTextHyperlinkControlElement) control.Hyperlink else null
             val description = getTextStyleCollection().getDescription(control.kind)
             if (description != null) {
-                setTextStyle(ZLTextNGStyle(myTextStyle!!, description, hyperlink))
+                setTextStyle(ZLTextNGStyle(textStyle!!, description, hyperlink))
             }
         } else {
-            setTextStyle(myTextStyle!!.parent)
+            setTextStyle(textStyle!!.parent)
         }
     }
 
     private fun applyStyle(element: ZLTextStyleElement) {
-        setTextStyle(ZLTextExplicitlyDecoratedStyle(myTextStyle!!, element.Entry))
+        setTextStyle(ZLTextExplicitlyDecoratedStyle(textStyle!!, element.Entry))
     }
 
     private fun applyStyleClose() {
-        setTextStyle(myTextStyle!!.parent)
+        setTextStyle(textStyle!!.parent)
     }
 
     protected open fun getScalingType(imageElement: ZLTextImageElement): ZLPaintContext.ScalingType =
@@ -222,7 +222,7 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
         } else if (element === ZLTextElement.NBSpace) {
             return getContext().getSpaceWidth()
         } else if (element === ZLTextElement.Indent) {
-            return myTextStyle!!.getFirstLineIndent(metrics())
+            return textStyle!!.getFirstLineIndent(metrics())
         } else if (element is ZLTextFixedHSpaceElement) {
             return getContext().getSpaceWidth() * element.length.toInt()
         }
@@ -243,7 +243,7 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
                 getScalingType(imageElement)
             )
             return (if (size != null) size.Height else 0) +
-                maxOf(getContext().getStringHeight() * (myTextStyle!!.getLineSpacePercent() - 100) / 100, 3)
+                maxOf(getContext().getStringHeight() * (textStyle!!.getLineSpacePercent() - 100) / 100, 3)
         } else if (element is ZLTextVideoElement) {
             return minOf(minOf(200, getTextAreaHeight()), getTextColumnWidth() * 2 / 3)
         } else if (element is ExtensionElement) {
@@ -276,10 +276,10 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
         if (!addHyphenationSign) {
             return getContext().getStringWidth(word.data, word.offset + start, len)
         }
-        var part = myWordPartArray
+        var part = wordPartArray
         if (len + 1 > part.size) {
             part = CharArray(len + 1)
-            myWordPartArray = part
+            wordPartArray = part
         }
         System.arraycopy(word.data, word.offset + start, part, 0, len)
         part[len] = '-'
@@ -322,10 +322,10 @@ abstract class ZLTextViewBase(application: ZLApplication) : ZLView(application) 
             if (!addHyphenationSign) {
                 drawString(context, x, y, word.data, word.offset + start, len, word.getMark(), color, start)
             } else {
-                var part = myWordPartArray
+                var part = wordPartArray
                 if (len + 1 > part.size) {
                     part = CharArray(len + 1)
-                    myWordPartArray = part
+                    wordPartArray = part
                 }
                 System.arraycopy(word.data, word.offset + start, part, 0, len)
                 part[len] = '-'

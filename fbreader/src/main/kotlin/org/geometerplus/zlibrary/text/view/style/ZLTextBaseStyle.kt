@@ -63,8 +63,8 @@ class ZLTextBaseStyle(prefix: String, fontFamily: String, fontSize: Int) :
 
     val fontSizeOption: ZLIntegerRangeOption
 
-    private var myFontFamily: String? = null
-    private var myFontEntries: List<FontEntry>? = null
+    private var fontFamily: String? = null
+    private var fontEntries: List<FontEntry>? = null
 
     init {
         fontFamilyOption = ZLStringOption(GROUP, "$prefix:fontFamily", fontFamily)
@@ -84,10 +84,10 @@ class ZLTextBaseStyle(prefix: String, fontFamily: String, fontSize: Int) :
 
     override fun getFontEntries(): List<FontEntry> {
         val family = fontFamilyOption.getValue()
-        if (myFontEntries == null || family != myFontFamily) {
-            myFontEntries = listOf(FontEntry.systemEntry(family))
+        if (fontEntries == null || family != fontFamily) {
+            fontEntries = listOf(FontEntry.systemEntry(family))
         }
-        return myFontEntries!!
+        return fontEntries!!
     }
 
     fun getFontSize(): Int = fontSizeOption.getValue()

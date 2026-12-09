@@ -23,9 +23,9 @@ class ZLStringOption(group: String, optionName: String, defaultValue: String?) :
     ZLOption(group, optionName, defaultValue) {
 
     fun getValue(): String {
-        val specialName = mySpecialName
-        return if (specialName != null && !org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
-            org.geometerplus.zlibrary.core.options.Config.Instance().getSpecialStringValue(specialName, myDefaultStringValue) ?: myDefaultStringValue
+        val special = specialName
+        return if (special != null && !org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
+            org.geometerplus.zlibrary.core.options.Config.Instance().getSpecialStringValue(special, defaultStringValue) ?: defaultStringValue
         } else {
             getConfigValue()
         }
@@ -35,17 +35,17 @@ class ZLStringOption(group: String, optionName: String, defaultValue: String?) :
         if (value == null) {
             return
         }
-        val specialName = mySpecialName
-        if (specialName != null) {
-            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialStringValue(specialName, value)
+        val special = specialName
+        if (special != null) {
+            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialStringValue(special, value)
         }
         setConfigValue(value)
     }
 
     override fun saveSpecialValue() {
-        val specialName = mySpecialName
-        if (specialName != null && org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
-            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialStringValue(specialName, getValue())
+        val special = specialName
+        if (special != null && org.geometerplus.zlibrary.core.options.Config.Instance().isInitialized()) {
+            org.geometerplus.zlibrary.core.options.Config.Instance().setSpecialStringValue(special, getValue())
         }
     }
 }

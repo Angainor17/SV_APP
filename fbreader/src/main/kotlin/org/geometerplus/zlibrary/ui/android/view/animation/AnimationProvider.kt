@@ -29,42 +29,42 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 abstract class AnimationProvider protected constructor(
-    private val myBitmapManager: BitmapManager,
+    private val bitmapManager: BitmapManager,
 ) {
-    private val myDrawInfos = LinkedList<DrawInfo>()
-    protected var myStartX: Int = 0
-    protected var myStartY: Int = 0
-    protected var myEndX: Int = 0
-    protected var myEndY: Int = 0
-    protected var myDirection: ZLViewEnums.Direction? = null
-    protected var mySpeed: Float = 0f
-    protected var myWidth: Int = 0
-    protected var myHeight: Int = 0
-    protected var myColorLevel: Int? = null
-    private var myMode: Mode = Mode.NoScrolling
+    private val drawInfos = LinkedList<DrawInfo>()
+    protected var startX: Int = 0
+    protected var startY: Int = 0
+    protected var endX: Int = 0
+    protected var endY: Int = 0
+    protected var direction: ZLViewEnums.Direction? = null
+    protected var scrollSpeed: Float = 0f
+    protected var width: Int = 0
+    protected var height: Int = 0
+    protected var colorLevel: Int? = null
+    private var mode: Mode = Mode.NoScrolling
 
-    fun getMode(): Mode = myMode
+    fun getMode(): Mode = mode
 
     fun terminate() {
-        myMode = Mode.NoScrolling
-        mySpeed = 0f
-        myDrawInfos.clear()
+        mode = Mode.NoScrolling
+        scrollSpeed = 0f
+        drawInfos.clear()
     }
 
     fun startManualScrolling(x: Int, y: Int) {
-        if (!myMode.Auto) {
-            myMode = Mode.PreManualScrolling
-            myEndX = x
-            myStartX = x
-            myEndY = y
-            myStartY = y
+        if (!mode.Auto) {
+            mode = Mode.PreManualScrolling
+            endX = x
+            startX = x
+            endY = y
+            startY = y
         }
     }
 
     private fun detectManualMode(): Mode {
-        val dX = abs(myStartX - myEndX)
-        val dY = abs(myStartY - myEndY)
-        val direction = myDirection!!
+        val dX = abs(startX - endX)
+        val dY = abs(startY - endY)
+        val direction = this.direction!!
         if (direction.IsHorizontal) {
             if (dY > ZLibrary.Instance().getDisplayDPI() / 2 && dY > dX) {
                 return Mode.NoScrolling
@@ -82,15 +82,15 @@ abstract class AnimationProvider protected constructor(
     }
 
     fun scrollTo(x: Int, y: Int) {
-        when (myMode) {
+        when (mode) {
             Mode.ManualScrolling -> {
-                myEndX = x
-                myEndY = y
+                endX = x
+                endY = y
             }
             Mode.PreManualScrolling -> {
-                myEndX = x
-                myEndY = y
-                myMode = detectManualMode()
+                endX = x
+                endY = y
+                mode = detectManualMode()
             }
             else -> {
             }
@@ -98,7 +98,7 @@ abstract class AnimationProvider protected constructor(
     }
 
     fun startAnimatedScrolling(x: Int, y: Int, speed: Int) {
-        if (myMode != Mode.ManualScrolling) {
+        if (mode != Mode.ManualScrolling) {
             return
         }
 
@@ -106,46 +106,46 @@ abstract class AnimationProvider protected constructor(
             return
         }
 
-        val direction = myDirection!!
+        val direction = this.direction!!
         val dpi = ZLibrary.Instance().getDisplayDPI()
-        val diff = if (direction.IsHorizontal) x - myStartX else y - myStartY
+        val diff = if (direction.IsHorizontal) x - startX else y - startY
         val minDiff = if (direction.IsHorizontal) {
-            if (myWidth > myHeight) myWidth / 4 else myWidth / 3
+            if (width > height) width / 4 else width / 3
         } else {
-            if (myHeight > myWidth) myHeight / 4 else myHeight / 3
+            if (height > width) height / 4 else height / 3
         }
         var forward = abs(diff) > minOf(minDiff, dpi / 2)
 
-        myMode = if (forward) Mode.AnimatedScrollingForward else Mode.AnimatedScrollingBackward
+        mode = if (forward) Mode.AnimatedScrollingForward else Mode.AnimatedScrollingBackward
 
         var velocity = 15f
-        if (myDrawInfos.size > 1) {
+        if (drawInfos.size > 1) {
             var duration = 0
-            for (info in myDrawInfos) {
+            for (info in drawInfos) {
                 duration += info.duration
             }
-            duration /= myDrawInfos.size
+            duration /= drawInfos.size
             val time = System.currentTimeMillis()
-            myDrawInfos.add(DrawInfo(x, y, time, time + duration))
+            drawInfos.add(DrawInfo(x, y, time, time + duration))
             velocity = 0f
-            for (i in 1 until myDrawInfos.size) {
-                val info0 = myDrawInfos[i - 1]
-                val info1 = myDrawInfos[i]
+            for (i in 1 until drawInfos.size) {
+                val info0 = drawInfos[i - 1]
+                val info1 = drawInfos[i]
                 val dX = (info0.x - info1.x).toFloat()
                 val dY = (info0.y - info1.y).toFloat()
                 velocity += (sqrt((dX * dX + dY * dY).toDouble()) / maxOf(1L, info1.start - info0.start)).toFloat()
             }
-            velocity /= myDrawInfos.size - 1
+            velocity /= drawInfos.size - 1
             velocity *= duration
             velocity = minOf(100f, maxOf(15f, velocity))
         }
-        myDrawInfos.clear()
+        drawInfos.clear()
 
         if (getPageToScrollTo() == ZLViewEnums.PageIndex.previous) {
             forward = !forward
         }
 
-        mySpeed = when (direction) {
+        scrollSpeed = when (direction) {
             ZLViewEnums.Direction.up,
             ZLViewEnums.Direction.rightToLeft,
             -> if (forward) -velocity else velocity
@@ -159,14 +159,14 @@ abstract class AnimationProvider protected constructor(
     }
 
     fun startAnimatedScrolling(pageIndex: ZLViewEnums.PageIndex, x: Int?, y: Int?, speed: Int) {
-        if (myMode.Auto) {
+        if (mode.Auto) {
             return
         }
 
         terminate()
-        myMode = Mode.AnimatedScrollingForward
+        mode = Mode.AnimatedScrollingForward
 
-        mySpeed = when (myDirection!!) {
+        scrollSpeed = when (direction!!) {
             ZLViewEnums.Direction.up,
             ZLViewEnums.Direction.rightToLeft,
             -> if (pageIndex == ZLViewEnums.PageIndex.next) -15f else 15f
@@ -184,7 +184,7 @@ abstract class AnimationProvider protected constructor(
     protected abstract fun setupAnimatedScrollingStart(x: Int?, y: Int?)
 
     fun inProgress(): Boolean {
-        return when (myMode) {
+        return when (mode) {
             Mode.NoScrolling,
             Mode.PreManualScrolling,
             -> false
@@ -194,19 +194,19 @@ abstract class AnimationProvider protected constructor(
     }
 
     protected fun getScrollingShift(): Int =
-        if (myDirection!!.IsHorizontal) myEndX - myStartX else myEndY - myStartY
+        if (direction!!.IsHorizontal) endX - startX else endY - startY
 
     fun setup(direction: ZLViewEnums.Direction, width: Int, height: Int, colorLevel: Int?) {
-        myDirection = direction
-        myWidth = width
-        myHeight = height
-        myColorLevel = colorLevel
+        this.direction = direction
+        this.width = width
+        this.height = height
+        this.colorLevel = colorLevel
     }
 
     abstract fun doStep()
 
     fun getScrolledPercent(): Int {
-        val full = if (myDirection!!.IsHorizontal) myWidth else myHeight
+        val full = if (direction!!.IsHorizontal) width else height
         val shift = abs(getScrollingShift())
         return 100 * shift / full
     }
@@ -215,9 +215,9 @@ abstract class AnimationProvider protected constructor(
         val start = System.currentTimeMillis()
         setFilter()
         drawInternal(canvas)
-        myDrawInfos.add(DrawInfo(myEndX, myEndY, start, System.currentTimeMillis()))
-        if (myDrawInfos.size > 3) {
-            myDrawInfos.removeAt(0)
+        drawInfos.add(DrawInfo(endX, endY, start, System.currentTimeMillis()))
+        if (drawInfos.size > 3) {
+            drawInfos.removeAt(0)
         }
     }
 
@@ -234,20 +234,20 @@ abstract class AnimationProvider protected constructor(
 
     abstract fun getPageToScrollTo(x: Int, y: Int): ZLViewEnums.PageIndex
 
-    fun getPageToScrollTo(): ZLViewEnums.PageIndex = getPageToScrollTo(myEndX, myEndY)
+    fun getPageToScrollTo(): ZLViewEnums.PageIndex = getPageToScrollTo(endX, endY)
 
     protected fun getBitmapFrom(): Bitmap =
-        myBitmapManager.getBitmap(ZLViewEnums.PageIndex.current)!!
+        bitmapManager.getBitmap(ZLViewEnums.PageIndex.current)!!
 
     protected fun getBitmapTo(): Bitmap =
-        myBitmapManager.getBitmap(getPageToScrollTo())!!
+        bitmapManager.getBitmap(getPageToScrollTo())!!
 
     protected fun drawBitmapFrom(canvas: Canvas, x: Int, y: Int, paint: Paint) {
-        myBitmapManager.drawBitmap(canvas, x, y, ZLViewEnums.PageIndex.current, paint)
+        bitmapManager.drawBitmap(canvas, x, y, ZLViewEnums.PageIndex.current, paint)
     }
 
     protected fun drawBitmapTo(canvas: Canvas, x: Int, y: Int, paint: Paint) {
-        myBitmapManager.drawBitmap(canvas, x, y, getPageToScrollTo(), paint)
+        bitmapManager.drawBitmap(canvas, x, y, getPageToScrollTo(), paint)
     }
 
     enum class Mode(val Auto: Boolean) {

@@ -26,7 +26,7 @@ import java.util.Locale
 
 class FileTypeFB2 : FileType("fb2") {
 
-    private val myMimeTypes = ArrayList<MimeType>()
+    private val mimeTypes = ArrayList<MimeType>()
 
     override fun acceptsFile(file: ZLFile): Boolean {
         val lName = file.getShortName().lowercase(Locale.ROOT)
@@ -34,11 +34,11 @@ class FileTypeFB2 : FileType("fb2") {
     }
 
     override fun mimeTypes(): List<MimeType> {
-        if (myMimeTypes.isEmpty()) {
-            myMimeTypes.addAll(MimeType.TYPES_FB2)
-            myMimeTypes.addAll(MimeType.TYPES_FB2_ZIP)
+        if (mimeTypes.isEmpty()) {
+            mimeTypes.addAll(MimeType.TYPES_FB2)
+            mimeTypes.addAll(MimeType.TYPES_FB2_ZIP)
         }
-        return myMimeTypes
+        return mimeTypes
     }
 
     override fun mimeType(file: ZLFile): MimeType {

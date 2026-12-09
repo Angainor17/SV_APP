@@ -22,14 +22,14 @@ package org.geometerplus.fbreader.util
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 
 class FixedTextSnippet(
-    private val myStart: ZLTextPosition,
-    private val myEnd: ZLTextPosition,
-    private val myText: String
+    private val start: ZLTextPosition,
+    private val end: ZLTextPosition,
+    private val text: String
 ) : TextSnippet {
 
-    override fun getStart(): ZLTextPosition = myStart
+    override fun getStart(): ZLTextPosition = start
 
-    override fun getEnd(): ZLTextPosition = myEnd
+    override fun getEnd(): ZLTextPosition = end
 
-    override fun getText(): String = myText
+    override fun getText(): String = text
 }

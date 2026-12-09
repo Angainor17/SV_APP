@@ -26,10 +26,10 @@ import org.geometerplus.zlibrary.core.view.ZLViewEnums
 import org.geometerplus.zlibrary.ui.android.view.ViewUtil
 
 class NoneAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bitmapManager) {
-    private val myPaint = Paint()
+    private val paint = Paint()
 
     override fun drawInternal(canvas: Canvas) {
-        drawBitmapFrom(canvas, 0, 0, myPaint)
+        drawBitmapFrom(canvas, 0, 0, paint)
     }
 
     override fun doStep() {
@@ -39,16 +39,16 @@ class NoneAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bi
     }
 
     override fun setupAnimatedScrollingStart(x: Int?, y: Int?) {
-        if (myDirection!!.IsHorizontal) {
-            myStartX = if (mySpeed < 0f) myWidth else 0
-            myEndX = myWidth - myStartX
-            myEndY = 0
-            myStartY = 0
+        if (direction!!.IsHorizontal) {
+            startX = if (scrollSpeed < 0f) width else 0
+            endX = width - startX
+            endY = 0
+            startY = 0
         } else {
-            myEndX = 0
-            myStartX = 0
-            myStartY = if (mySpeed < 0f) myHeight else 0
-            myEndY = myHeight - myStartY
+            endX = 0
+            startX = 0
+            startY = if (scrollSpeed < 0f) height else 0
+            endY = height - startY
         }
     }
 
@@ -56,25 +56,25 @@ class NoneAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bi
     }
 
     override fun getPageToScrollTo(x: Int, y: Int): ZLViewEnums.PageIndex {
-        val direction = myDirection ?: return ZLViewEnums.PageIndex.current
+        val direction = this.direction ?: return ZLViewEnums.PageIndex.current
 
         return when (direction) {
             ZLViewEnums.Direction.rightToLeft ->
-                if (myStartX < x) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
+                if (startX < x) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
             ZLViewEnums.Direction.leftToRight ->
-                if (myStartX < x) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
+                if (startX < x) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
             ZLViewEnums.Direction.up ->
-                if (myStartY < y) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
+                if (startY < y) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
             ZLViewEnums.Direction.down ->
-                if (myStartY < y) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
+                if (startY < y) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
         }
     }
 
     override fun drawFooterBitmapInternal(canvas: Canvas, footerBitmap: Bitmap, voffset: Int) {
-        canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), myPaint)
+        canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), paint)
     }
 
     override fun setFilter() {
-        ViewUtil.setColorLevel(myPaint, myColorLevel)
+        ViewUtil.setColorLevel(paint, colorLevel)
     }
 }

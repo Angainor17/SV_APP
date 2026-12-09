@@ -285,8 +285,8 @@ object DictionaryUtil {
         }
     }
 
-    private class BitKnightsInfoReader(private val myContext: Context) : DefaultHandler() {
-        private var myCounter = 0
+    private class BitKnightsInfoReader(private val context: Context) : DefaultHandler() {
+        private var counter = 0
 
         override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
             if ("dictionary" != localName) {
@@ -294,7 +294,7 @@ object DictionaryUtil {
             }
 
             val info = PlainPackageInfo(
-                "BK" + myCounter++,
+                "BK" + counter++,
                 attributes.getValue("title")
             )
             for (i in attributes.length - 1 downTo 0) {
@@ -303,20 +303,20 @@ object DictionaryUtil {
             info.put("class", "com.bitknights.dict.ShareTranslateActivity")
             info.put("action", Intent.ACTION_VIEW)
             // TODO: other attributes
-            if (PackageUtil.canBeStarted(myContext, info.getActionIntent("test"), false)) {
+            if (PackageUtil.canBeStarted(context, info.getActionIntent("test"), false)) {
                 ourInfos[info] = FLAG_SHOW_AS_DICTIONARY or FLAG_INSTALLED_ONLY
             }
         }
     }
 
     private class Initializer(
-        private val myActivity: Activity,
-        private val myPostAction: Runnable?,
+        private val activity: Activity,
+        private val postAction: Runnable?,
     ) : Runnable {
         override fun run() {
             synchronized(ourInfos) {
                 if (ourInfos.isNotEmpty()) {
-                    myPostAction?.run()
+                    postAction?.run()
                     return
                 }
                 XmlUtil.parseQuietly(
@@ -325,10 +325,10 @@ object DictionaryUtil {
                 )
                 XmlUtil.parseQuietly(
                     ZLFile.createFileByPath("dictionaries/bitknights.xml")!!,
-                    BitKnightsInfoReader(myActivity),
+                    BitKnightsInfoReader(activity),
                 )
-                myActivity.runOnUiThread {
-                    myPostAction?.run()
+                activity.runOnUiThread {
+                    postAction?.run()
                 }
             }
         }

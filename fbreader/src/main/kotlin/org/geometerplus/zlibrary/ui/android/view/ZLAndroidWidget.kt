@@ -51,51 +51,51 @@ import kotlin.math.abs
 open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
     val prepareService: ExecutorService = Executors.newSingleThreadExecutor()
 
-    private val myPaint = Paint()
+    private val paint = Paint()
 
-    private val myBitmapManager = BitmapManagerImpl(this)
-    private val mySystemInfo: SystemInfo
+    private val bitmapManager = BitmapManagerImpl(this)
+    private val systemInfo: SystemInfo
     var zlApplication: ZLApplicationInstance = ZLApplicationInstance()
-    private var myFooterBitmap: Bitmap? = null
-    private var myAnimationProvider: AnimationProvider? = null
-    private var myAnimationType: ZLViewEnums.Animation? = null
+    private var footerBitmap: Bitmap? = null
+    private var cachedAnimationProvider: AnimationProvider? = null
+    private var animationType: ZLViewEnums.Animation? = null
 
     @Volatile
-    private var myPendingLongClickRunnable: LongClickRunnable? = null
+    private var pendingLongClickRunnable: LongClickRunnable? = null
 
     @Volatile
-    private var myLongClickPerformed = false
+    private var longClickPerformed = false
 
     @Volatile
-    private var myPendingShortClickRunnable: ShortClickRunnable? = null
+    private var pendingShortClickRunnable: ShortClickRunnable? = null
 
     @Volatile
-    private var myPendingPress = false
+    private var pendingPress = false
 
     @Volatile
-    private var myPendingDoubleTap = false
-    private var myPressedX = 0
-    private var myPressedY = 0
-    private var myScreenIsTouched = false
-    private var myKeyUnderTracking = -1
-    private var myTrackingStartTime: Long = 0
+    private var pendingDoubleTap = false
+    private var pressedX = 0
+    private var pressedY = 0
+    private var screenIsTouched = false
+    private var keyUnderTracking = -1
+    private var trackingStartTime: Long = 0
 
     constructor(context: Context, attrs: AttributeSet?, defStyle: Int) : super(
         context,
         attrs,
         defStyle
     ) {
-        mySystemInfo = systemInfo(context)
+        this.systemInfo = systemInfo(context)
         init()
     }
 
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs) {
-        mySystemInfo = systemInfo(context)
+        this.systemInfo = systemInfo(context)
         init()
     }
 
     constructor(context: Context) : super(context) {
-        mySystemInfo = systemInfo(context)
+        this.systemInfo = systemInfo(context)
         init()
     }
 
@@ -110,9 +110,9 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         this.animationProvider!!.terminate()
-        if (myScreenIsTouched) {
+        if (screenIsTouched) {
             val view = ZLApplication.Instance().getCurrentView()!!
-            myScreenIsTouched = false
+            screenIsTouched = false
             view.onScrollingFinished(PageIndex.current)
         }
     }
@@ -123,7 +123,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
 
         //		final int w = getWidth();
 //		final int h = getMainAreaHeight();
-        myBitmapManager.setSize(getWidth(), this.mainAreaHeight)
+        bitmapManager.setSize(getWidth(), this.mainAreaHeight)
         if (this.animationProvider!!.inProgress()) {
             onDrawInScrolling(canvas)
         } else {
@@ -136,26 +136,26 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         get() {
             val type =
                 ZLApplication.Instance().getCurrentView()!!.getAnimationType()
-            if (myAnimationProvider == null || myAnimationType != type) {
-                myAnimationType = type
+            if (cachedAnimationProvider == null || animationType != type) {
+                animationType = type
                 when (type) {
-                    ZLViewEnums.Animation.none -> myAnimationProvider =
-                        NoneAnimationProvider(myBitmapManager)
+                    ZLViewEnums.Animation.none -> cachedAnimationProvider =
+                        NoneAnimationProvider(bitmapManager)
 
-                    ZLViewEnums.Animation.curl -> myAnimationProvider =
-                        CurlAnimationProvider(myBitmapManager)
+                    ZLViewEnums.Animation.curl -> cachedAnimationProvider =
+                        CurlAnimationProvider(bitmapManager)
 
-                    ZLViewEnums.Animation.slide -> myAnimationProvider =
-                        SlideAnimationProvider(myBitmapManager)
+                    ZLViewEnums.Animation.slide -> cachedAnimationProvider =
+                        SlideAnimationProvider(bitmapManager)
 
-                    ZLViewEnums.Animation.slideOldStyle -> myAnimationProvider =
-                        SlideOldStyleAnimationProvider(myBitmapManager)
+                    ZLViewEnums.Animation.slideOldStyle -> cachedAnimationProvider =
+                        SlideOldStyleAnimationProvider(bitmapManager)
 
-                    ZLViewEnums.Animation.shift -> myAnimationProvider =
-                        ShiftAnimationProvider(myBitmapManager)
+                    ZLViewEnums.Animation.shift -> cachedAnimationProvider =
+                        ShiftAnimationProvider(bitmapManager)
                 }
             }
-            return myAnimationProvider
+            return cachedAnimationProvider
         }
 
     private fun onDrawInScrolling(canvas: Canvas) {
@@ -174,7 +174,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
             when (oldMode) {
                 AnimationProvider.Mode.AnimatedScrollingForward -> {
                     val index = animator.getPageToScrollTo()
-                    myBitmapManager.shift(index == PageIndex.next)
+                    bitmapManager.shift(index == PageIndex.next)
                     view.onScrollingFinished(index)
                     ZLApplication.Instance().onRepaintFinished()
                 }
@@ -188,7 +188,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
     }
 
     override fun reset() {
-        myBitmapManager.reset()
+        bitmapManager.reset()
     }
 
     override fun repaint() {
@@ -197,7 +197,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
 
     override fun startManualScrolling(x: Int, y: Int, direction: ZLViewEnums.Direction) {
         val animator = this.animationProvider
-        animator!!.setup(direction, getWidth(), this.mainAreaHeight, myColorLevel)
+        animator!!.setup(direction, getWidth(), this.mainAreaHeight, colorLevel)
         animator.startManualScrolling(x, y)
     }
 
@@ -222,7 +222,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
             return
         }
         val animator = this.animationProvider
-        animator!!.setup(direction, getWidth(), this.mainAreaHeight, myColorLevel)
+        animator!!.setup(direction, getWidth(), this.mainAreaHeight, colorLevel)
         animator.startAnimatedScrolling(pageIndex, x, y, speed)
         if (animator.getMode().Auto) {
             postInvalidate()
@@ -239,7 +239,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
             return
         }
         val animator = this.animationProvider
-        animator!!.setup(direction, getWidth(), this.mainAreaHeight, myColorLevel)
+        animator!!.setup(direction, getWidth(), this.mainAreaHeight, colorLevel)
         animator.startAnimatedScrolling(pageIndex, null, null, speed)
         if (animator.getMode().Auto) {
             postInvalidate()
@@ -261,7 +261,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         val view = ZLApplication.Instance().getCurrentView()!! ?: return
 
         val context = ZLAndroidPaintContext(
-            mySystemInfo,
+            systemInfo,
             Canvas(bitmap),
             Geometry(
                 getWidth(),
@@ -281,22 +281,22 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         val footer = view.footerArea
 
         if (footer == null) {
-            myFooterBitmap = null
+            footerBitmap = null
             return
         }
 
-        if (myFooterBitmap != null &&
-            (myFooterBitmap!!.getWidth() != getWidth() ||
-                    myFooterBitmap!!.getHeight() != footer.height)
+        if (footerBitmap != null &&
+            (footerBitmap!!.getWidth() != getWidth() ||
+                    footerBitmap!!.getHeight() != footer.height)
         ) {
-            myFooterBitmap = null
+            footerBitmap = null
         }
-        if (myFooterBitmap == null) {
-            myFooterBitmap = Bitmap.createBitmap(getWidth(), footer.height, Bitmap.Config.RGB_565)
+        if (footerBitmap == null) {
+            footerBitmap = Bitmap.createBitmap(getWidth(), footer.height, Bitmap.Config.RGB_565)
         }
         val context = ZLAndroidPaintContext(
-            mySystemInfo,
-            Canvas(myFooterBitmap!!),
+            systemInfo,
+            Canvas(footerBitmap!!),
             Geometry(
                 getWidth(),
                 getHeight(),
@@ -310,14 +310,14 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         footer.paint(context)
         val voffset = getHeight() - footer.height
         if (animator != null) {
-            animator.drawFooterBitmap(canvas, myFooterBitmap!!, voffset)
+            animator.drawFooterBitmap(canvas, footerBitmap!!, voffset)
         } else {
-            canvas.drawBitmap(myFooterBitmap!!, 0f, voffset.toFloat(), myPaint)
+            canvas.drawBitmap(footerBitmap!!, 0f, voffset.toFloat(), paint)
         }
     }
 
     private fun onDrawStatic(canvas: Canvas) {
-        canvas.drawBitmap(myBitmapManager.getBitmap(PageIndex.current), 0f, 0f, myPaint)
+        canvas.drawBitmap(bitmapManager.getBitmap(PageIndex.current), 0f, 0f, paint)
         drawFooter(canvas, null)
         post(object : Runnable {
             override fun run() {
@@ -325,7 +325,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
                     override fun run() {
                         val view = ZLApplication.Instance().getCurrentView()!!
                         val context = ZLAndroidPaintContext(
-                            mySystemInfo,
+                            systemInfo,
                             canvas,
                             Geometry(
                                 getWidth(),
@@ -355,13 +355,13 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
     }
 
     private fun postLongClickRunnable() {
-        myLongClickPerformed = false
-        myPendingPress = false
-        if (myPendingLongClickRunnable == null) {
-            myPendingLongClickRunnable = LongClickRunnable()
+        longClickPerformed = false
+        pendingPress = false
+        if (pendingLongClickRunnable == null) {
+            pendingLongClickRunnable = LongClickRunnable()
         }
         postDelayed(
-            myPendingLongClickRunnable,
+            pendingLongClickRunnable,
             (2 * ViewConfiguration.getLongPressTimeout()).toLong()
         )
     }
@@ -373,38 +373,38 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         val view = ZLApplication.Instance().getCurrentView()!!
         when (event.getAction()) {
             MotionEvent.ACTION_CANCEL -> {
-                myPendingDoubleTap = false
-                myPendingPress = false
-                myScreenIsTouched = false
-                myLongClickPerformed = false
-                if (myPendingShortClickRunnable != null) {
-                    removeCallbacks(myPendingShortClickRunnable)
-                    myPendingShortClickRunnable = null
+                pendingDoubleTap = false
+                pendingPress = false
+                screenIsTouched = false
+                longClickPerformed = false
+                if (pendingShortClickRunnable != null) {
+                    removeCallbacks(pendingShortClickRunnable)
+                    pendingShortClickRunnable = null
                 }
-                if (myPendingLongClickRunnable != null) {
-                    removeCallbacks(myPendingLongClickRunnable)
-                    myPendingLongClickRunnable = null
+                if (pendingLongClickRunnable != null) {
+                    removeCallbacks(pendingLongClickRunnable)
+                    pendingLongClickRunnable = null
                 }
                 view.onFingerEventCancelled()
             }
 
             MotionEvent.ACTION_UP -> {
-                if (myPendingDoubleTap) {
+                if (pendingDoubleTap) {
                     view.onFingerDoubleTap(x, y)
-                } else if (myLongClickPerformed) {
+                } else if (longClickPerformed) {
                     view.onFingerReleaseAfterLongPress(x, y)
                 } else {
-                    if (myPendingLongClickRunnable != null) {
-                        removeCallbacks(myPendingLongClickRunnable)
-                        myPendingLongClickRunnable = null
+                    if (pendingLongClickRunnable != null) {
+                        removeCallbacks(pendingLongClickRunnable)
+                        pendingLongClickRunnable = null
                     }
-                    if (myPendingPress) {
+                    if (pendingPress) {
                         if (view.isDoubleTapSupported()) {
-                            if (myPendingShortClickRunnable == null) {
-                                myPendingShortClickRunnable = ShortClickRunnable()
+                            if (pendingShortClickRunnable == null) {
+                                pendingShortClickRunnable = ShortClickRunnable()
                             }
                             postDelayed(
-                                myPendingShortClickRunnable,
+                                pendingShortClickRunnable,
                                 ViewConfiguration.getDoubleTapTimeout().toLong()
                             )
                         } else {
@@ -414,49 +414,49 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
                         view.onFingerRelease(x, y)
                     }
                 }
-                myPendingDoubleTap = false
-                myPendingPress = false
-                myScreenIsTouched = false
+                pendingDoubleTap = false
+                pendingPress = false
+                screenIsTouched = false
             }
 
             MotionEvent.ACTION_DOWN -> {
-                if (myPendingShortClickRunnable != null) {
-                    removeCallbacks(myPendingShortClickRunnable)
-                    myPendingShortClickRunnable = null
-                    myPendingDoubleTap = true
+                if (pendingShortClickRunnable != null) {
+                    removeCallbacks(pendingShortClickRunnable)
+                    pendingShortClickRunnable = null
+                    pendingDoubleTap = true
                 } else {
                     postLongClickRunnable()
-                    myPendingPress = true
+                    pendingPress = true
                 }
-                myScreenIsTouched = true
-                myPressedX = x
-                myPressedY = y
+                screenIsTouched = true
+                pressedX = x
+                pressedY = y
             }
 
             MotionEvent.ACTION_MOVE -> {
                 val slop = ViewConfiguration.get(getContext()).getScaledTouchSlop()
                 val isAMove =
-                    abs(myPressedX - x) > slop || abs(myPressedY - y) > slop
+                    abs(pressedX - x) > slop || abs(pressedY - y) > slop
                 if (isAMove) {
-                    myPendingDoubleTap = false
+                    pendingDoubleTap = false
                 }
-                if (myLongClickPerformed) {
+                if (longClickPerformed) {
                     view.onFingerMoveAfterLongPress(x, y)
                 } else {
-                    if (myPendingPress) {
+                    if (pendingPress) {
                         if (isAMove) {
-                            if (myPendingShortClickRunnable != null) {
-                                removeCallbacks(myPendingShortClickRunnable)
-                                myPendingShortClickRunnable = null
+                            if (pendingShortClickRunnable != null) {
+                                removeCallbacks(pendingShortClickRunnable)
+                                pendingShortClickRunnable = null
                             }
-                            if (myPendingLongClickRunnable != null) {
-                                removeCallbacks(myPendingLongClickRunnable)
+                            if (pendingLongClickRunnable != null) {
+                                removeCallbacks(pendingLongClickRunnable)
                             }
-                            view.onFingerPress(myPressedX, myPressedY)
-                            myPendingPress = false
+                            view.onFingerPress(pressedX, pressedY)
+                            pendingPress = false
                         }
                     }
-                    if (!myPendingPress) {
+                    if (!pendingPress) {
                         view.onFingerMove(x, y)
                     }
                 }
@@ -468,7 +468,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
 
     override fun onLongClick(v: View?): Boolean {
         val view = ZLApplication.Instance().getCurrentView()!!
-        return view.onFingerLongPress(myPressedX, myPressedY)
+        return view.onFingerLongPress(pressedX, pressedY)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -478,16 +478,16 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         if (bindings.hasBinding(keyCode, true) ||
             bindings.hasBinding(keyCode, false)
         ) {
-            if (myKeyUnderTracking != -1) {
-                if (myKeyUnderTracking == keyCode) {
+            if (keyUnderTracking != -1) {
+                if (keyUnderTracking == keyCode) {
                     return true
                 } else {
-                    myKeyUnderTracking = -1
+                    keyUnderTracking = -1
                 }
             }
             if (bindings.hasBinding(keyCode, true)) {
-                myKeyUnderTracking = keyCode
-                myTrackingStartTime = System.currentTimeMillis()
+                keyUnderTracking = keyCode
+                trackingStartTime = System.currentTimeMillis()
                 return true
             } else {
                 return application.runActionByKey(keyCode, false)
@@ -498,13 +498,13 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        if (myKeyUnderTracking != -1) {
-            if (myKeyUnderTracking == keyCode) {
+        if (keyUnderTracking != -1) {
+            if (keyUnderTracking == keyCode) {
                 val longPress = System.currentTimeMillis() >
-                        myTrackingStartTime + ViewConfiguration.getLongPressTimeout()
+                        trackingStartTime + ViewConfiguration.getLongPressTimeout()
                 ZLApplication.Instance().runActionByKey(keyCode, longPress)
             }
-            myKeyUnderTracking = -1
+            keyUnderTracking = -1
             return true
         } else {
             val bindings = ZLApplication.Instance().keyBindings()
@@ -560,7 +560,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
         }
 
     override fun updateColorLevel() {
-        setColorLevel(myPaint, myColorLevel)
+        setColorLevel(paint, colorLevel)
     }
 
     open class ZLApplicationInstance {
@@ -572,7 +572,7 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
     private inner class LongClickRunnable : Runnable {
         override fun run() {
             if (performLongClick()) {
-                myLongClickPerformed = true
+                longClickPerformed = true
             }
         }
     }
@@ -580,9 +580,9 @@ open class ZLAndroidWidget : MainView, ZLViewWidget, OnLongClickListener {
     private inner class ShortClickRunnable : Runnable {
         override fun run() {
             val view = ZLApplication.Instance().getCurrentView()!!
-            view.onFingerSingleTap(myPressedX, myPressedY)
-            myPendingPress = false
-            myPendingShortClickRunnable = null
+            view.onFingerSingleTap(pressedX, pressedY)
+            pendingPress = false
+            pendingShortClickRunnable = null
         }
     }
 }

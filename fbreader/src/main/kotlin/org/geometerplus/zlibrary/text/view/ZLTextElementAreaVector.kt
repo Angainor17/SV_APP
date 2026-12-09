@@ -24,39 +24,39 @@ import java.util.ArrayList
 import java.util.Collections
 
 class ZLTextElementAreaVector {
-    private val myAreas: MutableList<ZLTextElementArea> =
+    private val areas: MutableList<ZLTextElementArea> =
         Collections.synchronizedList(ArrayList<ZLTextElementArea>())
-    private val myElementRegions = ArrayList<ZLTextRegion>()
-    private var myCurrentElementRegion: ZLTextRegion? = null
+    private val elementRegions = ArrayList<ZLTextRegion>()
+    private var currentElementRegion: ZLTextRegion? = null
 
     fun clear() {
-        synchronized(myAreas) {
-            myElementRegions.clear()
-            myCurrentElementRegion = null
-            myAreas.clear()
+        synchronized(areas) {
+            elementRegions.clear()
+            currentElementRegion = null
+            areas.clear()
         }
     }
 
-    fun size(): Int = myAreas.size
+    fun size(): Int = areas.size
 
     fun areas(): List<ZLTextElementArea> =
-        synchronized(myAreas) {
-            ArrayList(myAreas)
+        synchronized(areas) {
+            ArrayList(areas)
         }
 
     fun getFirstArea(): ZLTextElementArea? =
-        synchronized(myAreas) {
-            if (myAreas.isEmpty()) null else myAreas[0]
+        synchronized(areas) {
+            if (areas.isEmpty()) null else areas[0]
         }
 
     fun getLastArea(): ZLTextElementArea? =
-        synchronized(myAreas) {
-            if (myAreas.isEmpty()) null else myAreas[myAreas.size - 1]
+        synchronized(areas) {
+            if (areas.isEmpty()) null else areas[areas.size - 1]
         }
 
     fun add(area: ZLTextElementArea): Boolean =
-        synchronized(myAreas) {
-            val current = myCurrentElementRegion
+        synchronized(areas) {
+            val current = currentElementRegion
             if (current != null && current.soul.accepts(area)) {
                 current.extend()
             } else {
@@ -75,21 +75,21 @@ class ZLTextElementAreaVector {
                     soul = ExtensionRegionSoul(area, element)
                 }
                 if (soul != null) {
-                    myCurrentElementRegion = ZLTextRegion(soul, myAreas, myAreas.size)
-                    myElementRegions.add(myCurrentElementRegion!!)
+                    currentElementRegion = ZLTextRegion(soul, areas, areas.size)
+                    elementRegions.add(currentElementRegion!!)
                 } else {
-                    myCurrentElementRegion = null
+                    currentElementRegion = null
                 }
             }
-            myAreas.add(area)
+            areas.add(area)
         }
 
     fun getFirstAfter(position: ZLTextPosition?): ZLTextElementArea? {
         if (position == null) {
             return null
         }
-        synchronized(myAreas) {
-            for (area in myAreas) {
+        synchronized(areas) {
+            for (area in areas) {
                 if (position.compareTo(area) <= 0) {
                     return area
                 }
@@ -102,9 +102,9 @@ class ZLTextElementAreaVector {
         if (position == null) {
             return null
         }
-        synchronized(myAreas) {
-            for (i in myAreas.size - 1 downTo 0) {
-                val area = myAreas[i]
+        synchronized(areas) {
+            for (i in areas.size - 1 downTo 0) {
+                val area = areas[i]
                 if (position.compareTo(area) > 0) {
                     return area
                 }
@@ -114,12 +114,12 @@ class ZLTextElementAreaVector {
     }
 
     fun binarySearch(x: Int, y: Int): ZLTextElementArea? {
-        synchronized(myAreas) {
+        synchronized(areas) {
             var left = 0
-            var right = myAreas.size
+            var right = areas.size
             while (left < right) {
                 val middle = (left + right) / 2
-                val candidate = myAreas[middle]
+                val candidate = areas[middle]
                 if (candidate.YStart > y) {
                     right = middle
                 } else if (candidate.YEnd < y) {
@@ -140,8 +140,8 @@ class ZLTextElementAreaVector {
         if (soul == null) {
             return null
         }
-        synchronized(myAreas) {
-            for (region in myElementRegions) {
+        synchronized(areas) {
+            for (region in elementRegions) {
                 if (soul == region.soul) {
                     return region
                 }
@@ -153,8 +153,8 @@ class ZLTextElementAreaVector {
     fun findRegion(x: Int, y: Int, maxDistance: Int, filter: ZLTextRegion.Filter): ZLTextRegion? {
         var bestRegion: ZLTextRegion? = null
         var distance = maxDistance + 1
-        synchronized(myAreas) {
-            for (region in myElementRegions) {
+        synchronized(areas) {
+            for (region in elementRegions) {
                 if (filter.accepts(region)) {
                     val d = region.distanceTo(x, y)
                     if (d < distance) {
@@ -174,8 +174,8 @@ class ZLTextElementAreaVector {
         filter: ZLTextRegion.Filter,
     ): RegionPair {
         val pair = RegionPair()
-        synchronized(myAreas) {
-            for (region in myElementRegions) {
+        synchronized(areas) {
+            for (region in elementRegions) {
                 if (filter.accepts(region)) {
                     if (region.isBefore(x, y, columnIndex)) {
                         pair.before = region
@@ -194,17 +194,17 @@ class ZLTextElementAreaVector {
         direction: ZLViewEnums.Direction,
         filter: ZLTextRegion.Filter,
     ): ZLTextRegion? {
-        synchronized(myAreas) {
-            if (myElementRegions.isEmpty()) {
+        synchronized(areas) {
+            if (elementRegions.isEmpty()) {
                 return null
             }
 
-            var index = if (currentRegion != null) myElementRegions.indexOf(currentRegion) else -1
+            var index = if (currentRegion != null) elementRegions.indexOf(currentRegion) else -1
 
             when (direction) {
                 ZLViewEnums.Direction.rightToLeft, ZLViewEnums.Direction.up -> {
                     if (index == -1) {
-                        index = myElementRegions.size - 1
+                        index = elementRegions.size - 1
                     } else if (index == 0) {
                         return null
                     } else {
@@ -212,7 +212,7 @@ class ZLTextElementAreaVector {
                     }
                 }
                 ZLViewEnums.Direction.leftToRight, ZLViewEnums.Direction.down -> {
-                    if (index == myElementRegions.size - 1) {
+                    if (index == elementRegions.size - 1) {
                         return null
                     } else {
                         ++index
@@ -223,7 +223,7 @@ class ZLTextElementAreaVector {
             when (direction) {
                 ZLViewEnums.Direction.rightToLeft -> {
                     while (index >= 0) {
-                        val candidate = myElementRegions[index]
+                        val candidate = elementRegions[index]
                         if (filter.accepts(candidate) && candidate.isAtLeftOf(currentRegion)) {
                             return candidate
                         }
@@ -231,8 +231,8 @@ class ZLTextElementAreaVector {
                     }
                 }
                 ZLViewEnums.Direction.leftToRight -> {
-                    while (index < myElementRegions.size) {
-                        val candidate = myElementRegions[index]
+                    while (index < elementRegions.size) {
+                        val candidate = elementRegions[index]
                         if (filter.accepts(candidate) && candidate.isAtRightOf(currentRegion)) {
                             return candidate
                         }
@@ -241,8 +241,8 @@ class ZLTextElementAreaVector {
                 }
                 ZLViewEnums.Direction.down -> {
                     var firstCandidate: ZLTextRegion? = null
-                    while (index < myElementRegions.size) {
-                        val candidate = myElementRegions[index]
+                    while (index < elementRegions.size) {
+                        val candidate = elementRegions[index]
                         if (!filter.accepts(candidate)) {
                             ++index
                             continue
@@ -262,7 +262,7 @@ class ZLTextElementAreaVector {
                 ZLViewEnums.Direction.up -> {
                     var firstCandidate: ZLTextRegion? = null
                     while (index >= 0) {
-                        val candidate = myElementRegions[index]
+                        val candidate = elementRegions[index]
                         if (!filter.accepts(candidate)) {
                             --index
                             continue
@@ -288,22 +288,22 @@ class ZLTextElementAreaVector {
         var detected = false
         var i = first
         while (i < end) {
-            var e = myAreas[i]
+            var e = areas[i]
             if (e.Element is ZLTextWord) {
                 val b = ZLTextView.isRtl(rtlMode, e.Element.toString())
                 if (rtlMode != b) {
                     val rangeStart = i
                     var rangeEnd = i
-                    while (rangeEnd < end && b == ZLTextView.isRtl(rtlMode, myAreas[rangeEnd].Element.toString())) {
+                    while (rangeEnd < end && b == ZLTextView.isRtl(rtlMode, areas[rangeEnd].Element.toString())) {
                         rangeEnd++
                     }
                     val rangeLast = rangeEnd - 1
-                    e = myAreas[if (rtlMode) rangeLast else rangeStart]
+                    e = areas[if (rtlMode) rangeLast else rangeStart]
                     var xStart = e.XStart
                     var prev: ZLTextElementArea? = null
                     var k = if (rtlMode) rangeStart else rangeLast
                     while (if (rtlMode) k <= rangeLast else k >= rangeStart) {
-                        e = myAreas[k]
+                        e = areas[k]
                         if (prev != null) {
                             detected = true
                             xStart += prev.XStart - e.XEnd
@@ -316,7 +316,7 @@ class ZLTextElementAreaVector {
                             e.isLastInElement(), e.AddHyphenationSign, e.ChangeStyle,
                             e.Style, e.Element, xStart, xEnd, e.YStart, e.YEnd, e.ColumnIndex,
                         )
-                        myAreas[k] = e
+                        areas[k] = e
                         xStart = xEnd
                         if (rtlMode) k++ else k--
                     }

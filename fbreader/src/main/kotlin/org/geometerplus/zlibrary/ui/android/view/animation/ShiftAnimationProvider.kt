@@ -26,71 +26,71 @@ import android.graphics.Paint
 import org.geometerplus.zlibrary.ui.android.view.ViewUtil
 
 class ShiftAnimationProvider(bitmapManager: BitmapManager) : SimpleAnimationProvider(bitmapManager) {
-    private val myPaint = Paint()
+    private val paint = Paint()
 
     init {
-        myPaint.setColor(Color.rgb(127, 127, 127))
+        paint.setColor(Color.rgb(127, 127, 127))
     }
 
     override fun drawInternal(canvas: Canvas) {
-        if (myDirection!!.IsHorizontal) {
-            val dX = myEndX - myStartX
-            drawBitmapTo(canvas, if (dX > 0) dX - myWidth else dX + myWidth, 0, myPaint)
-            drawBitmapFrom(canvas, dX, 0, myPaint)
-            if (dX > 0 && dX < myWidth) {
-                canvas.drawLine(dX.toFloat(), 0f, dX.toFloat(), (myHeight + 1).toFloat(), myPaint)
-            } else if (dX < 0 && dX > -myWidth) {
+        if (direction!!.IsHorizontal) {
+            val dX = endX - startX
+            drawBitmapTo(canvas, if (dX > 0) dX - width else dX + width, 0, paint)
+            drawBitmapFrom(canvas, dX, 0, paint)
+            if (dX > 0 && dX < width) {
+                canvas.drawLine(dX.toFloat(), 0f, dX.toFloat(), (height + 1).toFloat(), paint)
+            } else if (dX < 0 && dX > -width) {
                 canvas.drawLine(
-                    (dX + myWidth).toFloat(),
+                    (dX + width).toFloat(),
                     0f,
-                    (dX + myWidth).toFloat(),
-                    (myHeight + 1).toFloat(),
-                    myPaint,
+                    (dX + width).toFloat(),
+                    (height + 1).toFloat(),
+                    paint,
                 )
             }
         } else {
-            val dY = myEndY - myStartY
-            drawBitmapTo(canvas, 0, if (dY > 0) dY - myHeight else dY + myHeight, myPaint)
-            drawBitmapFrom(canvas, 0, dY, myPaint)
-            if (dY > 0 && dY < myHeight) {
-                canvas.drawLine(0f, dY.toFloat(), (myWidth + 1).toFloat(), dY.toFloat(), myPaint)
-            } else if (dY < 0 && dY > -myHeight) {
+            val dY = endY - startY
+            drawBitmapTo(canvas, 0, if (dY > 0) dY - height else dY + height, paint)
+            drawBitmapFrom(canvas, 0, dY, paint)
+            if (dY > 0 && dY < height) {
+                canvas.drawLine(0f, dY.toFloat(), (width + 1).toFloat(), dY.toFloat(), paint)
+            } else if (dY < 0 && dY > -height) {
                 canvas.drawLine(
                     0f,
-                    (dY + myHeight).toFloat(),
-                    (myWidth + 1).toFloat(),
-                    (dY + myHeight).toFloat(),
-                    myPaint,
+                    (dY + height).toFloat(),
+                    (width + 1).toFloat(),
+                    (dY + height).toFloat(),
+                    paint,
                 )
             }
         }
     }
 
     override fun drawFooterBitmapInternal(canvas: Canvas, footerBitmap: Bitmap, voffset: Int) {
-        canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), myPaint)
-        if (myDirection!!.IsHorizontal) {
-            val dX = myEndX - myStartX
-            if (dX > 0 && dX < myWidth) {
+        canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), paint)
+        if (direction!!.IsHorizontal) {
+            val dX = endX - startX
+            if (dX > 0 && dX < width) {
                 canvas.drawLine(
                     dX.toFloat(),
                     voffset.toFloat(),
                     dX.toFloat(),
                     (voffset + footerBitmap.height).toFloat(),
-                    myPaint,
+                    paint,
                 )
-            } else if (dX < 0 && dX > -myWidth) {
+            } else if (dX < 0 && dX > -width) {
                 canvas.drawLine(
-                    (dX + myWidth).toFloat(),
+                    (dX + width).toFloat(),
                     voffset.toFloat(),
-                    (dX + myWidth).toFloat(),
+                    (dX + width).toFloat(),
                     (voffset + footerBitmap.height).toFloat(),
-                    myPaint,
+                    paint,
                 )
             }
         }
     }
 
     override fun setFilter() {
-        ViewUtil.setColorLevel(myPaint, myColorLevel)
+        ViewUtil.setColorLevel(paint, colorLevel)
     }
 }

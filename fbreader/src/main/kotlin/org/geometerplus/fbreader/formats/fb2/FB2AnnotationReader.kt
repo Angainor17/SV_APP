@@ -26,21 +26,21 @@ import org.geometerplus.zlibrary.core.xml.ZLXMLReaderAdapter
 import java.io.IOException
 
 class FB2AnnotationReader : ZLXMLReaderAdapter() {
-    private val myBuffer = StringBuilder()
-    private var myReadState = READ_NOTHING
+    private val buffer = StringBuilder()
+    private var readState = READ_NOTHING
 
     override fun dontCacheAttributeValues(): Boolean = true
 
     fun readAnnotation(file: ZLFile): String? {
-        myReadState = READ_NOTHING
-        myBuffer.delete(0, myBuffer.length)
+        readState = READ_NOTHING
+        buffer.delete(0, buffer.length)
         if (readDocument(file)) {
-            val len = myBuffer.length
+            val len = buffer.length
             if (len > 1) {
-                if (myBuffer[len - 1] == '\n') {
-                    myBuffer.delete(len - 1, len)
+                if (buffer[len - 1] == '\n') {
+                    buffer.delete(len - 1, len)
                 }
-                return myBuffer.toString()
+                return buffer.toString()
             }
         }
         return null
@@ -50,32 +50,32 @@ class FB2AnnotationReader : ZLXMLReaderAdapter() {
         if ("body".equals(tag, ignoreCase = true)) {
             return true
         } else if ("annotation".equals(tag, ignoreCase = true)) {
-            myReadState = READ_ANNOTATION
-        } else if (myReadState == READ_ANNOTATION) {
+            readState = READ_ANNOTATION
+        } else if (readState == READ_ANNOTATION) {
             // TODO: add tag to buffer
-            myBuffer.append(" ")
+            buffer.append(" ")
         }
         return false
     }
 
     override fun endElementHandler(tag: String): Boolean {
-        if (myReadState != READ_ANNOTATION) {
+        if (readState != READ_ANNOTATION) {
             return false
         }
         if ("annotation".equals(tag, ignoreCase = true)) {
             return true
         } else if ("p".equals(tag, ignoreCase = true)) {
-            myBuffer.append("\n")
+            buffer.append("\n")
         } else {
             // TODO: add tag to buffer
-            myBuffer.append(" ")
+            buffer.append(" ")
         }
         return false
     }
 
     override fun characterDataHandler(ch: CharArray, start: Int, length: Int) {
-        if (myReadState == READ_ANNOTATION) {
-            myBuffer.append(String(ch, start, length).trim())
+        if (readState == READ_ANNOTATION) {
+            buffer.append(String(ch, start, length).trim())
         }
     }
 

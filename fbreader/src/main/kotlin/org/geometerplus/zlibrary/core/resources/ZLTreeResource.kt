@@ -13,30 +13,30 @@ import java.util.LinkedHashMap
 import java.util.Locale
 
 internal class ZLTreeResource private constructor(name: String, value: String?) : ZLResource(name) {
-    private var myHasValue = false
-    private var myValue: String? = null
-    private var myChildren: HashMap<String, ZLTreeResource>? = null
-    private var myConditionalValues: LinkedHashMap<Condition, String>? = null
+    private var hasValue = false
+    private var value: String? = null
+    private var children: HashMap<String, ZLTreeResource>? = null
+    private var conditionalValues: LinkedHashMap<Condition, String>? = null
 
     init {
         setValue(value)
     }
 
-    override fun hasValue(): Boolean = myHasValue
+    override fun hasValue(): Boolean = hasValue
 
     override fun getValue(): String {
         updateLanguage()
-        return if (myHasValue) myValue!! else ZLMissingResource.Value
+        return if (hasValue) value!! else ZLMissingResource.Value
     }
 
     private fun setValue(value: String?) {
-        myHasValue = value != null
-        myValue = value
+        hasValue = value != null
+        this.value = value
     }
 
     override fun getValue(number: Int): String {
         updateLanguage()
-        val conditionalValues = myConditionalValues
+        val conditionalValues = this.conditionalValues
         if (conditionalValues != null) {
             for (entry in conditionalValues.entries) {
                 if (entry.key.accepts(number)) {
@@ -44,11 +44,11 @@ internal class ZLTreeResource private constructor(name: String, value: String?) 
                 }
             }
         }
-        return if (myHasValue) myValue!! else ZLMissingResource.Value
+        return if (hasValue) value!! else ZLMissingResource.Value
     }
 
     override fun getResource(key: String): ZLResource {
-        val children = myChildren
+        val children = this.children
         if (children != null) {
             val child = children[key]
             if (child != null) {
@@ -62,36 +62,35 @@ internal class ZLTreeResource private constructor(name: String, value: String?) 
         fun accepts(number: Int): Boolean
     }
 
-    private class ValueCondition(private val myValue: Int) : Condition {
-        override fun accepts(number: Int): Boolean = myValue == number
+    private class ValueCondition(private val value: Int) : Condition {
+        override fun accepts(number: Int): Boolean = value == number
     }
 
-    private class RangeCondition(private val myMin: Int, private val myMax: Int) : Condition {
-        override fun accepts(number: Int): Boolean = myMin <= number && number <= myMax
+    private class RangeCondition(private val min: Int, private val max: Int) : Condition {
+        override fun accepts(number: Int): Boolean = min <= number && number <= max
     }
 
-    private class ModRangeCondition(private val myMin: Int, private val myMax: Int, private val myBase: Int) : Condition {
+    private class ModRangeCondition(private val min: Int, private val max: Int, private val base: Int) : Condition {
         override fun accepts(number: Int): Boolean {
-            val n = number % myBase
-            return myMin <= n && n <= myMax
+            val n = number % base
+            return min <= n && n <= max
         }
     }
 
-    private class ModCondition(private val myMod: Int, private val myBase: Int) : Condition {
-        override fun accepts(number: Int): Boolean = number % myBase == myMod
+    private class ModCondition(private val mod: Int, private val base: Int) : Condition {
+        override fun accepts(number: Int): Boolean = number % base == mod
     }
 
     private class ResourceTreeReader : DefaultHandler() {
-        private val myStack = ArrayList<ZLTreeResource>()
+        private val stack = ArrayList<ZLTreeResource>()
 
         fun readDocument(root: ZLTreeResource, file: ZLFile) {
-            myStack.clear()
-            myStack.add(root)
+            stack.clear()
+            stack.add(root)
             XmlUtil.parseQuietly(file, this)
         }
 
         override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes) {
-            val stack = myStack
             if (stack.isNotEmpty() && NODE == localName) {
                 val name = attributes.getValue("name")
                 val condition = attributes.getValue("condition")
@@ -99,11 +98,11 @@ internal class ZLTreeResource private constructor(name: String, value: String?) 
                 val peek = stack[stack.size - 1]
                 if (name != null) {
                     var node: ZLTreeResource?
-                    var children = peek.myChildren
+                    var children = peek.children
                     if (children == null) {
                         node = null
                         children = HashMap()
-                        peek.myChildren = children
+                        peek.children = children
                     } else {
                         node = children[name]
                     }
@@ -113,17 +112,17 @@ internal class ZLTreeResource private constructor(name: String, value: String?) 
                     } else {
                         if (value != null) {
                             node.setValue(value)
-                            node.myConditionalValues = null
+                            node.conditionalValues = null
                         }
                     }
                     stack.add(node)
                 } else if (condition != null && value != null) {
                     val compiled = parseCondition(condition)
                     if (compiled != null) {
-                        if (peek.myConditionalValues == null) {
-                            peek.myConditionalValues = LinkedHashMap()
+                        if (peek.conditionalValues == null) {
+                            peek.conditionalValues = LinkedHashMap()
                         }
-                        peek.myConditionalValues!![compiled] = value
+                        peek.conditionalValues!![compiled] = value
                     }
                     stack.add(peek)
                 }
@@ -131,7 +130,6 @@ internal class ZLTreeResource private constructor(name: String, value: String?) 
         }
 
         override fun endElement(uri: String?, localName: String?, qName: String?) {
-            val stack = myStack
             if (stack.isNotEmpty() && NODE == localName) {
                 stack.removeAt(stack.size - 1)
             }

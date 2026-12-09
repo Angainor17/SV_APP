@@ -25,20 +25,20 @@ import android.graphics.Paint
 import org.geometerplus.zlibrary.core.view.ZLViewEnums
 import org.geometerplus.zlibrary.ui.android.view.animation.BitmapManager
 
-class BitmapManagerImpl(private val myWidget: ZLAndroidWidget) : BitmapManager {
+class BitmapManagerImpl(private val widget: ZLAndroidWidget) : BitmapManager {
 
-    private val myBitmaps = arrayOfNulls<Bitmap>(SIZE)
-    private val myIndexes = arrayOfNulls<ZLViewEnums.PageIndex>(SIZE)
-    private var myWidth = 0
-    private var myHeight = 0
+    private val bitmaps = arrayOfNulls<Bitmap>(SIZE)
+    private val indexes = arrayOfNulls<ZLViewEnums.PageIndex>(SIZE)
+    private var width = 0
+    private var height = 0
 
     fun setSize(w: Int, h: Int) {
-        if (myWidth != w || myHeight != h) {
-            myWidth = w
-            myHeight = h
+        if (width != w || height != h) {
+            width = w
+            height = h
             for (i in 0 until SIZE) {
-                myBitmaps[i] = null
-                myIndexes[i] = null
+                bitmaps[i] = null
+                indexes[i] = null
             }
             System.gc()
             System.gc()
@@ -48,23 +48,23 @@ class BitmapManagerImpl(private val myWidget: ZLAndroidWidget) : BitmapManager {
 
     override fun getBitmap(index: ZLViewEnums.PageIndex): Bitmap {
         for (i in 0 until SIZE) {
-            if (index == myIndexes[i]) {
-                return myBitmaps[i]!!
+            if (index == indexes[i]) {
+                return bitmaps[i]!!
             }
         }
         val iIndex = getInternalIndex(index)
-        myIndexes[iIndex] = index
-        if (myBitmaps[iIndex] == null) {
+        indexes[iIndex] = index
+        if (bitmaps[iIndex] == null) {
             try {
-                myBitmaps[iIndex] = Bitmap.createBitmap(myWidth, myHeight, Bitmap.Config.RGB_565)
+                bitmaps[iIndex] = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
             } catch (e: OutOfMemoryError) {
                 System.gc()
                 System.gc()
-                myBitmaps[iIndex] = Bitmap.createBitmap(myWidth, myHeight, Bitmap.Config.RGB_565)
+                bitmaps[iIndex] = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
             }
         }
-        myWidget.drawOnBitmap(myBitmaps[iIndex]!!, index)
-        return myBitmaps[iIndex]!!
+        widget.drawOnBitmap(bitmaps[iIndex]!!, index)
+        return bitmaps[iIndex]!!
     }
 
     override fun drawBitmap(canvas: Canvas, x: Int, y: Int, index: ZLViewEnums.PageIndex, paint: Paint) {
@@ -73,12 +73,12 @@ class BitmapManagerImpl(private val myWidget: ZLAndroidWidget) : BitmapManager {
 
     private fun getInternalIndex(index: ZLViewEnums.PageIndex): Int {
         for (i in 0 until SIZE) {
-            if (myIndexes[i] == null) {
+            if (indexes[i] == null) {
                 return i
             }
         }
         for (i in 0 until SIZE) {
-            if (myIndexes[i] != ZLViewEnums.PageIndex.current) {
+            if (indexes[i] != ZLViewEnums.PageIndex.current) {
                 return i
             }
         }
@@ -87,16 +87,16 @@ class BitmapManagerImpl(private val myWidget: ZLAndroidWidget) : BitmapManager {
 
     fun reset() {
         for (i in 0 until SIZE) {
-            myIndexes[i] = null
+            indexes[i] = null
         }
     }
 
     fun shift(forward: Boolean) {
         for (i in 0 until SIZE) {
-            if (myIndexes[i] == null) {
+            if (indexes[i] == null) {
                 continue
             }
-            myIndexes[i] = if (forward) myIndexes[i]!!.getPrevious() else myIndexes[i]!!.getNext()
+            indexes[i] = if (forward) indexes[i]!!.getPrevious() else indexes[i]!!.getNext()
         }
     }
 

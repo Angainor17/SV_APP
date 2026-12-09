@@ -32,77 +32,77 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 class CurlAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bitmapManager) {
-    private val myFgPath = Path()
-    private val myEdgePath = Path()
-    private val myQuadPath = Path()
-    private val myPaint = Paint()
-    private val myBackPaint = Paint()
-    private val myEdgePaint = Paint()
-    private var mySpeedFactor: Float = 1f
-    private var myBuffer: Bitmap? = null
+    private val fgPath = Path()
+    private val edgePath = Path()
+    private val quadPath = Path()
+    private val paint = Paint()
+    private val backPaint = Paint()
+    private val edgePaint = Paint()
+    private var speedFactor: Float = 1f
+    private var buffer: Bitmap? = null
 
     @Volatile
-    private var myUseCanvasHack: Boolean = false
+    private var useCanvasHack: Boolean = false
 
     init {
-        myBackPaint.isAntiAlias = true
-        myBackPaint.alpha = 0x40
+        backPaint.isAntiAlias = true
+        backPaint.alpha = 0x40
 
-        myEdgePaint.isAntiAlias = true
-        myEdgePaint.style = Paint.Style.FILL
-        myEdgePaint.setShadowLayer(15f, 0f, 0f, 0xC0000000.toInt())
+        edgePaint.isAntiAlias = true
+        edgePaint.style = Paint.Style.FILL
+        edgePaint.setShadowLayer(15f, 0f, 0f, 0xC0000000.toInt())
     }
 
     override fun drawInternal(canvas: Canvas) {
-        if (myUseCanvasHack) {
+        if (useCanvasHack) {
             // This is a hack that disables hardware acceleration
             //   1) for GLES20Canvas we got an UnsupportedOperationException in clipPath
             //   2) View.setLayerType(LAYER_TYPE_SOFTWARE) does not work properly in some cases
-            if (myBuffer == null || myBuffer!!.width != myWidth || myBuffer!!.height != myHeight) {
-                myBuffer = BitmapUtil.createBitmap(myWidth, myHeight, getBitmapTo().config!!)
+            if (buffer == null || buffer!!.width != width || buffer!!.height != height) {
+                buffer = BitmapUtil.createBitmap(width, height, getBitmapTo().config!!)
             }
-            val softCanvas = Canvas(myBuffer!!)
+            val softCanvas = Canvas(buffer!!)
             drawInternalNoHack(softCanvas)
-            canvas.drawBitmap(myBuffer!!, 0f, 0f, myPaint)
+            canvas.drawBitmap(buffer!!, 0f, 0f, paint)
         } else {
             try {
                 drawInternalNoHack(canvas)
             } catch (e: UnsupportedOperationException) {
-                myUseCanvasHack = true
+                useCanvasHack = true
                 drawInternal(canvas)
             }
         }
     }
 
     private fun drawInternalNoHack(canvas: Canvas) {
-        drawBitmapTo(canvas, 0, 0, myPaint)
+        drawBitmapTo(canvas, 0, 0, paint)
 
-        val cornerX = if (myStartX > myWidth / 2) myWidth else 0
-        val cornerY = if (myStartY > myHeight / 2) myHeight else 0
-        val oppositeX = abs(myWidth - cornerX)
-        val oppositeY = abs(myHeight - cornerY)
+        val cornerX = if (startX > width / 2) width else 0
+        val cornerY = if (startY > height / 2) height else 0
+        val oppositeX = abs(width - cornerX)
+        val oppositeY = abs(height - cornerY)
         val x: Int
         val y: Int
-        if (myDirection!!.IsHorizontal) {
-            x = myEndX
+        if (direction!!.IsHorizontal) {
+            x = endX
             if (getMode().Auto) {
-                y = myEndY
+                y = endY
             } else {
                 y = if (cornerY == 0) {
-                    maxOf(1, minOf(myHeight / 2, myEndY))
+                    maxOf(1, minOf(height / 2, endY))
                 } else {
-                    maxOf(myHeight / 2, minOf(myHeight - 1, myEndY))
+                    maxOf(height / 2, minOf(height - 1, endY))
                 }
             }
         } else {
-            y = myEndY
+            y = endY
             if (getMode().Auto) {
-                x = myEndX
+                x = endX
             } else {
                 x = if (cornerX == 0) {
-                    maxOf(1, minOf(myWidth / 2, myEndX))
+                    maxOf(1, minOf(width / 2, endX))
                 } else {
-                    maxOf(myWidth / 2, minOf(myWidth - 1, myEndX))
+                    maxOf(width / 2, minOf(width - 1, endX))
                 }
             }
         }
@@ -139,87 +139,87 @@ class CurlAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bi
             }
         }
 
-        myFgPath.rewind()
-        myFgPath.moveTo(x.toFloat(), y.toFloat())
-        myFgPath.lineTo(((x + cornerX) / 2).toFloat(), ((y + y1) / 2).toFloat())
-        myFgPath.quadTo(cornerX.toFloat(), y1.toFloat(), cornerX.toFloat(), y1 - sY)
-        if (abs(y1 - sY - cornerY) < myHeight.toFloat()) {
-            myFgPath.lineTo(cornerX.toFloat(), oppositeY.toFloat())
+        fgPath.rewind()
+        fgPath.moveTo(x.toFloat(), y.toFloat())
+        fgPath.lineTo(((x + cornerX) / 2).toFloat(), ((y + y1) / 2).toFloat())
+        fgPath.quadTo(cornerX.toFloat(), y1.toFloat(), cornerX.toFloat(), y1 - sY)
+        if (abs(y1 - sY - cornerY) < height.toFloat()) {
+            fgPath.lineTo(cornerX.toFloat(), oppositeY.toFloat())
         }
-        myFgPath.lineTo(oppositeX.toFloat(), oppositeY.toFloat())
-        if (abs(x1 - sX - cornerX) < myWidth.toFloat()) {
-            myFgPath.lineTo(oppositeX.toFloat(), cornerY.toFloat())
+        fgPath.lineTo(oppositeX.toFloat(), oppositeY.toFloat())
+        if (abs(x1 - sX - cornerX) < width.toFloat()) {
+            fgPath.lineTo(oppositeX.toFloat(), cornerY.toFloat())
         }
-        myFgPath.lineTo(x1 - sX, cornerY.toFloat())
-        myFgPath.quadTo(
+        fgPath.lineTo(x1 - sX, cornerY.toFloat())
+        fgPath.quadTo(
             x1.toFloat(),
             cornerY.toFloat(),
             ((x + x1) / 2).toFloat(),
             ((y + cornerY) / 2).toFloat(),
         )
 
-        myQuadPath.moveTo(x1 - sX, cornerY.toFloat())
-        myQuadPath.quadTo(
+        quadPath.moveTo(x1 - sX, cornerY.toFloat())
+        quadPath.quadTo(
             x1.toFloat(),
             cornerY.toFloat(),
             ((x + x1) / 2).toFloat(),
             ((y + cornerY) / 2).toFloat(),
         )
-        canvas.drawPath(myQuadPath, myEdgePaint)
-        myQuadPath.rewind()
-        myQuadPath.moveTo(((x + cornerX) / 2).toFloat(), ((y + y1) / 2).toFloat())
-        myQuadPath.quadTo(cornerX.toFloat(), y1.toFloat(), cornerX.toFloat(), y1 - sY)
-        canvas.drawPath(myQuadPath, myEdgePaint)
-        myQuadPath.rewind()
+        canvas.drawPath(quadPath, edgePaint)
+        quadPath.rewind()
+        quadPath.moveTo(((x + cornerX) / 2).toFloat(), ((y + y1) / 2).toFloat())
+        quadPath.quadTo(cornerX.toFloat(), y1.toFloat(), cornerX.toFloat(), y1 - sY)
+        canvas.drawPath(quadPath, edgePaint)
+        quadPath.rewind()
 
         canvas.save()
-        canvas.clipPath(myFgPath)
-        drawBitmapFrom(canvas, 0, 0, myPaint)
+        canvas.clipPath(fgPath)
+        drawBitmapFrom(canvas, 0, 0, paint)
         canvas.restore()
 
-        myEdgePaint.setColor(ZLAndroidColorUtil.rgb(ZLAndroidColorUtil.getAverageColor(getBitmapFrom())))
+        edgePaint.setColor(ZLAndroidColorUtil.rgb(ZLAndroidColorUtil.getAverageColor(getBitmapFrom())))
 
-        myEdgePath.rewind()
-        myEdgePath.moveTo(x.toFloat(), y.toFloat())
-        myEdgePath.lineTo(((x + cornerX) / 2).toFloat(), ((y + y1) / 2).toFloat())
-        myEdgePath.quadTo(
+        edgePath.rewind()
+        edgePath.moveTo(x.toFloat(), y.toFloat())
+        edgePath.lineTo(((x + cornerX) / 2).toFloat(), ((y + y1) / 2).toFloat())
+        edgePath.quadTo(
             ((x + 3 * cornerX) / 4).toFloat(),
             ((y + 3 * y1) / 4).toFloat(),
             ((x + 7 * cornerX) / 8).toFloat(),
             (y + 7 * y1 - 2 * sY) / 8,
         )
-        myEdgePath.lineTo(
+        edgePath.lineTo(
             (x + 7 * x1 - 2 * sX) / 8,
             ((y + 7 * cornerY) / 8).toFloat(),
         )
-        myEdgePath.quadTo(
+        edgePath.quadTo(
             ((x + 3 * x1) / 4).toFloat(),
             ((y + 3 * cornerY) / 4).toFloat(),
             ((x + x1) / 2).toFloat(),
             ((y + cornerY) / 2).toFloat(),
         )
 
-        canvas.drawPath(myEdgePath, myEdgePaint)
+        canvas.drawPath(edgePath, edgePaint)
     }
 
     override fun getPageToScrollTo(x: Int, y: Int): ZLViewEnums.PageIndex {
-        val direction = myDirection ?: return ZLViewEnums.PageIndex.current
+        val direction = this.direction ?: return ZLViewEnums.PageIndex.current
 
         return when (direction) {
             ZLViewEnums.Direction.leftToRight ->
-                if (myStartX < myWidth / 2) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
+                if (startX < width / 2) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
             ZLViewEnums.Direction.rightToLeft ->
-                if (myStartX < myWidth / 2) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
+                if (startX < width / 2) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
             ZLViewEnums.Direction.up ->
-                if (myStartY < myHeight / 2) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
+                if (startY < height / 2) ZLViewEnums.PageIndex.previous else ZLViewEnums.PageIndex.next
             ZLViewEnums.Direction.down ->
-                if (myStartY < myHeight / 2) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
+                if (startY < height / 2) ZLViewEnums.PageIndex.next else ZLViewEnums.PageIndex.previous
         }
     }
 
     override fun startAnimatedScrollingInternal(speed: Int) {
-        mySpeedFactor = 2.0.pow(0.25 * speed).toFloat()
-        mySpeed *= 1.5f
+        speedFactor = 2.0.pow(0.25 * speed).toFloat()
+        scrollSpeed *= 1.5f
         doStep()
     }
 
@@ -227,19 +227,19 @@ class CurlAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bi
         var newX = x
         var newY = y
         if (newX == null || newY == null) {
-            if (myDirection!!.IsHorizontal) {
-                newX = if (mySpeed < 0f) myWidth - 3 else 3
+            if (direction!!.IsHorizontal) {
+                newX = if (scrollSpeed < 0f) width - 3 else 3
                 newY = 1
             } else {
                 newX = 1
-                newY = if (mySpeed < 0f) myHeight - 3 else 3
+                newY = if (scrollSpeed < 0f) height - 3 else 3
             }
         } else {
-            val cornerX = if (newX > myWidth / 2) myWidth else 0
-            val cornerY = if (newY > myHeight / 2) myHeight else 0
-            var deltaX = minOf(abs(newX - cornerX), myWidth / 5)
-            var deltaY = minOf(abs(newY - cornerY), myHeight / 5)
-            if (myDirection!!.IsHorizontal) {
+            val cornerX = if (newX > width / 2) width else 0
+            val cornerY = if (newY > height / 2) height else 0
+            var deltaX = minOf(abs(newX - cornerX), width / 5)
+            var deltaY = minOf(abs(newY - cornerY), height / 5)
+            if (direction!!.IsHorizontal) {
                 deltaY = minOf(deltaY, deltaX / 3)
             } else {
                 deltaX = minOf(deltaX, deltaY / 3)
@@ -247,10 +247,10 @@ class CurlAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bi
             newX = abs(cornerX - deltaX)
             newY = abs(cornerY - deltaY)
         }
-        myEndX = newX!!
-        myStartX = newX
-        myEndY = newY!!
-        myStartY = newY
+        endX = newX!!
+        startX = newX
+        endY = newY!!
+        startY = newY
     }
 
     override fun doStep() {
@@ -258,24 +258,24 @@ class CurlAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bi
             return
         }
 
-        val speed = abs(mySpeed).toInt()
-        mySpeed *= mySpeedFactor
+        val speed = abs(scrollSpeed).toInt()
+        scrollSpeed *= speedFactor
 
-        val cornerX = if (myStartX > myWidth / 2) myWidth else 0
-        val cornerY = if (myStartY > myHeight / 2) myHeight else 0
+        val cornerX = if (startX > width / 2) width else 0
+        val cornerY = if (startY > height / 2) height else 0
 
         val boundX: Int
         val boundY: Int
         if (getMode() == Mode.AnimatedScrollingForward) {
-            boundX = if (cornerX == 0) 2 * myWidth else -myWidth
-            boundY = if (cornerY == 0) 2 * myHeight else -myHeight
+            boundX = if (cornerX == 0) 2 * width else -width
+            boundY = if (cornerY == 0) 2 * height else -height
         } else {
             boundX = cornerX
             boundY = cornerY
         }
 
-        val deltaX = abs(myEndX - cornerX)
-        val deltaY = abs(myEndY - cornerY)
+        val deltaX = abs(endX - cornerX)
+        val deltaY = abs(endY - cornerY)
         val speedX: Int
         val speedY: Int
         if (deltaX == 0 || deltaY == 0) {
@@ -300,37 +300,37 @@ class CurlAnimationProvider(bitmapManager: BitmapManager) : AnimationProvider(bi
         }
 
         if (xSpeedIsPositive) {
-            myEndX += speedX
-            if (myEndX >= boundX) {
+            endX += speedX
+            if (endX >= boundX) {
                 terminate()
             }
         } else {
-            myEndX -= speedX
-            if (myEndX <= boundX) {
+            endX -= speedX
+            if (endX <= boundX) {
                 terminate()
             }
         }
 
         if (ySpeedIsPositive) {
-            myEndY += speedY
-            if (myEndY >= boundY) {
+            endY += speedY
+            if (endY >= boundY) {
                 terminate()
             }
         } else {
-            myEndY -= speedY
-            if (myEndY <= boundY) {
+            endY -= speedY
+            if (endY <= boundY) {
                 terminate()
             }
         }
     }
 
     override fun drawFooterBitmapInternal(canvas: Canvas, footerBitmap: Bitmap, voffset: Int) {
-        canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), myPaint)
+        canvas.drawBitmap(footerBitmap, 0f, voffset.toFloat(), paint)
     }
 
     override fun setFilter() {
-        ViewUtil.setColorLevel(myPaint, myColorLevel)
-        ViewUtil.setColorLevel(myBackPaint, myColorLevel)
-        ViewUtil.setColorLevel(myEdgePaint, myColorLevel)
+        ViewUtil.setColorLevel(paint, colorLevel)
+        ViewUtil.setColorLevel(backPaint, colorLevel)
+        ViewUtil.setColorLevel(edgePaint, colorLevel)
     }
 }

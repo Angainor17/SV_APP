@@ -30,10 +30,10 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
 
     val level: Int
 
-    private var mySize: Int = 1
+    private var size: Int = 1
 
     @Volatile
-    private var mySubtrees: MutableList<T>? = null
+    private var subtrees: MutableList<T>? = null
 
     protected constructor() : this(null)
 
@@ -58,23 +58,23 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
         }
     }
 
-    fun getSize(): Int = mySize
+    fun getSize(): Int = size
 
-    fun hasChildren(): Boolean = mySubtrees != null && mySubtrees!!.isNotEmpty()
+    fun hasChildren(): Boolean = subtrees != null && subtrees!!.isNotEmpty()
 
     fun subtrees(): List<T> {
-        val subtrees = mySubtrees
-        if (subtrees == null) {
+        val childList = subtrees
+        if (childList == null) {
             return Collections.emptyList()
         }
-        synchronized(subtrees) {
-            return ArrayList(subtrees)
+        synchronized(childList) {
+            return ArrayList(childList)
         }
     }
 
     @Synchronized
     fun getTreeByParagraphNumber(index: Int): T? {
-        if (index < 0 || index >= mySize) {
+        if (index < 0 || index >= size) {
             // TODO: throw an exception?
             return null
         }
@@ -82,12 +82,12 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
             return this as T
         }
         var i = index - 1
-        val subtrees = mySubtrees
-        if (subtrees != null) {
-            synchronized(subtrees) {
-                for (subtree in subtrees) {
-                    if (subtree.mySize <= i) {
-                        i -= subtree.mySize
+        val childList = subtrees
+        if (childList != null) {
+            synchronized(childList) {
+                for (subtree in childList) {
+                    if (subtree.size <= i) {
+                        i -= subtree.size
                     } else {
                         return subtree.getTreeByParagraphNumber(i)
                     }
@@ -100,20 +100,20 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
     @Synchronized
     private fun addSubtree(subtree: T, position: Int) {
         var sub = subtree
-        if (mySubtrees == null) {
-            mySubtrees = Collections.synchronizedList(ArrayList<T>())
+        if (subtrees == null) {
+            subtrees = Collections.synchronizedList(ArrayList<T>())
         }
         val subtreeSize = sub.getSize()
-        synchronized(mySubtrees!!) {
-            val thisSubtreesSize = mySubtrees!!.size
+        synchronized(subtrees!!) {
+            val thisSubtreesSize = subtrees!!.size
             var pos = position
             while (pos < thisSubtreesSize) {
-                sub = mySubtrees!!.set(pos++, sub)
+                sub = subtrees!!.set(pos++, sub)
             }
-            mySubtrees!!.add(sub)
+            subtrees!!.add(sub)
             var parent: ZLTree<*>? = this
             while (parent != null) {
-                parent.mySize += subtreeSize
+                parent.size += subtreeSize
                 parent = parent.parent
             }
         }
@@ -121,37 +121,37 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
 
     @Synchronized
     fun moveSubtree(subtree: T, index: Int) {
-        val subtrees = mySubtrees
-        if (subtrees == null || !subtrees.contains(subtree)) {
+        val childList = subtrees
+        if (childList == null || !childList.contains(subtree)) {
             return
         }
-        if (index < 0 || index >= subtrees.size) {
+        if (index < 0 || index >= childList.size) {
             return
         }
-        subtrees.remove(subtree)
-        subtrees.add(index, subtree)
+        childList.remove(subtree)
+        childList.add(index, subtree)
     }
 
     fun removeSelf() {
         val subtreeSize = getSize()
         var parent: ZLTree<*>? = parent
         if (parent != null) {
-            (parent.mySubtrees!! as MutableList<Any?>).remove(this)
+            (parent.subtrees!! as MutableList<Any?>).remove(this)
             while (parent != null) {
-                parent.mySize -= subtreeSize
+                parent.size -= subtreeSize
                 parent = parent.parent
             }
         }
     }
 
     fun clear() {
-        val subtreesSize = mySize - 1
-        mySubtrees?.clear()
-        mySize = 1
+        val subtreesSize = size - 1
+        subtrees?.clear()
+        size = 1
         if (subtreesSize > 0) {
             var parent: ZLTree<*>? = parent
             while (parent != null) {
-                parent.mySize -= subtreesSize
+                parent.size -= subtreesSize
                 parent = parent.parent
             }
         }
@@ -164,37 +164,32 @@ abstract class ZLTree<T : ZLTree<T>> : Iterable<T> {
             override fun iterator(): Iterator<T> = TreeIterator(maxLevel)
         }
 
-    private inner class TreeIterator : Iterator<T> {
-        private val myIndexStack = LinkedList<Int>()
-        private val myMaxLevel: Int
-        private var myCurrentElement: T? = this@ZLTree as T
+    private inner class TreeIterator(private val maxLevel: Int) : Iterator<T> {
+        private val indexStack = LinkedList<Int>()
+        private var currentElement: T? = this@ZLTree as T
 
-        constructor(maxLevel: Int) {
-            myMaxLevel = maxLevel
-        }
-
-        override fun hasNext(): Boolean = myCurrentElement != null
+        override fun hasNext(): Boolean = currentElement != null
 
         override fun next(): T {
-            val element = myCurrentElement!!
-            if (element.hasChildren() && element.level < myMaxLevel) {
-                myCurrentElement = element.mySubtrees!![0]
-                myIndexStack.add(0)
+            val element = currentElement!!
+            if (element.hasChildren() && element.level < maxLevel) {
+                currentElement = element.subtrees!![0]
+                indexStack.add(0)
             } else {
                 var parent = element
-                while (myIndexStack.isNotEmpty()) {
-                    val index = myIndexStack.removeLast() + 1
+                while (indexStack.isNotEmpty()) {
+                    val index = indexStack.removeLast() + 1
                     parent = parent.parent!!
-                    synchronized(parent.mySubtrees!!) {
-                        if (parent.mySubtrees!!.size > index) {
-                            myCurrentElement = parent.mySubtrees!![index]
-                            myIndexStack.add(index)
+                    synchronized(parent.subtrees!!) {
+                        if (parent.subtrees!!.size > index) {
+                            currentElement = parent.subtrees!![index]
+                            indexStack.add(index)
                             break
                         }
                     }
                 }
-                if (myIndexStack.isEmpty()) {
-                    myCurrentElement = null
+                if (indexStack.isEmpty()) {
+                    currentElement = null
                 }
             }
             return element

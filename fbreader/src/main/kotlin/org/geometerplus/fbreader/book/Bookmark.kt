@@ -28,8 +28,8 @@ import java.util.UUID
 
 class Bookmark(
     id: Long, uid: String?, versionUid: String?,
-    bookId: Long, bookTitle: String?, text: String?, originalText: String?,
-    creationTimestamp: Long, modificationTimestamp: Long?, accessTimestamp: Long?,
+    bookId: Long, bookTitle: String?, text: String?, private var originalText: String?,
+    creationTimestamp: Long, private var modificationTimestamp: Long?, private var accessTimestamp: Long?,
     modelId: String?,
     startParagraphIndex: Int, startElementIndex: Int, startCharIndex: Int,
     endParagraphIndex: Int, endElementIndex: Int, endCharIndex: Int,
@@ -44,29 +44,26 @@ class Bookmark(
     val modelId: String? = modelId
     val isVisible: Boolean = isVisible
 
-    private var myId: Long = id
-    private var myVersionUid: String? = verifiedUUID(versionUid)
-    private var myText: String? = text
-    private var myOriginalText: String? = originalText
-    private var myModificationTimestamp: Long? = modificationTimestamp
-    private var myAccessTimestamp: Long? = accessTimestamp
-    private var myEnd: ZLTextFixedPosition? =
+    private var id: Long = id
+    private var versionUid: String? = verifiedUUID(versionUid)
+    private var text: String? = text
+    private var end: ZLTextFixedPosition? =
         if (endCharIndex >= 0) ZLTextFixedPosition(endParagraphIndex, endElementIndex, endCharIndex) else null
-    private var myLength: Int = if (endCharIndex >= 0) 0 else endParagraphIndex
-    private var myStyleId: Int = styleId
+    private var length: Int = if (endCharIndex >= 0) 0 else endParagraphIndex
+    private var styleId: Int = styleId
 
     // used for migration only
     private constructor(bookId: Long, original: Bookmark) : this(
         -1L, newUUID(), null,
-        bookId, original.bookTitle, original.myText, original.myOriginalText,
-        original.creationTimestamp, original.myModificationTimestamp, original.myAccessTimestamp,
+        bookId, original.bookTitle, original.text, original.originalText,
+        original.creationTimestamp, original.modificationTimestamp, original.accessTimestamp,
         original.modelId,
         original.paragraphIndex, original.elementIndex, original.charIndex,
-        original.myEnd?.paragraphIndex ?: original.myLength,
-        original.myEnd?.elementIndex ?: 0,
-        original.myEnd?.charIndex ?: -1,
+        original.end?.paragraphIndex ?: original.length,
+        original.end?.elementIndex ?: 0,
+        original.end?.charIndex ?: -1,
         original.isVisible,
-        original.myStyleId,
+        original.styleId,
     )
 
     // creates new bookmark
@@ -83,71 +80,71 @@ class Bookmark(
         collection.getDefaultHighlightingStyleId(),
     )
 
-    fun getId(): Long = myId
+    fun getId(): Long = id
 
     fun setId(id: Long) {
-        myId = id
+        this.id = id
     }
 
-    fun getVersionUid(): String? = myVersionUid
+    fun getVersionUid(): String? = versionUid
 
     private fun onModification() {
-        myVersionUid = newUUID()
-        myModificationTimestamp = System.currentTimeMillis()
+        versionUid = newUUID()
+        modificationTimestamp = System.currentTimeMillis()
     }
 
-    fun getStyleId(): Int = myStyleId
+    fun getStyleId(): Int = styleId
 
     fun setStyleId(styleId: Int) {
-        if (styleId != myStyleId) {
-            myStyleId = styleId
+        if (styleId != this.styleId) {
+            this.styleId = styleId
             onModification()
         }
     }
 
-    fun getText(): String? = myText
+    fun getText(): String? = text
 
     fun setText(text: String) {
-        if (text != myText) {
-            if (myOriginalText == null) {
-                myOriginalText = myText
-            } else if (myOriginalText == text) {
-                myOriginalText = null
+        if (text != this.text) {
+            if (originalText == null) {
+                originalText = this.text
+            } else if (originalText == text) {
+                originalText = null
             }
-            myText = text
+            this.text = text
             onModification()
         }
     }
 
-    fun getOriginalText(): String? = myOriginalText
+    fun getOriginalText(): String? = originalText
 
     fun getTimestamp(type: DateType): Long? = when (type) {
         DateType.Creation -> creationTimestamp
-        DateType.Modification -> myModificationTimestamp
-        DateType.Access -> myAccessTimestamp
+        DateType.Modification -> modificationTimestamp
+        DateType.Access -> accessTimestamp
         DateType.Latest -> {
-            val latest: Long = myModificationTimestamp ?: creationTimestamp
-            val access = myAccessTimestamp
+            val latest: Long = modificationTimestamp ?: creationTimestamp
+            val access = accessTimestamp
             if (access != null && latest < access) access else latest
         }
     }
 
-    fun getEnd(): ZLTextPosition? = myEnd
+    fun getEnd(): ZLTextPosition? = end
 
     fun setEnd(paragraphsIndex: Int, elementIndex: Int, charIndex: Int) {
-        myEnd = ZLTextFixedPosition(paragraphsIndex, elementIndex, charIndex)
+        end = ZLTextFixedPosition(paragraphsIndex, elementIndex, charIndex)
     }
 
-    fun getLength(): Int = myLength
+    fun getLength(): Int = length
 
     fun markAsAccessed() {
-        myVersionUid = newUUID()
-        myAccessTimestamp = System.currentTimeMillis()
+        versionUid = newUUID()
+        accessTimestamp = System.currentTimeMillis()
     }
 
     fun update(other: Bookmark?) {
         if (other != null) {
-            myId = other.myId
+            id = other.id
         }
     }
 
@@ -161,7 +158,7 @@ class Bookmark(
         paragraphIndex == other.paragraphIndex &&
             elementIndex == other.elementIndex &&
             charIndex == other.charIndex &&
-            ComparisonUtil.equal(myText, other.myText)
+            ComparisonUtil.equal(text, other.text)
 
     enum class DateType {
         Creation,

@@ -26,20 +26,20 @@ import org.geometerplus.zlibrary.core.util.SystemInfo
 import org.geometerplus.zlibrary.core.util.ZLColor
 import java.util.TreeMap
 
-abstract class ZLPaintContext protected constructor(private val mySystemInfo: SystemInfo) {
-    private var myResetFont = true
-    private var myFontEntries: List<FontEntry>? = null
-    private var myFontSize = 0
-    private var myFontIsBold = false
-    private var myFontIsItalic = false
-    private var myFontIsUnderlined = false
-    private var myFontIsStrikedThrough = false
-    private var mySpaceWidth = -1
-    private var myStringHeight = -1
-    private val myCharHeights = TreeMap<Char, Int>()
-    private var myDescent = -1
+abstract class ZLPaintContext protected constructor(private val systemInfo: SystemInfo) {
+    private var resetFont = true
+    private var fontEntries: List<FontEntry>? = null
+    private var fontSize = 0
+    private var fontIsBold = false
+    private var fontIsItalic = false
+    private var fontIsUnderlined = false
+    private var fontIsStrikedThrough = false
+    private var spaceWidth = -1
+    private var stringHeight = -1
+    private val charHeights = TreeMap<Char, Int>()
+    private var descent = -1
 
-    protected fun getSystemInfo(): SystemInfo = mySystemInfo
+    protected fun getSystemInfo(): SystemInfo = systemInfo
 
     abstract fun clear(wallpaperFile: ZLFile, mode: FillMode)
 
@@ -55,37 +55,37 @@ abstract class ZLPaintContext protected constructor(private val mySystemInfo: Sy
         underline: Boolean,
         strikeThrough: Boolean,
     ) {
-        if (entries != null && entries != myFontEntries) {
-            myFontEntries = entries
-            myResetFont = true
+        if (entries != null && entries != fontEntries) {
+            fontEntries = entries
+            resetFont = true
         }
-        if (myFontSize != size) {
-            myFontSize = size
-            myResetFont = true
+        if (fontSize != size) {
+            fontSize = size
+            resetFont = true
         }
-        if (myFontIsBold != bold) {
-            myFontIsBold = bold
-            myResetFont = true
+        if (fontIsBold != bold) {
+            fontIsBold = bold
+            resetFont = true
         }
-        if (myFontIsItalic != italic) {
-            myFontIsItalic = italic
-            myResetFont = true
+        if (fontIsItalic != italic) {
+            fontIsItalic = italic
+            resetFont = true
         }
-        if (myFontIsUnderlined != underline) {
-            myFontIsUnderlined = underline
-            myResetFont = true
+        if (fontIsUnderlined != underline) {
+            fontIsUnderlined = underline
+            resetFont = true
         }
-        if (myFontIsStrikedThrough != strikeThrough) {
-            myFontIsStrikedThrough = strikeThrough
-            myResetFont = true
+        if (fontIsStrikedThrough != strikeThrough) {
+            fontIsStrikedThrough = strikeThrough
+            resetFont = true
         }
-        if (myResetFont) {
-            myResetFont = false
-            setFontInternal(myFontEntries ?: emptyList(), size, bold, italic, underline, strikeThrough)
-            mySpaceWidth = -1
-            myStringHeight = -1
-            myDescent = -1
-            myCharHeights.clear()
+        if (resetFont) {
+            resetFont = false
+            setFontInternal(fontEntries ?: emptyList(), size, bold, italic, underline, strikeThrough)
+            spaceWidth = -1
+            stringHeight = -1
+            descent = -1
+            charHeights.clear()
         }
     }
 
@@ -120,44 +120,44 @@ abstract class ZLPaintContext protected constructor(private val mySystemInfo: Sy
     abstract fun getStringWidth(string: CharArray, offset: Int, length: Int): Int
 
     fun getSpaceWidth(): Int {
-        var spaceWidth = mySpaceWidth
-        if (spaceWidth == -1) {
-            spaceWidth = getSpaceWidthInternal()
-            mySpaceWidth = spaceWidth
+        var computed = spaceWidth
+        if (computed == -1) {
+            computed = getSpaceWidthInternal()
+            spaceWidth = computed
         }
-        return spaceWidth
+        return computed
     }
 
     protected abstract fun getSpaceWidthInternal(): Int
 
     fun getStringHeight(): Int {
-        var stringHeight = myStringHeight
-        if (stringHeight == -1) {
-            stringHeight = getStringHeightInternal()
-            myStringHeight = stringHeight
+        var computed = stringHeight
+        if (computed == -1) {
+            computed = getStringHeightInternal()
+            stringHeight = computed
         }
-        return stringHeight
+        return computed
     }
 
     protected abstract fun getStringHeightInternal(): Int
 
     fun getCharHeight(chr: Char): Int {
-        val cached = myCharHeights[chr]
+        val cached = charHeights[chr]
         if (cached != null) {
             return cached
         }
         val height = getCharHeightInternal(chr)
-        myCharHeights[chr] = height
+        charHeights[chr] = height
         return height
     }
 
     protected abstract fun getCharHeightInternal(chr: Char): Int
 
     fun getDescent(): Int {
-        var descent = myDescent
+        var descent = this.descent
         if (descent == -1) {
             descent = getDescentInternal()
-            myDescent = descent
+            this.descent = descent
         }
         return descent
     }

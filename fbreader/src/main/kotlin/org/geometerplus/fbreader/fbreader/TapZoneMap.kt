@@ -33,11 +33,11 @@ import java.util.Locale
 class TapZoneMap private constructor(name: String) {
     val name: String = name
 
-    private val myOptionGroupName: String = "TapZones:" + name
-    private val myZoneMap = HashMap<Zone, ZLStringOption>()
-    private val myZoneMap2 = HashMap<Zone, ZLStringOption>()
-    private val myHeight = ZLIntegerRangeOption(myOptionGroupName, "Height", 2, 5, 3)
-    private val myWidth = ZLIntegerRangeOption(myOptionGroupName, "Width", 2, 5, 3)
+    private val optionGroupName: String = "TapZones:" + name
+    private val zoneMap = HashMap<Zone, ZLStringOption>()
+    private val zoneMap2 = HashMap<Zone, ZLStringOption>()
+    private val heightOption = ZLIntegerRangeOption(optionGroupName, "Height", 2, 5, 3)
+    private val widthOption = ZLIntegerRangeOption(optionGroupName, "Width", 2, 5, 3)
 
     init {
         val mapFile = ZLFile.createFileByPath(
@@ -49,10 +49,10 @@ class TapZoneMap private constructor(name: String) {
     }
 
     val width: Int
-        get() = myWidth.getValue()
+        get() = widthOption.getValue()
 
     val height: Int
-        get() = myHeight.getValue()
+        get() = heightOption.getValue()
 
     fun isCustom(): Boolean = !ourPredefinedMaps.contains(name)
 
@@ -62,7 +62,7 @@ class TapZoneMap private constructor(name: String) {
         }
         val x2 = maxOf(0, minOf(width - 1, x))
         val y2 = maxOf(0, minOf(height - 1, y))
-        return getActionByZone(myWidth.getValue() * x2 / width, myHeight.getValue() * y2 / height, tap)
+        return getActionByZone(widthOption.getValue() * x2 / width, heightOption.getValue() * y2 / height, tap)
     }
 
     fun getActionByZone(h: Int, v: Int, tap: Tap): String? {
@@ -72,21 +72,21 @@ class TapZoneMap private constructor(name: String) {
 
     private fun getOptionByZone(zone: Zone, tap: Tap): ZLStringOption? =
         when (tap) {
-            Tap.singleTap -> myZoneMap[zone] ?: myZoneMap2[zone]
-            Tap.singleNotDoubleTap -> myZoneMap[zone]
-            Tap.doubleTap -> myZoneMap2[zone]
+            Tap.singleTap -> zoneMap[zone] ?: zoneMap2[zone]
+            Tap.singleNotDoubleTap -> zoneMap[zone]
+            Tap.doubleTap -> zoneMap2[zone]
         }
 
     private fun createOptionForZone(zone: Zone, singleTap: Boolean, action: String?): ZLStringOption =
         ZLStringOption(
-            myOptionGroupName,
+            optionGroupName,
             (if (singleTap) "Action" else "Action2") + ":" + zone.HIndex + ":" + zone.VIndex,
             action
         )
 
     fun setActionForZone(h: Int, v: Int, singleTap: Boolean, action: String) {
         val zone = Zone(h, v)
-        val map = if (singleTap) myZoneMap else myZoneMap2
+        val map = if (singleTap) zoneMap else zoneMap2
         val option = map[zone] ?: createOptionForZone(zone, singleTap, null).also { map[zone] = it }
         option.setValue(action)
     }
@@ -110,19 +110,19 @@ class TapZoneMap private constructor(name: String) {
                     val action = attributes.getValue("action")
                     val action2 = attributes.getValue("action2")
                     if (action != null) {
-                        myZoneMap[zone] = createOptionForZone(zone, true, action)
+                        zoneMap[zone] = createOptionForZone(zone, true, action)
                     }
                     if (action2 != null) {
-                        myZoneMap2[zone] = createOptionForZone(zone, false, action2)
+                        zoneMap2[zone] = createOptionForZone(zone, false, action2)
                     }
                 } else if ("tapZones" == localName) {
                     val v = attributes.getValue("v")
                     if (v != null) {
-                        myHeight.setValue(v.toInt())
+                        heightOption.setValue(v.toInt())
                     }
                     val h = attributes.getValue("h")
                     if (h != null) {
-                        myWidth.setValue(h.toInt())
+                        widthOption.setValue(h.toInt())
                     }
                 }
             } catch (e: Throwable) {
@@ -156,8 +156,8 @@ class TapZoneMap private constructor(name: String) {
                 return null
             }
             val map = zoneMap(name)
-            map.myWidth.setValue(width)
-            map.myHeight.setValue(height)
+            map.widthOption.setValue(width)
+            map.heightOption.setValue(height)
             val lst = LinkedList(ourMapsOption.getValue())
             lst.add(name)
             ourMapsOption.setValue(lst)
