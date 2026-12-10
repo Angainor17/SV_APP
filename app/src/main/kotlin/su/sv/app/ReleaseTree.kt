@@ -13,8 +13,12 @@ import timber.log.Timber
  * поэтому дублировать их сюда не нужно.
  */
 class ReleaseTree : Timber.Tree() {
-
-    override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+    override fun log(
+        priority: Int,
+        tag: String?,
+        message: String,
+        t: Throwable?,
+    ) {
         if (priority < Log.WARN) return
         Log.println(priority, tag ?: DEFAULT_TAG, message)
     }
