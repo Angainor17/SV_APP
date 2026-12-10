@@ -1,19 +1,22 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Правила backup / device-transfer для Android 12+ (API 31+).
+    Подключено через android:dataExtractionRules="@xml/data_extraction_rules" в AndroidManifest.
+
+    Поведение аналогично backup_rules.xml (см. там подробный перечень того, что
+    сохраняется и почему): app-specific данные (SharedPreferences/DataStore/Room/
+    filesDir) бэкапятся в cloud и переносятся на новое устройство, cacheDir и
+    внешнее хранилище (Downloads с книгами и {md5}.json прогрессом) — нет.
+
+    Пустые <cloud-backup> и <device-transfer> без правил означают поведение
+    по умолчанию (сохранять всё app-specific). Намеренных exclude нет — см.
+    обоснование в backup_rules.xml.
+
+    См. также docs/technical-debt.md — раздел про Auto Backup.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
     </device-transfer>
-    -->
 </data-extraction-rules>

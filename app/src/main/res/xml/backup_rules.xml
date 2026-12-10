@@ -1,13 +1,33 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Правила Auto Backup для Android < 12 (API < 31).
+    Подключено через android:fullBackupContent="@xml/backup_rules" в AndroidManifest.
+
+    ЧТО Auto Backup сохраняет (app-specific storage — по умолчанию):
+      - SharedPreferences (default): reader-настройки bookreader (шрифты, поворот,
+        toolbar, путь хранилища) — bookreader/ReaderPreferences.kt
+      - SharedPreferences "fbreader.ui": опции UI fbreader — fbreader/ConfigShadow.kt
+      - DataStore theme_preferences + custom_colors_preferences (managers)
+      - DataStore bookmarks_view_mode + downloaded_books_prefs (books)
+      - DataStore navigation_badges (main)
+      - Room wiki_database: избранное/история/кэш статей (wiki) — всё в одном файле БД
+      - Room qa_database: отвеченные вопросы (quiz progress) — qa
+      - filesDir/Fonts: пользовательские шрифты (bookreader/TTFManager.kt)
+
+    ЧТО Auto Backup НЕ сохраняет (исключено по умолчанию / вне области):
+      - cacheDir/* — кеши Coil (image_cache), OkHttp (wiki/qa/vk_http_cache),
+        bug_reports (bugreport). cacheDir исключается Auto Backup автоматически.
+      - Скачанные книги в public Downloads — books/BookDownloadRepository.kt
+        (DownloadManager.setDestinationInExternalPublicDir). Внешнее хранилище.
+      - Прогресс чтения {md5}.json рядом с книгами — bookreader/Storage.kt.
+        Лежит во внешнем хранилище (вне app-specific) → НЕ бэкапится Auto Backup.
+
+    Намеренных <exclude> нет: всё app-specific — легитимные данные пользователя
+    (тема, избранное wiki, прогресс викторины, настройки читалки), которые ДОЛЖНЫ
+    сохраняться. Кеш-директории исключаются системой по умолчанию — явно указывать
+    их не нужно.
+
+    См. также docs/technical-debt.md — раздел про Auto Backup.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
 </full-backup-content>
