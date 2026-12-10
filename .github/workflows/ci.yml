@@ -1,0 +1,71 @@
+name: CI
+
+# =============================================================================
+# Статический анализ и unit-тесты на PR/push в master.
+#
+# ⚠️  ОГРАНИЧЕНИЕ ПО СБОРКЕ :app (как в publish-rustore.yml)
+# Модуль :app применяет плагин `ru.ok.tracer` и тащит tracer-* зависимости —
+# они резолвятся ТОЛЬКО из внутреннего Nexus VK (nexus.vkteam.ru), которого нет
+# ни на Maven Central, ни на Google (см. settings.gradle.kts: excludeGroup по
+# ru.ok.tracer без useNexus). Поэтому на обычном GitHub-раннере:
+#   - :app:assembleDebug / :app:testDebugUnitTest упадут (unresolved tracer);
+#   - корневой `detekt` и `ktlintCheck` — БЕЗ компиляции :app (проверено dry-run:
+#     в графе detekt нет :app:compile*/:app:ksp*), работают;
+#   - testDebugUnitTest запускается с `-x :app:testDebugUnitTest` — ни один
+#     модуль не зависит от :app (project(":app") не встречается нигде), поэтому
+#     исключение :app полностью убирает резолв tracer.
+# Полная сборка :app (assembleRelease/bundleRelease) — на self-hosted раннере
+# внутри сети VK (см. publish-rustore.yml). Библиотечные модули tracer не
+# используют и собираются на обычном раннере.
+# =============================================================================
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  static-analysis:
+    name: Static analysis (ktlint + detekt)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # ktlintCheck — проверка только по исходникам (без classpath).
+      # detekt — корневая задача с source.setFrom(...) из build.gradle.kts;
+      # работает без type resolution и не компилирует :app → tracer не нужен.
+      - name: Run ktlint + detekt
+        run: ./gradlew ktlintCheck detekt --continue --console=plain
+
+  unit-tests:
+    name: Unit tests (library modules)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # :app:testDebugUnitTest компилирует :app → резолвит ru.ok.tracer из Nexus
+      # (недоступно на GitHub). Исключаем :app; остальные модули tracer не имеют.
+      - name: Run unit tests (excluding :app)
+        run: ./gradlew testDebugUnitTest -x :app:testDebugUnitTest --continue --console=plain
