@@ -1,10 +1,13 @@
 package su.sv.commonarchitecture.data
 
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -66,4 +69,26 @@ class RunCatchingApiRequestTest {
     fun `NetworkError itself is a network error`() {
         assertTrue(NetworkError(RuntimeException()).isNetworkError)
     }
+
+    @Test
+    fun `HttpException is wrapped into HttpError with its status code`() {
+        listOf(401, 404, 500).forEach { code ->
+            val cause = httpException(code)
+
+            val error = runCatchingHttpRequest<Unit> { throw cause }.exceptionOrNull()
+
+            assertTrue("$code must become HttpError", error is HttpError)
+            assertEquals(code, (error as HttpError).code)
+            assertSame(cause, error.cause)
+        }
+    }
+
+    @Test
+    fun `HttpError is not a network error`() {
+        // Сервер ответил (пусть ошибочно) — это не NetworkError.
+        assertFalse(HttpError(503, RuntimeException()).isNetworkError)
+    }
+
+    private fun httpException(code: Int): HttpException =
+        HttpException(Response.error<Any>(code, "".toResponseBody()))
 }

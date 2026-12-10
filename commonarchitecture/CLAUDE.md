@@ -35,6 +35,15 @@ abstract class BaseActivity : AppCompatActivity()
 class NetworkError(cause: Throwable) : Exception(cause)
 ```
 
+### HttpError
+
+Класс HTTP-ошибки (сервер ответил 4xx/5xx). Несёт `code` (HTTP status), по которому UI
+различает 401/404/5xx. В отличие от `NetworkError` — до сервера достучались:
+
+```kotlin
+class HttpError(val code: Int, cause: Throwable) : Exception(cause)
+```
+
 ### runCatchingHttpRequest
 
 Обёртка для API запросов с обработкой ошибок:
@@ -46,7 +55,8 @@ val result = runCatchingHttpRequest {
 
 when {
     result.isSuccess -> { /* Успех */ }
-    result.exception is NetworkError -> { /* Ошибка сети */ }
+    result.exceptionOrNull() is HttpError -> { /* 4xx/5xx: (it as HttpError).code */ }
+    result.exceptionOrNull() is NetworkError -> { /* Нет сети */ }
     else -> { /* Другая ошибка */ }
 }
 ```

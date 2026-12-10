@@ -1,5 +1,6 @@
 package su.sv.commonarchitecture.data
 
+import retrofit2.HttpException
 import timber.log.Timber
 import java.io.IOException
 import java.net.ConnectException
@@ -12,20 +13,20 @@ import java.net.UnknownHostException
  * @param block вызов rest api метода
  * @return
  * - Успех: [R]
- * - Ошибка:
- * отреагировать логикой какой-то.
- * - Ошибка: [NetworkError] - разрыв соединения, не достучались до сервера и тд.
- * - Ошибка: [Exception] - любая другая ошибка
+ * - Ошибка: [HttpError] — сервер ответил с HTTP-кодом ошибки (4xx/5xx); несёт [HttpError.code]
+ *   (401/404/5xx), по которому UI может показать осмысленный текст.
+ * - Ошибка: [NetworkError] — разрыв соединения, не достучались до сервера и т.п.
+ * - Ошибка: [Exception] — любая другая ошибка.
  */
 inline fun <R> runCatchingHttpRequest(block: () -> R): Result<R> {
     return try {
         Result.success(block())
     } catch (e: Throwable) {
         Timber.e(e)
-        if (e.isNetworkError) {
-            Result.failure(NetworkError(e))
-        } else {
-            Result.failure(e)
+        when {
+            e is HttpException -> Result.failure(HttpError(e.code(), e))
+            e.isNetworkError -> Result.failure(NetworkError(e))
+            else -> Result.failure(e)
         }
     }
 }
