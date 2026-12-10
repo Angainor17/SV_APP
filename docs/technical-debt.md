@@ -1,7 +1,7 @@
 # Технический долг SV APP
 
 **Дата создания:** 2026-07-27
-**Последнее обновление:** 2026-12-09
+**Последнее обновление:** 2026-12-10
 
 ---
 
@@ -1299,59 +1299,127 @@ Compose Compiler 2.x.
 |----------|-----|-------------|
 | **News: id обычного поста `"null123"`** | `news/.../GetNewsListUseCase.kt` | `prevId?.toString() + id?.toString()` при `prevId=null` давало `"null123"` → ломало `.distinct()` и stability id. Заменено на `prevId?.toString().orEmpty() + id?.toString().orEmpty()`. Добавлен регрессионный тест `plain post id never contains null literal` + assert `id == "1"` в существующем тесте. |
 | **Timber DebugTree в release** | `app/.../SvApp.kt` + `ReleaseTree.kt` | `Timber.plant(DebugTree())` стоял безусловно — отладочные логи (`Timber.tag("voronin").d(...)`) попадали в Logcat релизного APK. Теперь `if (BuildConfig.DEBUG) DebugTree else ReleaseTree` (ReleaseTree пропускает только WARN/ERROR, остальное drop). |
-| **Неиспользуемые зависимости** | `gradle/libs.versions.toml`, `shpargalki`, `quiz` | Убран `retrofit2-kotlin-coroutines-adapter` (0 ссылок, Retrofit 3 поддерживает suspend нативно) из bundle + version + library; `libs.timber` из shpargalki и quiz (0 ссылок); `libs.androidx.material.icons.extended` из shpargalki (только core-иконки). `bookreader/build.gradle.kts` не трогался — там активная параллельная работа. |
+| **Неиспользуемые зависимости** | `gradle/libs.versions.toml`, `shpargalki`, `quiz` | Убран `retrofit2-kotlin-coroutines-adapter` (0 ссылок, Retrofit 3 поддерживает suspend нативно) из bundle + version + library; `libs.timber` из shpargalki и quiz (0 ссылок в `src`, проверено компиляцией + detekt). Попытка убрать `libs.androidx.material.icons.extended` из shpargalki **откатана**: `material3` не подключает `material-icons-core` транзитивно в этом Compose BOM, и `Icons.Filled.KeyboardArrowUp/Down` (`ShpargalkiRootScreenContent.kt`) перестают резолвиться — зависимость нужна. `bookreader/build.gradle.kts` не трогался — там активная параллельная работа. |
 
-### 🟠 P1: Backup rules — выгрузка книг/прогресса в cloud без исключений
+### ✅ Backup rules — расследование показало отсутствие проблемы (2026-12-10)
 
 **Файлы:** `app/src/main/AndroidManifest.xml` (`allowBackup="true"`),
 `app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`
 
-**Проблема:** оба XML — дефолтные шаблоны с закомментированным TODO-контентом. С
-`allowBackup="true"` скачанные книги, позиция чтения и другие данные пользователя
-автоматически выгружаются в cloud-бекап Google (и D2D-перенос) без исключений. Лишний
-трафик, риск утечки приватных данных и непредсказуемое поведение при restore.
+**Исходная посылка (неверная):** «скачанные книги, позиция чтения и другие данные
+пользователя автоматически выгружаются в cloud-бекап без исключений».
 
-**Решение:** заполнить `<exclude>` для тяжёлых/кэшируемых путей (image_cache, скачанные
-книги, heap dumps) и определить `device-transfer` правила. Либо рассмотреть
-`allowBackup="false"`, если cloud-бекап не нужен.
+**Фактически (после анализа хранилищ):** книги и прогресс чтения лежат **вне**
+app-specific storage → Auto Backup их **не покрывает вовсе**:
+- Книги качаются в public Downloads (`DownloadManager`,
+  `books/BookDownloadRepository.kt`) — внешнее хранилище.
+- Прогресс чтения `{md5}.json` пишется рядом с книгой во внешнем хранилище
+  (`bookreader/Storage.kt`) — не app-specific.
 
-### 🟠 P1: Нет CI на PR/push в master
+Auto Backup реально сохраняет только app-specific: reader-prefs (`bookreader`),
+`fbreader.ui`, DataStore темы (`managers`), `wiki_database` (favorites/history),
+`qa_database` (прогресс викторины), view-mode bookmarks, шрифты `filesDir/Fonts`.
+Это **легитимные пользовательские данные**, которые **должны** бэкапиться.
+`cacheDir/*` (Coil image_cache, OkHttp-кеши, `bug_reports`) исключается системой
+по умолчанию — явно указывать не нужно. Ставить `allowBackup="false"` было бы
+вредно (потеря темы/избранного/прогресса).
 
-**Файл:** `.github/workflows/publish-rustore.yml` — единственный workflow, срабатывает по
-тегу `v*` или `workflow_dispatch`.
+**Сделано:** `allowBackup="true"` оставлен; пустые TODO-шаблоны заменены на
+документированные правила (без `<exclude>` — не нужны, кеши исключаются
+авто-матически) с подробными комментариями о составе бэкапа.
 
-**Проблема:** на PR и push в master не запускается ни сборка, ни detekt/ktlint, ни
-unit-тесты. Регрессии (в т.ч. подобные `"null123"`) ловятся только в ручном релизном цикле.
+### 🟢 P3: Прогресс чтения не бэкапится Auto Backup (UX, отдельная задача)
 
-**Решение:** добавить `ci.yml` на `pull_request`/`push` в master с шагами `detekt`,
-`ktlintCheck`, `:app:assembleDebug`, `testDebugUnitTest` (unit-тесты, без эмулятора — не
-требует self-hosted runner) и покрывает основной регрессионный периметр.
+**Следствие расследования выше:** позиция чтения (`{md5}.json` во внешнем
+хранилище) **не попадает** в cloud-бекап и D2D-перенос. На новом устройстве
+пользователь теряет место чтения каждой книги. Это не утечка данных (как
+считалось ранее), а UX-пробел. Фикс — отдельная архитектурная задача: либо
+перенос прогресса в app-specific storage, либо ручной backup/include. Не блокирует
+релиз, приоритет P3.
 
-### 🟡 P2: HttpException → domain error mapping в RunCatchingApiRequest
+### ✅ CI на PR/push в master (2026-12-10)
 
-**Модуль:** `commonarchitecture` (`RunCatchingApiRequest.kt`)
+**Файл:** `.github/workflows/ci.yml` (новый); ранее единственным workflow был
+`publish-rustore.yml` (срабатывает по тегу `v*` / `workflow_dispatch`).
 
-**Проблема:** сетевые ошибки сворачиваются в generic `Result.failure(Exception)` без
-различения 401/404/5xx/no-network — UI не может показать осмысленный текст ошибки.
+**Решение:** добавлен `ci.yml` на `pull_request`/`push` в master (+ `workflow_dispatch`)
+с двумя job'ами на `ubuntu-latest` (JDK 17 temurin, `gradle/actions/setup-gradle@v4`):
 
-**Статус:** отложено — в `commonarchitecture` идёт активная параллельная работа
-(добавляются тесты `RunCatchingApiRequestTest`). Брать после завершения той задачи.
+1. **static-analysis** — `./gradlew ktlintCheck detekt --continue`. Корневой `detekt`
+   (с `source.setFrom(...)` из `build.gradle.kts`) работает **без type resolution** —
+   проверено dry-run: в графе задачи нет `:app:compile*`/`:app:ksp*`, т.е. tracer не
+   резолвится. `ktlintCheck` — только по исходникам.
+2. **unit-tests** — `./gradlew testDebugUnitTest -x :app:testDebugUnitTest --continue`.
 
-**Решение:** маппить `HttpException` по `code()` в sealed `ApiError` и отдавать из
-`RunCatchingApiRequest` `Result.failure(ApiError.NotFound/Unauthorized/Server/Network)`.
+**Ограничение `:app` (как в `publish-rustore.yml`):** модуль `:app` применяет плагин
+`ru.ok.tracer` и тащит `tracer-*`, которые резолвятся только из внутреннего Nexus VK
+(`nexus.vkteam.ru`, см. `settings.gradle.kts` → `excludeGroup("ru.ok.tracer")` без
+`useNexus`). На GitHub-раннере `:app:assembleDebug`/`:app:testDebugUnitTest` упадут.
+Поэтому `:app:testDebugUnitTest` исключён через `-x`; ни один модуль не зависит от
+`:app` (`project(":app")` не встречается в `build.gradle.kts`), так что исключение
+полностью убирает резолв tracer. Полная сборка `:app` остаётся на self-hosted раннере
+внутри сети VK. Библиотечные модули tracer не используют и проходят CI на обычном раннере.
 
-### 🟡 P2: Detekt — покрытие правил и baseline
+### ✅ HttpException → domain error mapping в RunCatchingApiRequest (2026-12-10)
 
-**Файл:** `config/detekt/detekt.yml`
+**Модуль:** `commonarchitecture` (`RunCatchingApiRequest.kt`, `HttpError.kt`, `NetworkError.kt`)
 
-**Проблема:** включён базовый набор; часть правил (MagicNumber, ReturnCount, LongMethod в
-non-Compose, PotentialBug/Correctness) не настроены. Нет baseline, поэтому новые нарушения
-смешиваются с историческими.
+**Проблема:** `retrofit2.HttpException` (4xx/5xx) сворачивался в generic
+`Result.failure(Exception)` без различения кодов — UI не мог показать осмысленный
+текст ошибки. (`NetworkError` для no-network уже был.)
 
-**Решение:** расширить конфиг, прогнать `detektBaseline` для фиксации исторических,
-далее fail-fast на новые.
+**Сделано:** добавлен domain-класс `HttpError(code: Int, cause: Throwable)` (sibling
+`NetworkError`, та же package `su.sv.commonarchitecture.data`). В `runCatchingHttpRequest`
+ветка `e is HttpException -> Result.failure(HttpError(e.code(), e))` стоит **первой**
+в `when` — до эвристики `isNetworkError` (HttpException = «сервер ответил», не сеть).
+Порядок safe: существующие тесты NetworkError/IOException не ломаются (HttpException ≠
+IOException-семья), 0 ссылок на `HttpException` в consumer'ах (grep) — behavior change
+незаметен.
 
-### 🟡 P2: R8 full mode + Modo keep rules
+Выбран плоский `HttpError(code)` вместо предложенного sealed `ApiError.NotFound/...`:
+consumer'ы (`qa/QaRepositoryImpl`, `books/RemoteBooksRepo`, `api/NewsRepo`) сейчас **не
+различают** типы ошибок вообще (даже `NetworkError` никем не проверяется) — taxonomy
+преждевременна (YAGNI). Плоский `code` lets UI различать `401/404/5xx` через
+`(e as? HttpError)?.code` без фиксации enum'а.
+
+**Тесты:** `RunCatchingApiRequestTest` — +2 теста (`HttpException → HttpError` для
+401/404/500, `HttpError !is network error`); 8 тестов всего, green. Consumer-модули
+`:qa`/`:books`/`:api` компилируются, `:qa:testDebugUnitTest` green.
+
+**Осталось (отдельная задача):** adoption в UI/ViewModel — отличать `HttpError`/`NetworkError`
+и показывать осмысленный текст (401 → «требуется вход», 404 → «не найдено», no-network →
+«нет сети»). Сейчас mapping доступен, но никем не потребляется.
+
+### ✅ Detekt — конфиг уже хорошо настроен, baseline не нужен (2026-12-10)
+
+**Файл:** `config/detekt/detekt.yml` (66 строк), `build.gradle.kts`
+
+**Проверка:** `./gradlew detekt` — **0 findings** на 13 102 lloc / 249 файлов / 369 классов.
+Код чист под текущим конфигом.
+
+**Finding переоценён:** утверждение «MagicNumber, ReturnCount, LongMethod не настроены»
+неточно — все три сконфигурированы:
+- `MagicNumber: active: false` — **намеренно** отключен (верно для Compose: dp/цвета/идентификаторы
+  — легитимные «магические числа»; включение даст лавину шума).
+- `ReturnCount: max: 4, excludeReturnFromLambda: true` — настроен.
+- `LongMethod: allowedLines: 60, ignoreAnnotated: [Composable]` — настроен с Compose-исключением.
+- `CyclomaticComplexMethod: 20, ignoreAnnotated: [Composable]`, `LongParameterList: 8`,
+  `ComplexCondition: 5`, `MaxLineLength: 120 (ignore Composable)`, `FunctionNaming (ignore Composable)`,
+  `TooGenericExceptionThrown` (бан RuntimeException/Exception/Throwable/Error) — всё настроено.
+Конфиг грамотно адаптирован под Compose-проект (`ignoreAnnotated: [Composable]` повсюду).
+
+**Baseline не нужен:** при 0 findings замораживать нечего — любое нарушение уже «новое» и
+видно. `detektBaseline`-задача существует, но генерировать пустой baseline бессмысленно.
+Baseline станет полезен, только если расширять конфиг агрессивными правилами (что рискованно:
+MagicNumber/ForbiddenImport дадут сотни нарушений → огромный baseline → правила фактически
+декоративны).
+
+**Minor optional follow-up:** ruleset `potential-bugs` / `correctness` не настроен явно —
+использует дефолты detekt 2.0.0-alpha.6. При 0 findings текущее состояние достаточно; явное
+включение конкретных правил (например `HasPlatformType`, `UnreachableCode`) — по мере
+потребности, с проверкой, что не лавина.
+
+### 🟡 P2: R8 full mode + Modo keep rules (validate at release)
 
 **Файлы:** `gradle.properties` (`android.r8.strictFullModeForKeepRules=false` — compat mode),
 `app/proguard-rules.pro`
@@ -1360,20 +1428,46 @@ non-Compose, PotentialBug/Correctness) не настроены. Нет baseline,
 для Modo (`Screen`, `@Parcelize` params) и других reflection-зависимых компонентов. Переход
 на full mode без этих правил рисканёт стрипнуть нужные классы в release.
 
+**Верификация (2026-12-10):**
+- `proguard-rules.pro` **надёжен** для reflection-тяжёлых частей: Gson (`TypeToken`
+  allowobfuscation/allowshrinking, `@SerializedName` поля keep), Retrofit (`Call`/`Response` +
+  `kotlin.coroutines.Continuation` keep), `-keepattributes Signature`/`*Annotation*`,
+  `-dontwarn ru.ok.tracer.**`. Modo-специфичных keep'ов нет.
+- **Modo 0.12.0 не поставляет consumer ProGuard-rules** (jar `com.github.terrakok:modo-compose`
+  без `META-INF/proguard`) — Modo не самозащищён через consumer rules. Однако `Screen`-подклассы
+  app-defined и прямо референсируются в коде (R8 keep'ит), `@Parcelize`-код генерируется
+  Kotlin-плагином и keep'ится ссылками Android-framework. Вероятно safe, но без release-сборки
+  + runtime smoke-теста не подтверждено.
+
 **Решение:** валидировать release под `android.r8.strictFullModeForKeepRules=true` (dev
-сборка), добавить недостающие `-keep` правила, прогнать smoke-тесты экранов.
+сборка, `local.properties` → `useNexus=true` для резолва tracer), при необходимости добавить
+Modo `-keep` (например `Screen`-подклассы / `@Parcelize` CREATOR), прогнать smoke-тесты
+экранов (навигация Modo, restore из bundle). Без release-сборки не выполнить — остаётся
+на self-hosted VK-раннере.
 
-### 🟡 P2: hiltViewModel — deprecated импорт
+### ✅ hiltViewModel — импорт уже корректный (проверено 2026-12-10)
 
-**Файлы:** `ARCHITECTURE.md`, `bookreader/.../ReaderContent.kt` (по данным session-summary
-остался deprecated импорт), возможно другие экраны.
+**Файлы:** 24 `.kt`-файла в `app`, `bookreader`, `books`, `bugreport`, `info`, `main`,
+`news`, `quiz`, `shpargalki`, `wiki`; `ARCHITECTURE.md`.
 
-**Проблема:** `androidx.hilt.navigation.compose.hiltViewModel` deprecated в пользу
-`androidx.lifecycle.viewmodel.compose.hiltViewModel`. В `ARCHITECTURE.md` примеры используют
-старый импорт, что закрепляет неверное направление для новых экранов.
+**Контекст (важная инверсия API):** в `hilt-navigation-compose:1.4.0` (см.
+`gradle/libs.versions.toml`) актуальный пакет — **`androidx.hilt.lifecycle.viewmodel.compose`**,
+а `androidx.hilt.navigation.compose.hiltViewModel` помечен `@Deprecated` с сообщением
+«Moved to package: androidx.hilt.lifecycle.viewmodel.compose». Это инверсия истории
+Hilt до 1.4 (где `hilt-lifecycle-viewmodel` был удалён, а `navigation.compose` был
+замене). Миграция 2026-12-01 (`docs/deprecated-cleanup-2026-12.md`, коммит `d925883e`)
+выполнена в правильном направлении `navigation.compose → lifecycle.viewmodel.compose`.
 
-**Решение:** обновить импорты в коде и примеры в `ARCHITECTURE.md`; сверить с
-`docs/deprecated-cleanup-2026-12.md`.
+**Проверено (2026-12-10):** все 24 `.kt`-файла используют `lifecycle.viewmodel.compose` —
+0 файлов с deprecated `navigation.compose` (grep по `--include="*.kt"`). Компиляция
+`:main:compileDebugKotlin`/`:app:compileDebugKotlin` — **без** hilt deprecation-предупреждений.
+`ARCHITECTURE.md:146` содержит только call-site `hiltViewModel()` без deprecated импорта.
+Действий не требуется.
+
+**Предупреждение для будущей работы:** не мигрировать `lifecycle.viewmodel.compose` →
+`navigation.compose` (это внесёт deprecation-предупреждения — проверено попыткой и
+откатом). Корректное направление — `lifecycle.viewmodel.compose`, пока зависимость
+остаётся `hilt-navigation-compose:1.4.0`.
 
 ### 🟢 P3: minSdk 24 → 26
 
