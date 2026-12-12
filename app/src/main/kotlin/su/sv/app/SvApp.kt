@@ -52,6 +52,7 @@ class SvApp :
             context = this,
             appId = BuildConfig.RUSTORE_REMOTE_CONFIG_APP_ID,
             appVersion = BuildConfig.VERSION_NAME,
+            isDebug = BuildConfig.DEBUG,
         )
     }
 

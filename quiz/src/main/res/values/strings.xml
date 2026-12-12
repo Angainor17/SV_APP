@@ -10,6 +10,8 @@
     <string name="quiz_new_quizzes">Новые квизы</string>
     <string name="quiz_themes">Темы</string>
     <string name="quiz_new_badge">Новое</string>
+    <string name="quiz_in_progress_badge">В процессе · %1$d / %2$d</string>
+    <string name="quiz_completed_badge">🏆 %1$d%%</string>
     <plurals name="quiz_question_count">
         <item quantity="one">%1$d вопрос</item>
         <item quantity="few">%1$d вопроса</item>

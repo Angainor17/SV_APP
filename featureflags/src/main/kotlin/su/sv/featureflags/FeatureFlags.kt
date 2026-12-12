@@ -41,6 +41,13 @@ object FeatureFlags {
 
     private const val UPDATE_INTERVAL_MINUTES = 15
 
+    /**
+     * Debug-переопределение: в debug-сборке квиз принудительно включён,
+     * чтобы фичу можно было тестировать без RuStore Remote Config.
+     * В release остаётся false — поведение не меняется.
+     */
+    private var debugMode: Boolean = false
+
     private val _flags = MutableStateFlow(Flags())
     val flags: StateFlow<Flags> = _flags.asStateFlow()
 
@@ -48,7 +55,12 @@ object FeatureFlags {
      * Инициализирует SDK и запускает первую загрузку конфига.
      * Безопасно вызывать один раз из `Application.onCreate()`.
      */
-    fun init(context: Context, appId: String, appVersion: String) {
+    fun init(context: Context, appId: String, appVersion: String, isDebug: Boolean = false) {
+        debugMode = isDebug
+        // В debug-сборке квиз включён сразу, не дожидаясь Remote Config.
+        if (isDebug) {
+            _flags.value = Flags(quizEnabled = true)
+        }
         if (appId.isBlank()) {
             Timber.d("FeatureFlags: appId пуст — Remote Config отключён")
             return
@@ -80,7 +92,7 @@ object FeatureFlags {
     private fun RemoteConfig.toFlags(): Flags =
         Flags(
             shpargalkiEnabled = booleanOrFalse(KEY_SHPARGALKI),
-            quizEnabled = booleanOrFalse(KEY_QUIZ),
+            quizEnabled = booleanOrFalse(KEY_QUIZ) || debugMode,
         )
 
     private fun RemoteConfig.booleanOrFalse(key: String): Boolean =

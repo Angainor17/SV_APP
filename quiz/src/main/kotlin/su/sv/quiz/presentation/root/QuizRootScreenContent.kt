@@ -36,6 +36,8 @@ import su.sv.commonui.ui.components.FullScreenError
 import su.sv.commonui.ui.components.FullScreenLoading
 import su.sv.quiz.R
 import su.sv.quiz.domain.model.Quiz
+import su.sv.quiz.domain.model.QuizProgress
+import su.sv.quiz.domain.model.QuizResult
 import su.sv.quiz.domain.model.QuizTheme
 import su.sv.quiz.presentation.detail.QuizDetailScreen
 import su.sv.quiz.presentation.submit.SubmitQuestionScreen
@@ -83,6 +85,8 @@ fun QuizRootScreenContent(modifier: Modifier = Modifier) {
                 is QuizRootState.Content -> QuizRootContent(
                     themes = current.themes,
                     newQuizzes = current.newQuizzes,
+                    progress = current.progress,
+                    results = current.results,
                     onThemeClick = { theme ->
                         stackNavigation.forward(
                             QuizThemeScreen(themeId = theme.id, themeName = theme.name)
@@ -104,6 +108,8 @@ fun QuizRootScreenContent(modifier: Modifier = Modifier) {
 private fun QuizRootContent(
     themes: List<QuizTheme>,
     newQuizzes: List<Quiz>,
+    progress: Map<String, QuizProgress>,
+    results: Map<String, QuizResult>,
     onThemeClick: (QuizTheme) -> Unit,
     onQuizClick: (Quiz) -> Unit,
 ) {
@@ -123,6 +129,8 @@ private fun QuizRootContent(
                     quiz = quiz,
                     isNew = true,
                     onClick = { onQuizClick(quiz) },
+                    progress = progress[quiz.id],
+                    bestResult = results[quiz.id],
                     modifier = Modifier.padding(bottom = dimensions.itemSpacingMedium),
                 )
             }

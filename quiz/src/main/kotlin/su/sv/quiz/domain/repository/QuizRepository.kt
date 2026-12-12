@@ -1,14 +1,19 @@
 package su.sv.quiz.domain.repository
 
+import kotlinx.coroutines.flow.Flow
 import su.sv.quiz.domain.model.Quiz
+import su.sv.quiz.domain.model.QuizProgress
 import su.sv.quiz.domain.model.QuizResult
+import su.sv.quiz.domain.model.QuizState
 import su.sv.quiz.domain.model.QuizTheme
 
 /**
  * Репозиторий квизов.
  *
  * Единственная точка доступа презентационного слоя к данным квизов.
- * Сейчас данные отдаёт мок-источник (см. data/source), позже — реальный API.
+ * Контент квизов отдаёт [su.sv.quiz.data.source.QuizDataSource] (API svremya.su);
+ * прогресс прохождений и лучшие результаты персистит
+ * [su.sv.quiz.data.storage.QuizStateStorage] (DataStore).
  */
 interface QuizRepository {
 
@@ -29,4 +34,13 @@ interface QuizRepository {
 
     /** Сохранить результат прохождения (хранится лучший результат по квизу). */
     suspend fun saveResult(result: QuizResult): Result<Unit>
+
+    /** Горячий поток персистентного состояния (незавершённые прохождения + лучшие результаты). */
+    fun getQuizStateFlow(): Flow<QuizState>
+
+    /** Сохранить/обновить прогресс прохождения квиза. */
+    suspend fun saveProgress(progress: QuizProgress): Result<Unit>
+
+    /** Удалить прогресс прохождения квиза (при завершении). */
+    suspend fun clearProgress(quizId: String): Result<Unit>
 }

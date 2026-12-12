@@ -18,12 +18,20 @@ import androidx.compose.ui.res.stringResource
 import su.sv.commonui.theme.LocalAppDimensions
 import su.sv.quiz.R
 import su.sv.quiz.domain.model.Quiz
+import su.sv.quiz.domain.model.QuizProgress
+import su.sv.quiz.domain.model.QuizResult
 
 /**
  * Карточка квиза в списках (корневой экран, экран темы).
  *
+ * Метки статуса (взаимоисключающие по приоритету):
+ * 1. [progress] с ≥1 ответом → «В процессе · X / Y» (активное прохождение приоритетнее);
+ * 2. иначе [bestResult] → «🏆 %» (ранее полностью пройден).
+ *
  * @param quiz квиз
  * @param isNew показывать ли бейдж «Новое»
+ * @param progress незавершённое прохождение (опционально)
+ * @param bestResult лучший результат (опционально)
  * @param onClick обработчик клика
  */
 @Composable
@@ -32,6 +40,8 @@ fun QuizCard(
     isNew: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    progress: QuizProgress? = null,
+    bestResult: QuizResult? = null,
 ) {
     val dimensions = LocalAppDimensions.current
 
@@ -60,6 +70,18 @@ fun QuizCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            val inProgress = progress != null && progress.answers.isNotEmpty()
+            if (inProgress) {
+                Spacer(modifier = Modifier.height(dimensions.itemSpacingSmall))
+                ProgressBadge(
+                    answered = progress.answers.size,
+                    total = progress.totalQuestions.coerceAtLeast(quiz.questions.size),
+                )
+            } else if (bestResult != null) {
+                Spacer(modifier = Modifier.height(dimensions.itemSpacingSmall))
+                CompletedBadge(percentage = bestResult.percentage)
+            }
         }
     }
 }
@@ -79,6 +101,52 @@ private fun NewBadge() {
             text = stringResource(R.string.quiz_new_badge),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(
+                horizontal = dimensions.itemSpacingSmall,
+                vertical = dimensions.itemSpacingSmall,
+            ),
+        )
+    }
+}
+
+/**
+ * Бейдж «В процессе · X / Y» для начатого, но не завершённого квиза.
+ */
+@Composable
+private fun ProgressBadge(answered: Int, total: Int) {
+    val dimensions = LocalAppDimensions.current
+
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Text(
+            text = stringResource(R.string.quiz_in_progress_badge, answered, total),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(
+                horizontal = dimensions.itemSpacingSmall,
+                vertical = dimensions.itemSpacingSmall,
+            ),
+        )
+    }
+}
+
+/**
+ * Бейдж «🏆 %» для ранее полностью пройденного квиза (лучший результат).
+ */
+@Composable
+private fun CompletedBadge(percentage: Int) {
+    val dimensions = LocalAppDimensions.current
+
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+    ) {
+        Text(
+            text = stringResource(R.string.quiz_completed_badge, percentage),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.padding(
                 horizontal = dimensions.itemSpacingSmall,
                 vertical = dimensions.itemSpacingSmall,

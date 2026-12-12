@@ -1,26 +1,29 @@
 package su.sv.quiz.data.repository
 
+import kotlinx.coroutines.flow.Flow
 import su.sv.quiz.data.source.QuizDataSource
+import su.sv.quiz.data.storage.QuizStateStorage
 import su.sv.quiz.domain.model.Quiz
+import su.sv.quiz.domain.model.QuizProgress
 import su.sv.quiz.domain.model.QuizResult
+import su.sv.quiz.domain.model.QuizState
 import su.sv.quiz.domain.model.QuizTheme
 import su.sv.quiz.domain.repository.QuizRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Реализация [QuizRepository] на основе [QuizDataSource].
+ * Реализация [QuizRepository].
  *
- * История прохождений хранится в памяти (лучший результат по каждому квизу).
- * Позже будет заменена на Room-базу (см. ТЗ, раздел «Кеширование»).
+ * Контент квизов — через [QuizDataSource] (API svremya.su).
+ * Прогресс прохождений и лучшие результаты — через [QuizStateStorage] (DataStore),
+ * состояние переживает рестарт приложения.
  */
 @Singleton
 class QuizRepositoryImpl @Inject constructor(
     private val dataSource: QuizDataSource,
+    private val storage: QuizStateStorage,
 ) : QuizRepository {
-
-    /** Лучшие результаты по квизам (in-memory, до появления Room). */
-    private val bestResults = mutableMapOf<String, QuizResult>()
 
     override suspend fun getThemes(): Result<List<QuizTheme>> = runCatching {
         val themes = dataSource.getThemes()
@@ -46,14 +49,21 @@ class QuizRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getHistory(): Result<List<QuizResult>> = runCatching {
-        bestResults.values.sortedByDescending { it.completedAtEpochMillis }
+        storage.snapshot().results.values.sortedByDescending { it.completedAtEpochMillis }
     }
 
     override suspend fun saveResult(result: QuizResult): Result<Unit> = runCatching {
-        val existing = bestResults[result.quizId]
-        if (existing == null || result.percentage > existing.percentage) {
-            bestResults[result.quizId] = result
-        }
+        storage.saveResult(result)
+    }
+
+    override fun getQuizStateFlow(): Flow<QuizState> = storage.stateFlow
+
+    override suspend fun saveProgress(progress: QuizProgress): Result<Unit> = runCatching {
+        storage.saveProgress(progress)
+    }
+
+    override suspend fun clearProgress(quizId: String): Result<Unit> = runCatching {
+        storage.clearProgress(quizId)
     }
 
     private companion object {

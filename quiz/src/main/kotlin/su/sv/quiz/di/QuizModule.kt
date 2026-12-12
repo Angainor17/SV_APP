@@ -24,10 +24,10 @@ abstract class QuizModule {
 
         /**
          * Переключатель источника данных.
-         * true  — мок-данные с искусственной задержкой (текущий режим);
-         * false — реальный API (будет реализовано позже).
+         * true  — мок-данные с искусственной задержкой;
+         * false — реальный API: квизы читаются с svremya.su (страницы `Quiz:`).
          */
-        private const val USE_MOCK_DATA_SOURCE = true
+        private const val USE_MOCK_DATA_SOURCE = false
 
         @Provides
         @Singleton

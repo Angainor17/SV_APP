@@ -79,6 +79,8 @@ fun QuizThemeScreenContent(
                             onClick = {
                                 stackNavigation.forward(QuizDetailScreen(quizId = quiz.id))
                             },
+                            progress = current.progress[quiz.id],
+                            bestResult = current.results[quiz.id],
                             modifier = Modifier.padding(bottom = dimensions.itemSpacingMedium),
                         )
                     }

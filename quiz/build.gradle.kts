@@ -52,6 +52,15 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    // API — Retrofit + Gson для чтения квизов с svremya.su (страницы `Quiz:`)
+    implementation(libs.bundles.retrofit)
+
+    // Persistent state — прогресс прохождений и лучшие результаты квизов (DataStore)
+    implementation(libs.androidx.datastore.preferences)
+
+    // Logging
+    implementation(libs.timber)
+
     // ========== Test ==========
     testImplementation(libs.bundles.test)
 }
