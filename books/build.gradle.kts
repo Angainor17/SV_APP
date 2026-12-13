@@ -63,4 +63,7 @@ dependencies {
 
     // Network
     implementation(libs.bundles.retrofit)
+
+    // ========== Test ==========
+    testImplementation(libs.bundles.test)
 }

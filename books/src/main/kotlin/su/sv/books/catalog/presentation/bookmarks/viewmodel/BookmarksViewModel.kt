@@ -95,7 +95,7 @@ class BookmarksViewModel @Inject constructor(
             }
 
             BookmarksAction.LoadData -> {
-                Timber.tag("voronin2").d("LoadData action received")
+                Timber.d("LoadData action received")
                 viewModelScope.launch {
                     initialViewModeLoaded.await()
                     if (currentViewMode == NotesViewMode.BY_BOOK) {
@@ -206,19 +206,19 @@ class BookmarksViewModel @Inject constructor(
 
     private fun loadNotes() {
         viewModelScope.launch {
-            Timber.tag("voronin2").d("loadNotes: START")
+            Timber.d("loadNotes: START")
             _state.value = UiBookmarksState.Loading
 
             getAllNotesUseCase.execute().fold(
                 onSuccess = { notes ->
-                    Timber.tag("voronin2").d("loadNotes: got ${notes.size} notes")
+                    Timber.d("loadNotes: got ${notes.size} notes")
                     val uiNotes = mapper.mapNotes(notes)
-                    Timber.tag("voronin2").d("loadNotes: mapped to ${uiNotes.size} uiNotes")
+                    Timber.d("loadNotes: mapped to ${uiNotes.size} uiNotes")
                     if (uiNotes.isEmpty()) {
-                        Timber.tag("voronin2").d("loadNotes: state -> Empty")
+                        Timber.d("loadNotes: state -> Empty")
                         _state.value = UiBookmarksState.Empty
                     } else {
-                        Timber.tag("voronin2").d("loadNotes: state -> NotesList")
+                        Timber.d("loadNotes: state -> NotesList")
                         _state.value = UiBookmarksState.NotesList(
                             notes = uiNotes,
                             viewMode = currentViewMode
@@ -226,7 +226,7 @@ class BookmarksViewModel @Inject constructor(
                     }
                 },
                 onFailure = { error ->
-                    Timber.tag("voronin2").e(error, "loadNotes: FAILED")
+                    Timber.e(error, "loadNotes: FAILED")
                     _state.value = UiBookmarksState.Error(
                         resourcesRepository.getString(R.string.books_error_loading)
                     )
@@ -237,24 +237,24 @@ class BookmarksViewModel @Inject constructor(
 
     private fun loadBooks() {
         viewModelScope.launch {
-            Timber.tag("voronin2").d("loadBooks: START")
+            Timber.d("loadBooks: START")
             _state.value = UiBookmarksState.Loading
 
             getBooksWithNotesUseCase.execute().fold(
                 onSuccess = { books ->
-                    Timber.tag("voronin2").d("loadBooks: got ${books.size} books")
+                    Timber.d("loadBooks: got ${books.size} books")
                     val uiBooks = mapper.mapBooksWithNotes(books)
-                    Timber.tag("voronin2").d("loadBooks: mapped to ${uiBooks.size} uiBooks")
+                    Timber.d("loadBooks: mapped to ${uiBooks.size} uiBooks")
                     if (uiBooks.isEmpty()) {
-                        Timber.tag("voronin2").d("loadBooks: state -> Empty")
+                        Timber.d("loadBooks: state -> Empty")
                         _state.value = UiBookmarksState.Empty
                     } else {
-                        Timber.tag("voronin2").d("loadBooks: state -> BooksList")
+                        Timber.d("loadBooks: state -> BooksList")
                         _state.value = UiBookmarksState.BooksList(books = uiBooks)
                     }
                 },
                 onFailure = { error ->
-                    Timber.tag("voronin2").e(error, "loadBooks: FAILED")
+                    Timber.e(error, "loadBooks: FAILED")
                     _state.value = UiBookmarksState.Error(
                         resourcesRepository.getString(R.string.books_error_loading)
                     )
@@ -265,31 +265,31 @@ class BookmarksViewModel @Inject constructor(
 
     private fun loadNotesForBook(bookId: String) {
         viewModelScope.launch {
-            Timber.tag("voronin2").d("loadNotesForBook: START, bookId=$bookId")
+            Timber.d("loadNotesForBook: START, bookId=$bookId")
             _state.value = UiBookmarksState.Loading
 
             // Сначала получаем книгу
             val booksResult = getBooksWithNotesUseCase.execute()
             val book = booksResult.getOrNull()?.find { it.bookId == bookId }
-            Timber.tag("voronin2").d("loadNotesForBook: book found = ${book != null}")
+            Timber.d("loadNotesForBook: book found = ${book != null}")
 
             getNotesForBookUseCase.execute(bookId).fold(
                 onSuccess = { notes ->
-                    Timber.tag("voronin2").d("loadNotesForBook: got ${notes.size} notes")
+                    Timber.d("loadNotesForBook: got ${notes.size} notes")
                     val uiNotes = mapper.mapNotes(notes)
                     if (book != null) {
-                        Timber.tag("voronin2").d("loadNotesForBook: state -> BookNotes")
+                        Timber.d("loadNotesForBook: state -> BookNotes")
                         _state.value = UiBookmarksState.BookNotes(
                             book = mapper.mapBookWithNotes(book),
                             notes = uiNotes
                         )
                     } else {
-                        Timber.tag("voronin2").d("loadNotesForBook: state -> NotesList")
+                        Timber.d("loadNotesForBook: state -> NotesList")
                         _state.value = UiBookmarksState.NotesList(notes = uiNotes)
                     }
                 },
                 onFailure = { error ->
-                    Timber.tag("voronin2").e(error, "loadNotesForBook: FAILED")
+                    Timber.e(error, "loadNotesForBook: FAILED")
                     _state.value = UiBookmarksState.Error(
                         resourcesRepository.getString(R.string.books_error_loading)
                     )

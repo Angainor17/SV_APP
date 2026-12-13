@@ -126,16 +126,14 @@ abstract class PluginPage {
      */
     fun scale(w: Int, h: Int) {
         val ratio = w / pageBox!!.w.toDouble()
-        Timber.tag("voronin")
-            .d("PluginPage.scale() w=$w h=$h oldRatio=${this.ratio} newRatio=$ratio pageBox=${pageBox!!.w}x${pageBox!!.h} hh=$hh")
+        Timber.d("PluginPage.scale() w=$w h=$h oldRatio=${this.ratio} newRatio=$ratio pageBox=${pageBox!!.w}x${pageBox!!.h} hh=$hh")
         this.hh *= ratio
         this.ratio *= ratio
         pageBox!!.w = w
         pageBox!!.h = (pageBox!!.h * ratio).toInt()
         pageOffset = (pageOffset * ratio).toInt()
         dpi = (dpi * ratio).toInt()
-        Timber.tag("voronin")
-            .d("PluginPage.scale() result: pageBox=${pageBox!!.w}x${pageBox!!.h} hh=$hh ratio=${this.ratio}")
+        Timber.d("PluginPage.scale() result: pageBox=${pageBox!!.w}x${pageBox!!.h} hh=$hh ratio=${this.ratio}")
     }
 
     /**
@@ -147,8 +145,7 @@ abstract class PluginPage {
         render.x = 0
         render.w = pageBox!!.w
 
-        Timber.tag("voronin")
-            .d("PluginPage.renderRect() pageOffset=$pageOffset hh=$hh pageBox=${pageBox!!.w}x${pageBox!!.h} ratio=$ratio w=$w h=$h")
+        Timber.d("PluginPage.renderRect() pageOffset=$pageOffset hh=$hh pageBox=${pageBox!!.w}x${pageBox!!.h} ratio=$ratio w=$w h=$h")
 
         if (pageOffset < 0) { // показываем пустое пространство в начале
             val tail = (pageBox!!.h - pageOffset - hh).toInt() // хвост для обрезки снизу
@@ -160,13 +157,12 @@ abstract class PluginPage {
                 render.y = tail
             }
             render.dst = android.graphics.Rect(0, (-pageOffset / ratio).toInt(), w, h)
-            Timber.tag("voronin").d("PluginPage.renderRect() case1: pageOffset<0 dst=${render.dst}")
+            Timber.d("PluginPage.renderRect() case1: pageOffset<0 dst=${render.dst}")
         } else if (pageOffset == 0 && hh > pageBox!!.h) {  // показываем по центру по вертикали
             val t = ((hh - pageBox!!.h) / ratio / 2).toInt()
             render.h = pageBox!!.h
             render.dst = android.graphics.Rect(0, t, w, h - t)
-            Timber.tag("voronin")
-                .d("PluginPage.renderRect() case2: centered t=$t dst=${render.dst}")
+            Timber.d("PluginPage.renderRect() case2: centered t=$t dst=${render.dst}")
         } else {
             render.h = hh.toInt()
             render.y = pageBox!!.h - render.h - pageOffset - 1
@@ -176,7 +172,7 @@ abstract class PluginPage {
                 render.y = 0
             }
             render.dst = android.graphics.Rect(0, 0, w, h)
-            Timber.tag("voronin").d("PluginPage.renderRect() case3: normal dst=${render.dst}")
+            Timber.d("PluginPage.renderRect() case3: normal dst=${render.dst}")
         }
 
         render.src = android.graphics.Rect(0, 0, render.w, render.h)

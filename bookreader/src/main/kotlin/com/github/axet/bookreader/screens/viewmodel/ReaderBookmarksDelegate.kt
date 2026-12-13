@@ -72,11 +72,9 @@ class ReaderBookmarksDelegate(
     fun add(bookmark: Bookmark) {
         val book = getCurrentBook() ?: return
 
-        Timber.tag("voronin2").d("========== СОЗДАНИЕ ЗАМЕТКИ ==========")
-        Timber.tag("voronin2")
-            .d("start: paragraph=${bookmark.start!!.paragraphIndex}, element=${bookmark.start!!.elementIndex}")
-        Timber.tag("voronin2")
-            .d("end: paragraph=${bookmark.end!!.paragraphIndex}, element=${bookmark.end!!.elementIndex}")
+        Timber.d("========== СОЗДАНИЕ ЗАМЕТКИ ==========")
+        Timber.d("start: paragraph=${bookmark.start!!.paragraphIndex}, element=${bookmark.start!!.elementIndex}")
+        Timber.d("end: paragraph=${bookmark.end!!.paragraphIndex}, element=${bookmark.end!!.elementIndex}")
 
         bookmark.coverUrl = book.info?.coverUrl
         bookmark.bookFileUri = book.url?.toString()
@@ -130,8 +128,7 @@ class ReaderBookmarksDelegate(
         val fbookBookmarks = getFBReaderView()?.book?.info?.bookmarks ?: return
         if (fbookBookmarks.isEmpty()) return
 
-        Timber.tag("voronin2")
-            .d("=== migrateBookmarksContext START: ${fbookBookmarks.size} bookmarks ===")
+        Timber.d("=== migrateBookmarksContext START: ${fbookBookmarks.size} bookmarks ===")
         var needSave = false
 
         fbookBookmarks.forEach { bm ->
@@ -144,7 +141,7 @@ class ReaderBookmarksDelegate(
                     needSave = true
                 }
             } catch (e: Exception) {
-                Timber.tag("voronin2").e(e, "Error migrating bookmark context")
+                Timber.e(e, "Error migrating bookmark context")
             }
         }
 
@@ -153,14 +150,14 @@ class ReaderBookmarksDelegate(
             getStorage().save(book)
             getFBReaderView()?.bookmarksUpdate()
         }
-        Timber.tag("voronin2").d("=== migrateBookmarksContext END ===")
+        Timber.d("=== migrateBookmarksContext END ===")
     }
 
     private fun extractSentenceContext(bookmark: Bookmark): Pair<String?, String?>? {
         return try {
             getFBReaderView()?.extractSentenceContext(bookmark)
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "Error extracting sentence context")
+            Timber.e(e, "Error extracting sentence context")
             null
         }
     }

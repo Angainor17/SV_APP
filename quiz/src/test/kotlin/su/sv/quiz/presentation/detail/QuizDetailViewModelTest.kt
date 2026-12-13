@@ -2,7 +2,9 @@ package su.sv.quiz.presentation.detail
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,9 +14,14 @@ import org.junit.Rule
 import org.junit.Test
 import su.sv.quiz.domain.model.Quiz
 import su.sv.quiz.domain.model.QuizAnswer
+import su.sv.quiz.domain.model.QuizProgress
 import su.sv.quiz.domain.model.QuizQuestion
 import su.sv.quiz.domain.model.QuizResult
+import su.sv.quiz.domain.model.QuizState
+import su.sv.quiz.domain.usecase.ClearQuizProgressUseCase
+import su.sv.quiz.domain.usecase.GetQuizStateFlowUseCase
 import su.sv.quiz.domain.usecase.GetQuizUseCase
+import su.sv.quiz.domain.usecase.SaveQuizProgressUseCase
 import su.sv.quiz.domain.usecase.SaveQuizResultUseCase
 import su.sv.quiz.testutil.MainDispatcherRule
 
@@ -28,6 +35,14 @@ class QuizDetailViewModelTest {
 
     private val getQuiz: GetQuizUseCase = mockk()
     private val saveResult: SaveQuizResultUseCase = mockk(relaxed = true)
+    private val saveProgress: SaveQuizProgressUseCase = mockk(relaxed = true)
+    private val clearProgress: ClearQuizProgressUseCase = mockk(relaxed = true)
+    private val getQuizStateFlow: GetQuizStateFlowUseCase = mockk()
+
+    private fun createViewModel(): QuizDetailViewModel {
+        every { getQuizStateFlow() } returns flowOf(QuizState())
+        return QuizDetailViewModel(getQuiz, saveResult, saveProgress, clearProgress, getQuizStateFlow)
+    }
 
     private fun question(id: String) = QuizQuestion(
         id = id,
@@ -47,12 +62,12 @@ class QuizDetailViewModelTest {
 
     private fun loadedViewModel(): QuizDetailViewModel {
         coEvery { getQuiz("quiz") } returns Result.success(quiz)
-        return QuizDetailViewModel(getQuiz, saveResult).also { it.load("quiz") }
+        return createViewModel().also { it.load("quiz") }
     }
 
     @Test
     fun `initial state is loading`() {
-        val viewModel = QuizDetailViewModel(getQuiz, saveResult)
+        val viewModel = createViewModel()
 
         assertTrue(viewModel.state.value.loading)
         assertNull(viewModel.state.value.quiz)
@@ -70,7 +85,7 @@ class QuizDetailViewModelTest {
     @Test
     fun `load failure exposes error message`() {
         coEvery { getQuiz("quiz") } returns Result.failure(IllegalStateException("нет сети"))
-        val viewModel = QuizDetailViewModel(getQuiz, saveResult)
+        val viewModel = createViewModel()
 
         viewModel.load("quiz")
 
@@ -82,11 +97,35 @@ class QuizDetailViewModelTest {
     @Test
     fun `load failure without message falls back to unknown error`() {
         coEvery { getQuiz("quiz") } returns Result.failure(RuntimeException())
-        val viewModel = QuizDetailViewModel(getQuiz, saveResult)
+        val viewModel = createViewModel()
 
         viewModel.load("quiz")
 
         assertEquals("Неизвестная ошибка", viewModel.state.value.error)
+    }
+
+    @Test
+    fun `saved progress is restored and validated against quiz questions`() {
+        coEvery { getQuiz("quiz") } returns Result.success(quiz)
+        every { getQuizStateFlow() } returns flowOf(
+            QuizState(
+                progress = mapOf(
+                    "quiz" to QuizProgress(
+                        quizId = "quiz",
+                        answers = mapOf("q1" to "q1-right", "removed-question" to "x"),
+                        currentIndex = 99,
+                        totalQuestions = 3,
+                        updatedAtEpochMillis = 1L,
+                    ),
+                ),
+            ),
+        )
+        val viewModel = QuizDetailViewModel(getQuiz, saveResult, saveProgress, clearProgress, getQuizStateFlow)
+
+        viewModel.load("quiz")
+
+        assertEquals(mapOf("q1" to "q1-right"), viewModel.state.value.answers)
+        assertEquals(2, viewModel.state.value.currentIndex)
     }
 
     @Test
@@ -122,7 +161,7 @@ class QuizDetailViewModelTest {
 
     @Test
     fun `goTo does nothing before quiz is loaded`() {
-        val viewModel = QuizDetailViewModel(getQuiz, saveResult)
+        val viewModel = createViewModel()
 
         viewModel.goTo(1)
         viewModel.selectAnswer("x")
@@ -178,7 +217,7 @@ class QuizDetailViewModelTest {
     @Test
     fun `quiz without questions gives zero percent instead of division error`() {
         coEvery { getQuiz("quiz") } returns Result.success(quiz.copy(questions = emptyList()))
-        val viewModel = QuizDetailViewModel(getQuiz, saveResult).also { it.load("quiz") }
+        val viewModel = createViewModel().also { it.load("quiz") }
 
         val result = viewModel.computeResult()!!
 
@@ -188,7 +227,7 @@ class QuizDetailViewModelTest {
 
     @Test
     fun `result is not computed before quiz is loaded`() {
-        assertNull(QuizDetailViewModel(getQuiz, saveResult).computeResult())
+        assertNull(createViewModel().computeResult())
     }
 
     @Test
@@ -199,5 +238,6 @@ class QuizDetailViewModelTest {
         viewModel.saveResult(result)
 
         coVerify(exactly = 1) { saveResult(result) }
+        coVerify(exactly = 1) { clearProgress("quiz") }
     }
 }

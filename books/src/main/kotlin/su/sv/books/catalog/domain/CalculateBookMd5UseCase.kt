@@ -49,7 +49,7 @@ class CalculateBookMd5UseCase @Inject constructor(
             digest.digest()
                 .joinToString("") { byte -> "%02x".format(byte) }
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "Failed to calculate MD5 for uri: $uri")
+            Timber.e(e, "Failed to calculate MD5 for uri: $uri")
             null
         }
     }

@@ -1,7 +1,7 @@
 # Технический долг SV APP
 
 **Дата создания:** 2026-07-27
-**Последнее обновление:** 2026-12-10
+**Последнее обновление:** 2026-12-13
 
 ---
 
@@ -280,14 +280,23 @@ managers/
 ### ✅ (частично, 2026-12-05): Unit-тесты
 
 Добавлено ~100 JVM-тестов: `commonarchitecture`, `commonui`, `news`, `quiz`, `shpargalki`,
-`bugreport` (+ существующие в `wiki`). Не покрыты: `books`, `info`, `managers`, `bookreader`.
-Найден баг: `GetNewsListUseCase.toDomain` — `prevId?.toString() + id?.toString()` даёт id вида
-`"null123"` для не-репоста.
+`bugreport` (+ существующие в `wiki`). Найден баг: `GetNewsListUseCase.toDomain` —
+`prevId?.toString() + id?.toString()` даёт id вида `"null123"` для не-репоста.
 
-### 🟡 P2: `!!` в bookreader/fbreader (~1200 → чистка идёт точечно)
+> **2026-12-13:** квиз-тесты починены после смены конструкторов (`QuizStateStorage` вынесен в
+> интерфейс + `QuizStateStorageImpl`, Hilt `@Binds`). Добавлены `books` (13 тестов: мапперы UI)
+> и `bookreader` (5 тестов: выбор последней книги). Всего **143 JVM-теста в 9 модулях, 0 падений**.
+> Не покрыты: `info`, `managers`, `api`, `main`, `qa` (в `bookreader` — только чистая логика,
+> androidTest остаётся основным покрытием).
 
-Наследие Java-миграции; основной источник возможных NPE. Горячие файлы (по числу `!!`):
-`ScrollWidget`, `PluginView`, `ZLTextView`, `FBReaderView`, `PagerWidget`, `Storage`.
+### 🟡 P2: `!!` в bookreader/fbreader (778 на 2026-12-13 → чистка идёт точечно)
+
+Наследие Java-миграции; основной источник возможных NPE. В 2026-12-13 `ScrollWidget` (275 → 0)
+и `PluginView` (138 → 0) очищены: безопасные cast/ранние возвраты на границах adapter-а,
+`current` стал `lateinit`, `pluginView`/`pluginReflower` — `checkNotNull` с сообщением.
+В bookreader осталось 347 `!!` (было 779), всего с fbreader — 778 (было 1210).
+Горячие файлы: `ZLTextView` (114), `PagerWidget` (110), `FBReaderApp` (57), `SelectionView` (46),
+`FBView` (38), `ZLAndroidWidget` (33).
 
 ### ✅ Удалить hardcoded строки в domain слое (исправлено 2026-08-12)
 
@@ -515,6 +524,20 @@ MainActivity`. Modo-стек (карточка книги) переживает 
 ---
 
 ## Выполненные задачи
+
+### ✅ CI + точечный рефакторинг (2026-12-13)
+
+- **CI green:** удалена пустая строка в `QuizScreenTest` (ktlint); quiz unit-тесты обновлены
+  под новые конструкторы. `ktlintCheck`, `detekt` (0 findings) и `testDebugUnitTest` проходят.
+- **`!!`:** `ScrollWidget` 275 → 0, `PluginView` 138 → 0; в bookreader 779 → 347, суммарно с
+  fbreader 1210 → 778. Опасные `!!` заменены на safe-call/ранние возвраты; инвариантные — на
+  `checkNotNull` с понятным сообщением.
+- **Timber:** 111 вхождений `Timber.tag("voronin")` заменены на стандартные `Timber.d/e/w`.
+- **Тесты:** `QuizStateStorage` вынесен в интерфейс (`QuizStateStorageImpl` + Hilt `@Binds`);
+  добавлены `books` (13) и `bookreader` (5) JVM-тестов — всего 143, 0 падений.
+- **QuizHistoryScreen** подключён в тулбар `QuizRootScreen` (ранее был недостижим).
+- Удалён дубль `cleanBookmarkText` из bookreader — используется версия из commonarchitecture.
+- Удалён stale worktree `.claude/worktrees/*` (~109 МБ); каталог добавлен в `.gitignore`.
 
 ### ✅ Non-suspend Use Cases + Hardcoded строки + Timber (2026-08-12)
 
@@ -1028,14 +1051,16 @@ listener настроек. Утечки при смене конфигураци
 
 ---
 
-### 🟠 P1: UI-тесты на утечки памяти
+### 🟡 P2 (отложено): UI-тесты на утечки памяти
 
 **Файл:** `app/src/androidTest/kotlin/su/sv/app/memory/MemoryLeakTest.kt`
 
 **Проблема:** UI-тесты `androidTest` не могут использовать LeakCanary напрямую — `Instrumentation`
 держит ссылку на Activity, даже после `finish()`. Heap dump в андроид-тесте взять нельзя.
 
-**Статус:** Заготовка создана, требует Robolectric или manual MAT-анализа.
+**Статус:** Заготовка создана и целиком помечена `@Ignore("LeakCanary не интегрирован с
+instrumented-тестами")` — пустые тесты не выдаются за успешные. Требует Robolectric или manual
+MAT-анализа. Приоритет понижен с P1 до P2: релиз не блокирует, это запланированная работа.
 
 **План реализации:**
 
@@ -1078,7 +1103,10 @@ listener настроек. Утечки при смене конфигураци
 
 ---
 
-### 🟠 P1: Фактические утечки в коде (требуется ручная проверка)
+### 🟡 P2 (отложено): Фактические утечки в коде (ручная проверка)
+
+**Статус на 2026-12-13:** п.1 проверен — утечки нет (WeakReference), п.3 неактуален (ручной
+вызов удалён); открыт только п.2, который закрывается ручным прогоном LeakCanary.
 
 **Места, где утечки вероятнее всего:**
 

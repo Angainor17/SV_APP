@@ -46,7 +46,7 @@ open class PluginView {
     var wallpaper: Bitmap? = null
     var wallpaperColor: Int = 0
     var paint: Paint = Paint() // цвет переднего плана / содержимого
-    var current: PluginPage? = null
+    lateinit var current: PluginPage // задаётся в load() конкретного плагина
     var reflow: Boolean = false
     var reflowDebug: Boolean = false
     var reflower: Reflow? = null
@@ -66,7 +66,7 @@ open class PluginView {
                 this.wallpaper = BitmapFactory.decodeStream(wallpaper.getInputStream())
             else
                 this.wallpaper = null
-            wallpaperColor = (0xff shl 24) or app.bookTextView.getBackgroundColor()!!.intValue()
+            wallpaperColor = (0xff shl 24) or (app.bookTextView.getBackgroundColor()?.intValue() ?: 0)
             if (ColorUtils.calculateLuminance(wallpaperColor) < 0.5f && this !is ComicsPlugin.ComicsView)
                 paint.colorFilter = ColorMatrixColorFilter(NEGATIVE)
             else
@@ -80,14 +80,15 @@ open class PluginView {
      * Рисует обои на canvas.
      */
     open fun drawWallpaper(canvas: Canvas) {
+        val wallpaper = wallpaper
         if (wallpaper != null) {
-            val dx = wallpaper!!.width.toFloat()
-            val dy = wallpaper!!.height.toFloat()
+            val dx = wallpaper.width.toFloat()
+            val dy = wallpaper.height.toFloat()
             var cw = 0
             while (cw < canvas.width + dx) {
                 var ch = 0
                 while (ch < canvas.height + dy) {
-                    canvas.drawBitmap(wallpaper!!, cw - dx, ch - dy, paint)
+                    canvas.drawBitmap(wallpaper, cw - dx, ch - dy, paint)
                     ch += dy.toInt()
                 }
                 cw += dx.toInt()
@@ -103,22 +104,23 @@ open class PluginView {
     open fun gotoPosition(p: ZLTextPosition?) {
         if (p == null)
             return
-        if (current!!.pageNumber != p.paragraphIndex || current!!.pageOffset != p.elementIndex) {
-            current!!.load(p)
+        if (current.pageNumber != p.paragraphIndex || current.pageOffset != p.elementIndex) {
+            current.load(p)
             // pageOffset как scroll offset должен быть < pageBox.h.
             // Если нет — это char-индекс из текстового слоя PDF, попавший сюда из закладки.
             // Char-индексы > pageBox.h дают отрицательный render.h → пустой экран.
-            val box = current!!.pageBox
-            if (box != null && current!!.pageOffset >= box.h) {
-                current!!.pageOffset = 0
+            val box = current.pageBox
+            if (box != null && current.pageOffset >= box.h) {
+                current.pageOffset = 0
             }
         }
+        val reflower = this.reflower
         if (reflower != null) {
-            if (reflower!!.page != p.paragraphIndex) {
-                reflower!!.reset()
-                reflower!!.page = current!!.pageNumber
+            if (reflower.page != p.paragraphIndex) {
+                reflower.reset()
+                reflower.page = current.pageNumber
             }
-            reflower!!.index = p.elementIndex
+            reflower.index = p.elementIndex
         }
     }
 
@@ -129,62 +131,63 @@ open class PluginView {
         if (reflow && reflowDebug) {
             when (index) {
                 ZLViewEnums.PageIndex.previous -> {
-                    current!!.pageNumber--
-                    current!!.pageOffset = 0
-                    current!!.load()
+                    current.pageNumber--
+                    current.pageOffset = 0
+                    current.load()
                 }
 
                 ZLViewEnums.PageIndex.next -> {
-                    current!!.pageNumber++
-                    current!!.pageOffset = 0
-                    current!!.load()
+                    current.pageNumber++
+                    current.pageOffset = 0
+                    current.load()
                 }
 
                 else -> {}
             }
             return false
         }
+        val reflower = this.reflower
         if (reflower != null) {
-            reflower!!.onScrollingFinished(index)
-            Timber.tag(TAG).d("Reflow position: ${reflower!!.page}.${reflower!!.index}")
+            reflower.onScrollingFinished(index)
+            Timber.tag(TAG).d("Reflow position: ${reflower.page}.${reflower.index}")
             if (index == ZLViewEnums.PageIndex.current)
                 return false
-            if (reflower!!.page != current!!.pageNumber) {
-                current!!.pageNumber = reflower!!.page
-                current!!.pageOffset = 0
-                current!!.load()
+            if (reflower.page != current.pageNumber) {
+                current.pageNumber = reflower.page
+                current.pageOffset = 0
+                current.load()
                 return false
             }
-            if (reflower!!.index == -1) {
-                current!!.pageNumber = reflower!!.page - 1
-                current!!.pageOffset = 0
-                current!!.load()
+            if (reflower.index == -1) {
+                current.pageNumber = reflower.page - 1
+                current.pageOffset = 0
+                current.load()
                 return false
             }
-            if (reflower!!.index >= reflower!!.emptyCount()) { // текущая указывает на следующую страницу +1
-                current!!.pageNumber = reflower!!.page + 1
-                current!!.pageOffset = 0
-                current!!.load()
+            if (reflower.index >= reflower.emptyCount()) { // текущая указывает на следующую страницу +1
+                current.pageNumber = reflower.page + 1
+                current.pageOffset = 0
+                current.load()
                 return false
             }
             return false
         }
-        val old = object : PluginPage(current!!) {
+        val old = object : PluginPage(current) {
             override fun load() {}
-            override fun getPagesCount(): Int = current!!.getPagesCount()
+            override fun getPagesCount(): Int = current.getPagesCount()
         }
-        current!!.load(index)
+        current.load(index)
         val r: PluginPage = when (index) {
             ZLViewEnums.PageIndex.previous -> object :
-                PluginPage(current!!, ZLViewEnums.PageIndex.next) {
+                PluginPage(current, ZLViewEnums.PageIndex.next) {
                 override fun load() {}
-                override fun getPagesCount(): Int = current!!.getPagesCount()
+                override fun getPagesCount(): Int = current.getPagesCount()
             }
 
             ZLViewEnums.PageIndex.next -> object :
-                PluginPage(current!!, ZLViewEnums.PageIndex.previous) {
+                PluginPage(current, ZLViewEnums.PageIndex.previous) {
                 override fun load() {}
-                override fun getPagesCount(): Int = current!!.getPagesCount()
+                override fun getPagesCount(): Int = current.getPagesCount()
             }
 
             else -> return false
@@ -196,20 +199,20 @@ open class PluginView {
      * Возвращает текущую позицию.
      */
     open fun getPosition(): ZLTextPosition {
-        return ZLTextFixedPosition(current!!.pageNumber, current!!.pageOffset, 0)
+        return ZLTextFixedPosition(current.pageNumber, current.pageOffset, 0)
     }
 
     /**
      * Возвращает следующую позицию.
      */
     open fun getNextPosition(): ZLTextPosition? {
-        if (current!!.w == 0 || current!!.h == 0)
+        if (current.w == 0 || current.h == 0)
             return null // после reset() мы не знаем размер экрана
-        val next = object : PluginPage(current!!, ZLViewEnums.PageIndex.next) {
+        val next = object : PluginPage(current, ZLViewEnums.PageIndex.next) {
             override fun load() {}
-            override fun getPagesCount(): Int = current!!.getPagesCount()
+            override fun getPagesCount(): Int = current.getPagesCount()
         }
-        if (current!!.equals(next.pageNumber, next.pageOffset))
+        if (current.equals(next.pageNumber, next.pageOffset))
             return null // !canScroll()
         val e = ZLTextFixedPosition(next.pageNumber, next.pageOffset, 0)
         if (e.paragraphIndex >= next.getPagesCount())
@@ -221,44 +224,45 @@ open class PluginView {
      * Проверяет возможность прокрутки.
      */
     open fun canScroll(index: ZLViewEnums.PageIndex): Boolean {
+        val reflower = this.reflower
         if (reflower != null) {
-            if (reflower!!.canScroll(index))
+            if (reflower.canScroll(index))
                 return true
             when (index) {
                 ZLViewEnums.PageIndex.previous -> {
-                    if (current!!.pageNumber > 0)
+                    if (current.pageNumber > 0)
                         return true
-                    if (current!!.pageNumber != reflower!!.page) { // происходит только на 0-й странице документа
-                        val render = reflower!!.index
+                    if (current.pageNumber != reflower.page) { // происходит только на 0-й странице документа
+                        val render = reflower.index
                         val bm = render(
-                            reflower!!.rw,
-                            reflower!!.h,
-                            current!!.pageNumber
-                        )!! // 0-я страница
-                        reflower!!.load(bm, current!!.pageNumber, 0)
+                            reflower.rw,
+                            reflower.h,
+                            current.pageNumber
+                        ) ?: return false // 0-я страница
+                        reflower.load(bm, current.pageNumber, 0)
                         bm.recycle()
-                        var count = reflower!!.count()
+                        var count = reflower.count()
                         count += render
-                        reflower!!.index = count
+                        reflower.index = count
                         return count > 0
                     }
                     return false
                 }
 
                 ZLViewEnums.PageIndex.next -> {
-                    if (current!!.pageNumber + 1 < current!!.getPagesCount())
+                    if (current.pageNumber + 1 < current.getPagesCount())
                         return true
-                    if (current!!.pageNumber != reflower!!.page) { // происходит только на последней странице документа
-                        val render = reflower!!.index - reflower!!.count()
+                    if (current.pageNumber != reflower.page) { // происходит только на последней странице документа
+                        val render = reflower.index - reflower.count()
                         val bm = render(
-                            reflower!!.rw,
-                            reflower!!.h,
-                            current!!.pageNumber
-                        )!! // последняя страница
-                        reflower!!.load(bm, current!!.pageNumber, 0)
+                            reflower.rw,
+                            reflower.h,
+                            current.pageNumber
+                        ) ?: return false // последняя страница
+                        reflower.load(bm, current.pageNumber, 0)
                         bm.recycle()
-                        reflower!!.index = render
-                        return render + 1 < reflower!!.count()
+                        reflower.index = render
+                        return render + 1 < reflower.count()
                     }
                     return false
                 }
@@ -266,18 +270,18 @@ open class PluginView {
                 else -> return true // current???
             }
         }
-        val r = object : PluginPage(current!!, index) {
+        val r = object : PluginPage(current, index) {
             override fun load() {}
-            override fun getPagesCount(): Int = current!!.getPagesCount()
+            override fun getPagesCount(): Int = current.getPagesCount()
         }
-        return !r.equals(current!!.pageNumber, current!!.pageOffset)
+        return !r.equals(current.pageNumber, current.pageOffset)
     }
 
     /**
      * Возвращает позицию страницы.
      */
     open fun pagePosition(): ZLTextView.PagePosition {
-        return ZLTextView.PagePosition(current!!.pageNumber + 1, current!!.getPagesCount())
+        return ZLTextView.PagePosition(current.pageNumber + 1, current.getPagesCount())
     }
 
     /**
@@ -328,8 +332,9 @@ open class PluginView {
      * Возвращает высоту страницы.
      */
     open fun getPageHeight(w: Int, c: ScrollWidget.ScrollAdapter.PageCursor): Double {
-        val r = getPageInfo(w, 0, c)!!
-        return r.pageBox!!.h / r.ratio
+        val r = getPageInfo(w, 0, c) ?: return 0.0
+        val box = r.pageBox ?: return 0.0
+        return box.h / r.ratio
     }
 
     /**
@@ -347,15 +352,16 @@ open class PluginView {
         var index = index
         if (reflow) {
             if (reflower == null)
-                reflower = Reflow(context, w, h, current!!.pageNumber, custom, info)
+                reflower = Reflow(context, w, h, current.pageNumber, custom, info)
+            val reflower = this.reflower ?: return
             var bm: Bitmap? = null
-            reflower!!.reset(w, h)
-            var render = reflower!!.index // индекс страницы reflow для рендеринга
-            var page = reflower!!.page // номер страницы для рендеринга
+            reflower.reset(w, h)
+            var render = reflower.index // индекс страницы reflow для рендеринга
+            var page = reflower.page // номер страницы для рендеринга
             if (reflowDebug) {
                 when (index) {
-                    ZLViewEnums.PageIndex.previous -> page = current!!.pageNumber - 1
-                    ZLViewEnums.PageIndex.next -> page = current!!.pageNumber + 1
+                    ZLViewEnums.PageIndex.previous -> page = current.pageNumber - 1
+                    ZLViewEnums.PageIndex.next -> page = current.pageNumber + 1
                     else -> {}
                 }
                 index = ZLViewEnums.PageIndex.current
@@ -363,93 +369,96 @@ open class PluginView {
             }
             when (index) {
                 ZLViewEnums.PageIndex.previous -> { // предыдущая может указывать на несколько страниц назад
-                    if (reflower!!.count() == -1 && render > 0) { // прогулка по сброшенному reflower, перезагрузка
-                        bm = render(reflower!!.rw, reflower!!.h, page)
+                    if (reflower.count() == -1 && render > 0) { // прогулка по сброшенному reflower, перезагрузка
+                        bm = render(reflower.rw, reflower.h, page)
                         if (bm == null) {
                             drawWallpaper(canvas)
                             return
                         }
-                        reflower!!.load(bm)
+                        reflower.load(bm)
                     }
                     render -= 1
                     while (render < 0) {
                         page--
                         bm?.recycle()
-                        bm = render(reflower!!.rw, reflower!!.h, page)
+                        bm = render(reflower.rw, reflower.h, page)
                         if (bm == null) {
                             drawWallpaper(canvas)
                             return
                         }
-                        reflower!!.load(bm)
-                        render = render + reflower!!.emptyCount()
-                        reflower!!.page = page
-                        reflower!!.index = render + 1 // onScrollingFinished - 1
+                        reflower.load(bm)
+                        render = render + reflower.emptyCount()
+                        reflower.page = page
+                        reflower.index = render + 1 // onScrollingFinished - 1
                     }
-                    if (reflower!!.count() > render) {
+                    if (reflower.count() > render) {
                         bm?.recycle()
-                        bm = reflower!!.render(render)
+                        bm = reflower.render(render)
                     }
-                    reflower!!.pending = -1
+                    reflower.pending = -1
                 }
 
                 ZLViewEnums.PageIndex.current -> {
-                    if (reflower!!.count() > 0) {
-                        bm = reflower!!.render(render)
+                    if (reflower.count() > 0) {
+                        bm = reflower.render(render)
                     } else {
-                        bm = render(reflower!!.rw, reflower!!.h, page)
+                        bm = render(reflower.rw, reflower.h, page)
                         if (bm == null) {
                             drawWallpaper(canvas)
                             return
                         }
                         if (reflowDebug) {
-                            reflower!!.k2!!.verbose = true
-                            reflower!!.k2!!.showMarkedSource = true
+                            reflower.k2?.let {
+                                it.verbose = true
+                                it.showMarkedSource = true
+                            }
                         }
-                        reflower!!.load(bm, page, render)
+                        reflower.load(bm, page, render)
                         if (reflowDebug) {
-                            reflower!!.bm = null // не утилизировать
-                            reflower!!.close()
-                            reflower = null
+                            reflower.bm = null // не утилизировать
+                            reflower.close()
+                            this.reflower = null
                         } else {
-                            if (reflower!!.count() > render) { // пустая исходная страница
+                            if (reflower.count() > render) { // пустая исходная страница
                                 bm.recycle()
-                                bm = reflower!!.render(render)
+                                bm = reflower.render(render)
                             }
                         }
                     }
                 }
 
                 ZLViewEnums.PageIndex.next -> { // следующая может указывать на несколько страниц вперёд
-                    if (reflower!!.count() == -1) { // прогулка по сброшенному reflower, перезагрузка
-                        bm = render(reflower!!.rw, reflower!!.h, page)
+                    if (reflower.count() == -1) { // прогулка по сброшенному reflower, перезагрузка
+                        bm = render(reflower.rw, reflower.h, page)
                         if (bm == null) {
                             drawWallpaper(canvas)
                             return
                         }
-                        reflower!!.load(bm)
+                        reflower.load(bm)
                     }
                     render += 1
-                    while (reflower!!.emptyCount() - render <= 0) {
+                    while (reflower.emptyCount() - render <= 0) {
                         page++
-                        render -= reflower!!.emptyCount()
+                        render -= reflower.emptyCount()
                         bm?.recycle()
-                        bm = render(reflower!!.rw, reflower!!.h, page)
+                        bm = render(reflower.rw, reflower.h, page)
                         if (bm == null) {
                             drawWallpaper(canvas)
                             return
                         }
-                        reflower!!.load(bm, page, render - 1) // onScrollingFinished + 1
+                        reflower.load(bm, page, render - 1) // onScrollingFinished + 1
                     }
-                    if (reflower!!.count() > render) {
+                    if (reflower.count() > render) {
                         bm?.recycle()
-                        bm = reflower!!.render(render)
+                        bm = reflower.render(render)
                     }
-                    reflower!!.pending = 1
+                    reflower.pending = 1
                 }
 
             }
             if (bm != null) {
-                if (reflower == null || reflower!!.bm === bm)
+                val activeReflower = this.reflower
+                if (activeReflower == null || activeReflower.bm === bm)
                     drawWallpaper(canvas) // собираемся рисовать исходную страницу, подготавливаем фон
                 else
                     canvas.drawColor(wallpaperColor) // подготавливаем белый
@@ -458,10 +467,8 @@ open class PluginView {
                 return
             }
         }
-        if (reflower != null) {
-            reflower!!.close()
-            reflower = null
-        }
+        this.reflower?.close()
+        this.reflower = null
         // Вне границ страницы фон чёрный; бумага reflow-режима остаётся цветом темы
         if (reflow)
             drawWallpaper(canvas)
@@ -520,7 +527,7 @@ open class PluginView {
             val reference = tree.reference
             if (reference == null)
                 continue
-            if (reference.ParagraphIndex > current!!.pageNumber)
+            if (reference.ParagraphIndex > current.pageNumber)
                 break
             treeToSelect = tree
         }
@@ -572,10 +579,11 @@ open class PluginView {
      */
     open fun selectPoint(info: Reflow.Info?, x: Int, y: Int): Selection.Point? {
         return if (reflow) {
-            val x = x - info!!.margin.left
-            for (d in info.dst.keys) {
+            val safeInfo = info ?: return null
+            val x = x - safeInfo.margin.left
+            for (d in safeInfo.dst.keys) {
                 if (d.contains(x, y))
-                    return Selection.Point(info.fromDst(d, x, y))
+                    return Selection.Point(safeInfo.fromDst(d, x, y))
             }
             null
         } else {

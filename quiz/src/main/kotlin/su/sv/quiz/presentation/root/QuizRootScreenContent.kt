@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import su.sv.quiz.domain.model.QuizProgress
 import su.sv.quiz.domain.model.QuizResult
 import su.sv.quiz.domain.model.QuizTheme
 import su.sv.quiz.presentation.detail.QuizDetailScreen
+import su.sv.quiz.presentation.history.QuizHistoryScreen
 import su.sv.quiz.presentation.submit.SubmitQuestionScreen
 import su.sv.quiz.presentation.theme.QuizThemeScreen
 import su.sv.quiz.presentation.ui.QuizCard
@@ -61,6 +63,12 @@ fun QuizRootScreenContent(modifier: Modifier = Modifier) {
                 title = stringResource(R.string.quiz_title),
                 onBackClick = { stackNavigation.back() },
                 actions = {
+                    IconButton(onClick = { stackNavigation.forward(QuizHistoryScreen()) }) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = stringResource(R.string.quiz_history_title),
+                        )
+                    }
                     IconButton(onClick = { stackNavigation.forward(SubmitQuestionScreen()) }) {
                         Icon(
                             imageVector = Icons.Default.Edit,

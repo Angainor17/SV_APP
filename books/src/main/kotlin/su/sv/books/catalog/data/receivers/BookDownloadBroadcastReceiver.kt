@@ -26,7 +26,7 @@ class BookDownloadBroadcastReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context?, intent: Intent?) {
         val downloadID: Long = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1) ?: return
-        Timber.tag("voronin").d("BookDownloadBroadcastReceiver EXTRA_DOWNLOAD_ID = $downloadID")
+        Timber.d("BookDownloadBroadcastReceiver EXTRA_DOWNLOAD_ID = $downloadID")
 
         CoroutineScope(dispatcherProvider.default).launch {
             downloadedActionHandler.postFileDownloaded(downloadID)

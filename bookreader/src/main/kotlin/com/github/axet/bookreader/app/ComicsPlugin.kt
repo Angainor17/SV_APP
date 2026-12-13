@@ -89,10 +89,10 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
      */
     override fun readCover(file: ZLFile): ZLImage {
         val view = ComicsView(file)
-        val m = Math.max(view.current!!.pageBox!!.w, view.current!!.pageBox!!.h)
+        val m = Math.max(view.current.pageBox!!.w, view.current.pageBox!!.h)
         val ratio = CacheImagesAdapter.COVER_SIZE.toDouble() / m
-        val w = (view.current!!.pageBox!!.w * ratio).toInt()
-        val h = (view.current!!.pageBox!!.h * ratio).toInt()
+        val w = (view.current.pageBox!!.w * ratio).toInt()
+        val h = (view.current.pageBox!!.h * ratio).toInt()
         val bm = createBitmap(w, h, Bitmap.Config.RGB_565)
         val canvas = Canvas(bm)
         view.drawWallpaper(canvas)
@@ -471,7 +471,7 @@ class ComicsPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, CBZ), Plugin 
         ) {
             val r = ComicsPage(current as ComicsPage, index, w, h)
             if (index == ZLViewEnums.PageIndex.current)
-                current!!.updatePage(r)
+                current.updatePage(r)
             val render = r.renderRect()
             val bm = doc!!.render(r.pageNumber, c)
             if (bm != null && render.dst != null) {

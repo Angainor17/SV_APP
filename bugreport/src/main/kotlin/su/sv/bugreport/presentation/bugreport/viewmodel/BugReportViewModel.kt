@@ -139,7 +139,7 @@ class BugReportViewModel @Inject constructor(
 
             sendBugReportUseCase.execute(report)
                 .onSuccess {
-                    Timber.tag("voronin").d("Bug report sent successfully")
+                    Timber.d("Bug report sent successfully")
 
                     if (currentState.sendEmailForFeedback) {
                         // Открываем email после успеха
@@ -150,7 +150,7 @@ class BugReportViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
-                    Timber.tag("voronin").e(error, "Failed to send bug report")
+                    Timber.e(error, "Failed to send bug report")
                     _state.value = BugReportState.Error(
                         message = error.message
                             ?: resourcesRepository.getString(R.string.bug_report_send_failed)

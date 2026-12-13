@@ -55,6 +55,18 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
     internal val fb: FBReaderView = view
 
+    /** Существует только для PDF/DjVu/CBZ; обращение из текстового режима — ошибка инварианта. */
+    private val pluginView: PluginView
+        get() = checkNotNull(fb.pluginview) {
+            "pluginview is null: operation requires a plugin book (PDF/DjVu/CBZ)"
+        }
+
+    /** Активный reflower; доступен только в reflow-режиме. */
+    private val pluginReflower: Reflow
+        get() = checkNotNull(pluginView.reflower) {
+            "reflower is null: operation requires active reflow"
+        }
+
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     lateinit var lm: LinearLayoutManager
@@ -171,7 +183,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
     fun findView(x: Float, y: Float): ScrollAdapter.PageView? {
         for (i in 0 until lm.childCount) {
-            val view = lm.getChildAt(i) as ScrollAdapter.PageView
+            val view = lm.getChildAt(i) as? ScrollAdapter.PageView ?: continue
             if (view.left < view.right && view.top < view.bottom && x >= view.left && x < view.right && y >= view.top && y < view.bottom)
                 return view
         }
@@ -209,7 +221,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                     if (union == null)
                         union = r
                     else
-                        union!!.union(r)
+                        union.union(r)
                 }
             }
         }
@@ -240,7 +252,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         val hp100 = TreeMap<Int, View>()
         val hp0 = TreeMap<Int, View>()
         for (i in 0 until lm.childCount) {
-            val view = lm.getChildAt(i)!!
+            val view = lm.getChildAt(i) ?: continue
             val hp = getViewPercent(view)
             if (hp > 15) // add only views atleast 15% visible
                 hp15[view.top] = view
@@ -267,22 +279,22 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             }
         }
         if (v != null)
-            return (v as ScrollAdapter.PageView).holder!!.adapterPosition
+            return (v as? ScrollAdapter.PageView)?.holder?.adapterPosition ?: -1
         return -1
     }
 
     fun findLastPage(): Int {
         val hp0 = TreeMap<Int, View>()
         for (i in 0 until lm.childCount) {
-            val v = lm.getChildAt(i)!!
+            val v = lm.getChildAt(i) ?: continue
             val hp = getViewPercent(v)
             if (hp > 0)
                 hp0[v.top] = v
         }
         if (hp0.isEmpty())
             return -1
-        val v = hp0.lastEntry().value as ScrollAdapter.PageView
-        return v.holder!!.adapterPosition
+        val v = hp0.lastEntry().value as? ScrollAdapter.PageView ?: return -1
+        return v.holder?.adapterPosition ?: -1
     }
 
     override fun startManualScrolling(x: Int, y: Int, direction: ZLViewEnums.Direction) {
@@ -342,42 +354,48 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
         val c = adapter.pages[first]
 
-        var pos: ZLTextPosition? = c.start
-        if (pos == null)
-            pos = c.end
+        val pos: ZLTextPosition = c.start ?: c.end ?: return
+        val pluginview = fb.pluginview
+        val delayed = fb.scrollDelayed
 
-        if (fb.pluginview != null && fb.pluginview!!.reflow) {
-            if (c.start == null) {
-                var p = c.end!!.paragraphIndex
-                val i = c.end!!.elementIndex - 1
+        if (pluginview != null && pluginview.reflow) {
+            val start = c.start
+            if (start == null) {
+                val end = c.end ?: return
+                var p = end.paragraphIndex
+                val i = end.elementIndex - 1
                 if (i < 0)
                     p = p - 1
-                fb.pluginview!!.current!!.pageNumber = p
+                pluginview.current.pageNumber = p
             } else {
-                fb.pluginview!!.current!!.pageNumber = c.start!!.paragraphIndex
+                pluginview.current.pageNumber = start.paragraphIndex
             }
             fb.clearReflowPage() // reset reflow page, since we treat pageOffset differently for reflower/full page view
         } else {
             adapter.open(c)
-            if (fb.scrollDelayed != null) {
-                if (fb.pluginview != null) {
-                    val info = fb.pluginview!!.getPageInfo(width, height, c)
+            if (delayed != null) {
+                if (pluginview != null) {
+                    val info = pluginview.getPageInfo(width, height, c) ?: return
                     for (p in adapter.pages) {
-                        if (p.start != null && p.start!!.paragraphIndex == fb.scrollDelayed!!.paragraphIndex) {
+                        val pStart = p.start
+                        if (pStart != null && pStart.paragraphIndex == delayed.paragraphIndex) {
                             var offset: Int
-                            if (fb.scrollDelayed is ZLTextIndexPosition) {
-                                val s = fb.pluginview!!.select(fb.scrollDelayed!!, (fb.scrollDelayed as ZLTextIndexPosition).end)
-                                val page = fb.pluginview!!.selectPage(fb.scrollDelayed!!, null, info!!.w, info!!.h)
-                                val bb = s!!.getBounds(page)
-                                s.close()
-                                val union = SelectionView.union(listOf(*bb!!.rr!!))
+                            if (delayed is ZLTextIndexPosition) {
+                                val s = pluginview.select(delayed, delayed.end)
+                                val page = pluginview.selectPage(delayed, null, info.w, info.h)
+                                val bounds = s?.getBounds(page)
+                                s?.close()
+                                val rects = bounds?.rr ?: return
+                                if (rects.isEmpty())
+                                    return
+                                val union = SelectionView.union(rects.toList())
                                 offset = union.top
                                 // Центрирование позиции на экране
                                 if (fb.scrollCentered) {
                                     offset = offset - getMainAreaHeight() / 2 + union.height() / 2
                                 }
-                            } else if (fb.scrollDelayed!!.elementIndex != 0) {
-                                offset = (fb.scrollDelayed!!.elementIndex / info!!.ratio).toInt()
+                            } else if (delayed.elementIndex != 0) {
+                                offset = (delayed.elementIndex / info.ratio).toInt()
                                 // Центрирование позиции на экране
                                 if (fb.scrollCentered) {
                                     offset = offset - getMainAreaHeight() / 2
@@ -394,14 +412,14 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                         }
                     }
                 } else {
-                    fb.gotoPosition(fb.scrollDelayed!!)
+                    fb.gotoPosition(delayed)
                     adapter.oldTurn = pos
                     fb.scrollDelayed = null
                     fb.scrollCentered = false
                 }
             }
         }
-        if (!pos!!.equals(adapter.oldTurn) && scrollState == RecyclerView.SCROLL_STATE_IDLE) {
+        if (!pos.equals(adapter.oldTurn) && scrollState == RecyclerView.SCROLL_STATE_IDLE) {
             fb.onScrollingFinished(ZLViewEnums.PageIndex.current)
             adapter.oldTurn = pos
         }
@@ -413,7 +431,7 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             if (footer == null)
                 return
             val context = ZLAndroidPaintContext(
-                fb.app.SystemInfo!!,
+                fb.app.SystemInfo ?: return,
                 c,
                 ZLAndroidPaintContext.Geometry(
                     width,
@@ -449,36 +467,47 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         if (fb.selection != null) {
             fb.post { updateOverlays() }
         }
-        if (fb.scrollDelayed != null) {
-            adapter.loadPages(fb.pluginview!!.reflower!!)
+        val pluginview = fb.pluginview
+        val delayed = fb.scrollDelayed
+        if (delayed != null && pluginview != null) {
+            val reflower = pluginview.reflower
+            if (reflower == null) {
+                lm.onScrollStateChanged(RecyclerView.SCROLL_STATE_IDLE)
+                return
+            }
+            adapter.loadPages(reflower)
             for (i in adapter.pages.indices) {
                 val c = adapter.pages[i]
-                val pinfo = fb.pluginview!!.getPageInfo(width, height, c)
-                if (c.start != null && c.start!!.paragraphIndex == fb.scrollDelayed!!.paragraphIndex) {
-                    val info = Reflow.Info(fb.pluginview!!.reflower!!, c.start!!.elementIndex)
+                val pinfo = pluginview.getPageInfo(width, height, c) ?: continue
+                val cStart = c.start
+                if (cStart != null && cStart.paragraphIndex == delayed.paragraphIndex) {
+                    val info = Reflow.Info(reflower, cStart.elementIndex)
                     val ratio = info.bm.width() / width.toDouble()
                     val ss = ArrayList<Rect>(info.src.keys)
                     ss.sortWith(SelectionView.UL())
                     var offset: Int
-                    if (fb.scrollDelayed is ZLTextIndexPosition) {
-                        val s = fb.pluginview!!.select(fb.scrollDelayed!!, (fb.scrollDelayed as ZLTextIndexPosition).end)
-                        val page = fb.pluginview!!.selectPage(fb.scrollDelayed!!, info, pinfo!!.w, pinfo!!.h)
-                        val bb = s!!.getBounds(page)
-                        s.close()
-                        val union = SelectionView.union(listOf(*bb!!.rr!!))
+                    if (delayed is ZLTextIndexPosition) {
+                        val s = pluginview.select(delayed, delayed.end)
+                        val page = pluginview.selectPage(delayed, info, pinfo.w, pinfo.h)
+                        val bounds = s?.getBounds(page)
+                        s?.close()
+                        val rects = bounds?.rr ?: continue
+                        if (rects.isEmpty())
+                            continue
+                        val union = SelectionView.union(rects.toList())
                         offset = union.top
                     } else {
-                        offset = (fb.scrollDelayed!!.elementIndex / pinfo!!.ratio * ratio).toInt()
+                        offset = (delayed.elementIndex / pinfo.ratio * ratio).toInt()
                     }
                     for (s in ss) {
                         if (s.top > offset || s.bottom >= offset) {
                             scrollToPosition(i)
                             val screen = ((s.top - offset) / ratio).toInt()
-                            val off = info.src[s]!!.top - screen
+                            val off = (info.src[s]?.top ?: continue) - screen
                             if (off > 0)
                                 scrollBy(0, off)
                             fb.post { updateOverlays() }
-                            adapter.oldTurn = ZLTextFixedPosition(c.start!!)
+                            adapter.oldTurn = ZLTextFixedPosition(cStart)
                             fb.scrollDelayed = null
                             return
                         }
@@ -520,14 +549,13 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     fun linksRemove(view: ScrollAdapter.PageView) {
-        if (view.links == null)
-            return
-        view.links!!.close()
+        val links = view.links ?: return
+        links.close()
         view.links = null
     }
 
     fun linksUpdate(view: ScrollAdapter.PageView) {
-        val pos = view.holder!!.adapterPosition
+        val pos = (view.holder?.adapterPosition ?: -1)
         if (pos == -1) {
             linksRemove(view)
         } else {
@@ -535,19 +563,21 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
             val page: PluginView.Selection.Page?
 
-            if (c.start == null || c.end == null)
+            val start = c.start
+            val end = c.end
+            if (start == null || end == null)
                 page = null
             else
-                page = fb.pluginview!!.selectPage(c.start!!, view.info, view.width, view.height)
+                page = pluginView.selectPage(start, view.info, view.width, view.height)
 
-            if (page != null && (!fb.pluginview!!.reflow || view.info != null) && view.parent != null) { // cached views has no parrent
+            if (page != null && (!pluginView.reflow || view.info != null) && view.parent != null) { // cached views has no parrent
                 if (view.links == null)
-                    view.links = LinksView(fb, fb.pluginview!!.getLinks(page), view.info)
+                    view.links = LinksView(fb, pluginView.getLinks(page), view.info)
                 var x = view.left
                 val y = view.top
                 if (view.info != null)
-                    x += view.info!!.margin.left
-                view.links!!.update(x, y)
+                    x += (view.info?.margin?.left ?: 0)
+                view.links?.update(x, y)
             } else {
                 linksRemove(view)
             }
@@ -560,14 +590,13 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     fun bookmarksRemove(view: ScrollAdapter.PageView) {
-        if (view.bookmarks == null)
-            return
-        view.bookmarks!!.close()
+        val bookmarks = view.bookmarks ?: return
+        bookmarks.close()
         view.bookmarks = null
     }
 
     fun bookmarksUpdate(view: ScrollAdapter.PageView) {
-        val pos = view.holder!!.adapterPosition
+        val pos = (view.holder?.adapterPosition ?: -1)
         if (pos == -1) {
             bookmarksRemove(view)
         } else {
@@ -575,19 +604,21 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
             val page: PluginView.Selection.Page?
 
-            if (c.start == null || c.end == null)
+            val start = c.start
+            val end = c.end
+            if (start == null || end == null)
                 page = null
             else
-                page = fb.pluginview!!.selectPage(c.start!!, view.info, view.width, view.height)
+                page = pluginView.selectPage(start, view.info, view.width, view.height)
 
-            if (page != null && (!fb.pluginview!!.reflow || view.info != null) && view.parent != null) { // cached views has no parrent
+            if (page != null && (!pluginView.reflow || view.info != null) && view.parent != null) { // cached views has no parrent
                 if (view.bookmarks == null)
-                    view.bookmarks = BookmarksView(fb, page, fb.book!!.info?.bookmarks, view.info)
+                    view.bookmarks = BookmarksView(fb, page, fb.book?.info?.bookmarks, view.info)
                 var x = view.left
                 val y = view.top
                 if (view.info != null)
-                    x += view.info!!.margin.left
-                view.bookmarks!!.update(x, y)
+                    x += (view.info?.margin?.left ?: 0)
+                view.bookmarks?.update(x, y)
             } else {
                 bookmarksRemove(view)
             }
@@ -602,20 +633,22 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     fun searchPage(page: Int) {
-        if (fb.pluginview!!.reflow) {
-            if (fb.pluginview!!.reflower != null && fb.pluginview!!.reflower!!.page == page) {
-                for (i in 0 until fb.pluginview!!.reflower!!.count()) {
-                    val info = Reflow.Info(fb.pluginview!!.reflower!!, i)
+        if (pluginView.reflow) {
+            if (pluginView.reflower != null && pluginReflower.page == page) {
+                for (i in 0 until pluginReflower.count()) {
+                    val info = Reflow.Info(pluginReflower, i)
                     val pos = ZLTextFixedPosition(page, i, 0)
-                    val p = fb.pluginview!!.selectPage(pos, info, fb.pluginview!!.reflower!!.w, fb.pluginview!!.reflower!!.h)
-                    val bb = fb.search!!.getBounds(p)
-                    if (bb != null && bb.rr != null) {
-                        bb.rr = fb.pluginview!!.boundsUpdate(bb.rr!!, info)
-                        if (bb.highlight != null) {
-                            val hh = HashSet(listOf(*fb.pluginview!!.boundsUpdate(bb.highlight!!, info)))
-                            for (r in bb.rr!!) {
+                    val p = pluginView.selectPage(pos, info, pluginReflower.w, pluginReflower.h)
+                    val bb = fb.search?.getBounds(p)
+                    val rr = bb?.rr
+                    if (bb != null && rr != null) {
+                        bb.rr = pluginView.boundsUpdate(rr, info)
+                        val highlight = bb.highlight
+                        if (highlight != null) {
+                            val hh = HashSet(listOf(*pluginView.boundsUpdate(highlight, info)))
+                            for (r in bb.rr.orEmpty()) {
                                 if (hh.contains(r)) {
-                                    adapter.loadPages(fb.pluginview!!.reflower!!)
+                                    adapter.loadPages(pluginReflower)
                                     val pp = adapter.findPos(pos)
                                     if (pp != -1) {
                                         smoothScrollToPosition(pp)
@@ -633,20 +666,23 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                 return // reflow missing for symbol (treated as image)
             }
             fb.searchPagePending = page
-            fb.pluginview!!.gotoPosition(ZLTextFixedPosition(page, 0, 0))
+            pluginView.gotoPosition(ZLTextFixedPosition(page, 0, 0))
             fb.resetNewPosition()
         } else {
             for (holder in adapter.holders) {
                 val pos = holder.adapterPosition
                 if (pos != -1) {
                     val c = adapter.pages[pos]
-                    if (c.start != null && c.start!!.paragraphIndex == page) {
-                        val p = fb.pluginview!!.selectPage(c.start!!, holder.page.info, holder.page.width, holder.page.height)
-                        val bb = fb.search!!.getBounds(p)
-                        if (bb != null && bb.rr != null) {
-                            if (bb.highlight != null) {
-                                val hh = HashSet(listOf(*bb.highlight!!))
-                                for (r in bb.rr!!) {
+                    val start = c.start
+                    if (start != null && start.paragraphIndex == page) {
+                        val p = pluginView.selectPage(start, holder.page.info, holder.page.width, holder.page.height)
+                        val bb = fb.search?.getBounds(p)
+                        val rr = bb?.rr
+                        if (bb != null && rr != null) {
+                            val highlight = bb.highlight
+                            if (highlight != null) {
+                                val hh = HashSet(listOf(*highlight))
+                                for (r in rr) {
                                     if (hh.contains(r)) {
                                         val h = getMainAreaHeight()
                                         val bottom = top + h
@@ -698,14 +734,13 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     fun searchRemove(view: ScrollAdapter.PageView) {
-        if (view.search == null)
-            return
-        view.search!!.close()
+        val search = view.search ?: return
+        search.close()
         view.search = null
     }
 
     fun searchUpdate(view: ScrollAdapter.PageView) {
-        val pos = view.holder!!.adapterPosition
+        val pos = (view.holder?.adapterPosition ?: -1)
         if (pos == -1) {
             searchRemove(view)
         } else {
@@ -713,20 +748,22 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
             val page: PluginView.Selection.Page?
 
-            if (c.start == null || c.end == null) {
+            val start = c.start
+            val end = c.end
+            if (start == null || end == null) {
                 page = null
             } else {
-                page = fb.pluginview!!.selectPage(c.start!!, view.info, view.width, view.height)
+                page = pluginView.selectPage(start, view.info, view.width, view.height)
             }
 
-            if (page != null && (!fb.pluginview!!.reflow || view.info != null) && view.parent != null) { // cached views has no parrent
+            if (page != null && (!pluginView.reflow || view.info != null) && view.parent != null) { // cached views has no parrent
                 if (view.search == null)
-                    view.search = SearchView(fb, fb.search!!.getBounds(page), view.info)
+                    view.search = SearchView(fb, fb.search?.getBounds(page), view.info)
                 var x = view.left
                 val y = view.top
                 if (view.info != null)
-                    x += view.info!!.margin.left
-                view.search!!.update(x, y)
+                    x += (view.info?.margin?.left ?: 0)
+                view.search?.update(x, y)
             } else {
                 searchRemove(view)
             }
@@ -739,151 +776,179 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
     }
 
     fun selectionRemove(view: ScrollAdapter.PageView) {
-        if (view.selection != null) {
-            fb.selection!!.remove(view.selection!!)
+        val selection = view.selection
+        if (selection != null) {
+            fb.selection?.remove(selection)
             view.selection = null
         }
     }
 
     fun selectionUpdate(view: ScrollAdapter.PageView) {
-        val pos = view.holder!!.adapterPosition
+        val pos = (view.holder?.adapterPosition ?: -1)
         if (pos == -1) {
             selectionRemove(view)
+            return
+        }
+        val c = adapter.pages[pos]
+
+        val start = c.start
+        val end = c.end
+        val page = if (start == null || end == null) {
+            null
         } else {
-            val c = adapter.pages[pos]
+            pluginView.selectPage(start, view.info, view.width, view.height)
+        }
+        val selectionManager = fb.selection
+        if (page == null || selectionManager == null) {
+            selectionRemove(view)
+            return
+        }
 
-            var selected = true
-            val page: PluginView.Selection.Page?
+        var selected = selectionManager.selection.isSelected(page.page)
 
-            if (c.start == null || c.end == null) {
+        val first: Rect?
+        val last: Rect?
+        val info = view.info
+        if (pluginView.reflow && selected && info != null) {
+            val bounds = selectionManager.selection.getBoundsAll(page)
+            val ii = ArrayList<Rect>()
+            for (b in bounds.orEmpty()) {
+                for (s in info.src.keys) {
+                    val i = Rect(b)
+                    if (i.intersect(s) && (i.height() * 100 / s.height() > SelectionView.ARTIFACT_PERCENTS || b.height() > 0 && i.height() * 100 / b.height() > SelectionView.ARTIFACT_PERCENTS))
+                        ii.add(i)
+                }
+            }
+            ii.sortWith(SelectionView.LinesUL(ii))
+
+            var a = false
+            var f: Rect? = null
+            var i = 0
+            while (!a && i < ii.size) {
+                f = ii[i]
+                val rect = f ?: break
+                do {
+                    a = selectionManager.selection.isValid(page, PluginView.Selection.Point(rect.left, rect.centerY()))
+                } while (!a && ++rect.left < rect.right)
+                i++
+            }
+            first = f
+
+            var b = false
+            var l: Rect? = null
+            i = ii.size - 1
+            while (!b && i >= 0) {
+                l = ii[i]
+                val rect = l ?: break
+                do {
+                    b = selectionManager.selection.isValid(page, PluginView.Selection.Point(rect.right, rect.centerY()))
+                } while (!b && --rect.right > rect.left)
+                i--
+            }
+            last = l
+
+            val firstRect = first
+            val lastRect = last
+            val r = if (firstRect != null && lastRect != null) {
+                selectionManager.selection.inBetween(
+                    page,
+                    PluginView.Selection.Point(firstRect.left, firstRect.centerY()),
+                    PluginView.Selection.Point(lastRect.right, lastRect.centerY()),
+                )
+            } else {
+                null
+            }
+
+            selected = r != null && r
+        } else {
+            if (pluginView.reflow)
                 selected = false
-                page = null
-            } else {
-                page = fb.pluginview!!.selectPage(c.start!!, view.info, view.width, view.height)
-            }
+            first = null
+            last = null
+        }
 
-            if (selected)
-                selected = fb.selection!!.selection.isSelected(page!!.page)
-
-            val first: Rect?
-            val last: Rect?
-
-            if (fb.pluginview!!.reflow && selected && view.info != null) {
-                val bounds = fb.selection!!.selection.getBoundsAll(page!!)
-                val ii = ArrayList<Rect>()
-                for (b in bounds!!) {
-                    for (s in view.info!!.src.keys) {
-                        val i = Rect(b)
-                        if (i.intersect(s) && (i.height() * 100 / s.height() > SelectionView.ARTIFACT_PERCENTS || b.height() > 0 && i.height() * 100 / b.height() > SelectionView.ARTIFACT_PERCENTS))
-                            ii.add(i)
-                    }
-                }
-                ii.sortWith(SelectionView.LinesUL(ii))
-
-                var a = false
-                var f: Rect? = null
-                var i = 0
-                while (!a && i < ii.size) {
-                    f = ii[i]
-                    val rect = f!!
-                    do {
-                        a = fb.selection!!.selection.isValid(page!!, PluginView.Selection.Point(rect.left, rect.centerY()))
-                    } while (!a && ++rect.left < rect.right)
-                    i++
-                }
-                first = f
-
-                var b = false
-                var l: Rect? = null
-                i = ii.size - 1
-                while (!b && i >= 0) {
-                    l = ii[i]
-                    val rect = l!!
-                    do {
-                        b = fb.selection!!.selection.isValid(page!!, PluginView.Selection.Point(rect.right, rect.centerY()))
-                    } while (!b && --rect.right > rect.left)
-                    i--
-                }
-                last = l
-
-                val r = fb.selection!!.selection.inBetween(page!!, PluginView.Selection.Point(f!!.left, f!!.centerY()), PluginView.Selection.Point(l!!.right, l!!.centerY()))
-
-                selected = r != null && r
-            } else {
-                if (fb.pluginview!!.reflow)
-                    selected = false
-                first = null
-                last = null
-            }
-
-            if (selected) {
-                if (view.selection == null) {
-                    val setter = object : PluginView.Selection.Setter {
-                        override fun setStart(x: Int, y: Int) {
-                            var pos = NO_POSITION
-                            val v = findView(x.toFloat(), y.toFloat())
-                            if (v != null) {
-                                pos = v.holder!!.adapterPosition
-                                if (pos != -1) {
-                                    val cc = adapter.pages[pos]
+        if (selected) {
+            var selection = view.selection
+            if (selection == null) {
+                val setter = object : PluginView.Selection.Setter {
+                    override fun setStart(x: Int, y: Int) {
+                        var pos = NO_POSITION
+                        val v = findView(x.toFloat(), y.toFloat())
+                        if (v != null) {
+                            pos = v.holder?.adapterPosition ?: -1
+                            if (pos != -1) {
+                                val cc = adapter.pages[pos]
+                                val ccStart = cc.start
+                                if (ccStart != null) {
                                     val xx = x - v.left
                                     val yy = y - v.top
-                                    val page = fb.pluginview!!.selectPage(cc.start!!, v.info, v.width, v.height)
-                                    val point = fb.pluginview!!.selectPoint(v.info, xx, yy)
+                                    val selectedPage = pluginView.selectPage(ccStart, v.info, v.width, v.height)
+                                    val point = pluginView.selectPoint(v.info, xx, yy)
                                     if (point != null)
-                                        fb.selection!!.selection.setStart(page, point)
+                                        selectionManager.selection.setStart(selectedPage, point)
                                 }
                             }
-                            selectionUpdate(view)
-                            if (pos != -1 && pos != view.holder!!.adapterPosition)
-                                selectionUpdate(v!!)
                         }
+                        selectionUpdate(view)
+                        if (pos != -1 && pos != (view.holder?.adapterPosition ?: -1) && v != null)
+                            selectionUpdate(v)
+                    }
 
-                        override fun setEnd(x: Int, y: Int) {
-                            var pos = NO_POSITION
-                            val v = findView(x.toFloat(), y.toFloat())
-                            if (v != null) {
-                                pos = v.holder!!.adapterPosition
-                                if (pos != -1) {
-                                    val cc = adapter.pages[pos]
+                    override fun setEnd(x: Int, y: Int) {
+                        var pos = NO_POSITION
+                        val v = findView(x.toFloat(), y.toFloat())
+                        if (v != null) {
+                            pos = v.holder?.adapterPosition ?: -1
+                            if (pos != -1) {
+                                val cc = adapter.pages[pos]
+                                val ccStart = cc.start
+                                if (ccStart != null) {
                                     val xx = x - v.left
                                     val yy = y - v.top
-                                    val page = fb.pluginview!!.selectPage(cc.start!!, v.info, v.width, v.height)
-                                    val point = fb.pluginview!!.selectPoint(v.info, xx, yy)
+                                    val selectedPage = pluginView.selectPage(ccStart, v.info, v.width, v.height)
+                                    val point = pluginView.selectPoint(v.info, xx, yy)
                                     if (point != null)
-                                        fb.selection!!.selection.setEnd(page, point)
+                                        selectionManager.selection.setEnd(selectedPage, point)
                                 }
                             }
-                            selectionUpdate(view)
-                            if (pos != -1 && pos != view.holder!!.adapterPosition)
-                                selectionUpdate(v!!)
                         }
-
-                        override fun getBounds(): PluginView.Selection.Bounds? {
-                            val bounds = fb.selection!!.selection.getBounds(page!!)
-                            if (fb.pluginview!!.reflow) {
-                                bounds!!.rr = fb.pluginview!!.boundsUpdate(bounds!!.rr!!, view.info!!)
-
-                                val a = fb.selection!!.selection.isAbove(page!!, PluginView.Selection.Point(first!!.left, first!!.centerY()))
-                                val b = fb.selection!!.selection.isBelow(page!!, PluginView.Selection.Point(last!!.right, last!!.centerY()))
-
-                                bounds!!.start = a != null && !a
-                                bounds!!.end = b != null && !b
-                            }
-                            return bounds
-                        }
+                        selectionUpdate(view)
+                        if (pos != -1 && pos != (view.holder?.adapterPosition ?: -1) && v != null)
+                            selectionUpdate(v)
                     }
-                    view.selection = SelectionView.PageView(context, fb.app.bookTextView as FBReaderView.CustomView, setter)
-                    fb.selection!!.add(view.selection!!)
+
+                    override fun getBounds(): PluginView.Selection.Bounds? {
+                        val bounds = selectionManager.selection.getBounds(page) ?: return null
+                        if (pluginView.reflow) {
+                            val rr = bounds.rr
+                            if (info != null && rr != null)
+                                bounds.rr = pluginView.boundsUpdate(rr, info)
+
+                            val firstRect = first
+                            val lastRect = last
+                            val a = firstRect?.let {
+                                selectionManager.selection.isAbove(page, PluginView.Selection.Point(it.left, it.centerY()))
+                            }
+                            val b = lastRect?.let {
+                                selectionManager.selection.isBelow(page, PluginView.Selection.Point(it.right, it.centerY()))
+                            }
+
+                            bounds.start = a != null && !a
+                            bounds.end = b != null && !b
+                        }
+                        return bounds
+                    }
                 }
-                var x = view.left
-                val y = view.top
-                if (view.info != null)
-                    x += view.info!!.margin.left
-                fb.selection!!.update(view.selection!!, x, y)
-            } else {
-                selectionRemove(view)
+                selection = SelectionView.PageView(context, fb.app.bookTextView as FBReaderView.CustomView, setter)
+                view.selection = selection
+                selectionManager.add(selection)
             }
+            var x = view.left
+            val y = view.top
+            info?.let { x += it.margin.left }
+            selectionManager.update(selection, x, y)
+        } else {
+            selectionRemove(view)
         }
     }
 
@@ -896,11 +961,12 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         var oldTurn: ZLTextPosition? = null // last page shown
 
         fun open(c: PageCursor) {
-            if (c.start == null) {
+            val start = c.start
+            if (start == null) {
                 if (fb.pluginview != null) {
-                    fb.pluginview!!.gotoPosition(c.end)
-                    fb.pluginview!!.onScrollingFinished(ZLViewEnums.PageIndex.previous)
-                    fb.pluginview!!.current!!.pageOffset = 0 // widget instanceof ScrollView
+                    pluginView.gotoPosition(c.end)
+                    pluginView.onScrollingFinished(ZLViewEnums.PageIndex.previous)
+                    pluginView.current.pageOffset = 0 // widget instanceof ScrollView
                     c.update(getCurrent())
                 } else {
                     fb.app.bookTextView.gotoPosition(c.end)
@@ -909,27 +975,29 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                 }
             } else {
                 if (fb.pluginview != null)
-                    fb.pluginview!!.gotoPosition(c.start)
+                    pluginView.gotoPosition(start)
                 else {
                     val cc = getCurrent()
                     if (!cc.equals(c)) {
-                        fb.app.bookTextView.gotoPosition(c.start!!, c.end)
+                        fb.app.bookTextView.gotoPosition(start, c.end)
                     }
                 }
             }
         }
 
         fun findPage(c: PageCursor): Int {
-            if (c.start != null && c.end != null) {
+            val start = c.start
+            val end = c.end
+            if (start != null && end != null) {
                 for (i in pages.indices) {
                     val k = pages[i]
                     if (c.equals(k))
                         return i
                 }
-            } else if (c.start == null && c.end != null) {
-                return findPage(c.end!!)
-            } else if (c.start != null) {
-                return findPage(c.start!!)
+            } else if (start == null && end != null) {
+                return findPage(end)
+            } else if (start != null) {
+                return findPage(start)
             }
             return -1
         }
@@ -937,14 +1005,16 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
         fun findPage(p: ZLTextPosition): Int {
             for (i in pages.indices) {
                 val c = pages[i]
-                if (c.start != null && c.end != null) {
-                    if (c.start!!.compareTo(p) <= 0 && c.end!!.compareTo(p) > 0)
+                val start = c.start
+                val end = c.end
+                if (start != null && end != null) {
+                    if (start.compareTo(p) <= 0 && end.compareTo(p) > 0)
                         return i
-                } else if (c.start == null && c.end != null) {
-                    if (c.end!!.compareTo(p) > 0)
+                } else if (start == null && end != null) {
+                    if (end.compareTo(p) > 0)
                         return i
-                } else if (c.start != null) {
-                    if (c.start!!.compareTo(p) <= 0)
+                } else if (start != null) {
+                    if (start.compareTo(p) <= 0)
                         return i
                 }
             }
@@ -953,8 +1023,8 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
         fun findPos(p: ZLTextPosition): Int {
             for (i in pages.indices) {
-                val c = pages[i]
-                if (c.start != null && c.start!!.samePositionAs(p))
+                val start = pages[i].start
+                if (start != null && start.samePositionAs(p))
                     return i
             }
             return -1
@@ -980,8 +1050,9 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             var i = 0
             while (i < pages.size) {
                 var c = pages[i]
-                val startTest = c.start != null && c.start!!.samePositionAs(start)
-                val prevTest = c.start != null && c.end != null && c.start!!.paragraphIndex == prev.paragraphIndex && i == (pages.size - 1)
+                val cStart = c.start
+                val startTest = cStart != null && cStart.samePositionAs(start)
+                val prevTest = cStart != null && c.end != null && cStart.paragraphIndex == prev.paragraphIndex && i == (pages.size - 1)
                 if (startTest || prevTest) { // update/add next reflow.count pages
                     val last = reflow.count() - 1
                     var k = 0
@@ -1005,7 +1076,8 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                     }
                     return
                 }
-                if (c.start != null && c.start!!.samePositionAs(next)) { // update/add prev reflow.count pages
+                val nextStart = c.start
+                if (nextStart != null && nextStart.samePositionAs(next)) { // update/add prev reflow.count pages
                     i--
                     val last = reflow.count() - 1
                     var k = last
@@ -1058,8 +1130,8 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             size.w = width
             size.h = height
             if (fb.pluginview != null) {
-                if (fb.pluginview!!.reflower != null)
-                    fb.pluginview!!.reflower!!.reset()
+                if (pluginView.reflower != null)
+                    pluginReflower.reset()
             }
             recycledViewPool.clear()
             pages.clear()
@@ -1075,23 +1147,23 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
         fun getCurrent(): PageCursor {
             if (fb.pluginview != null) {
-                if (fb.pluginview!!.reflow) {
-                    if (fb.pluginview!!.reflower != null) {
-                        val s = ZLTextFixedPosition(fb.pluginview!!.reflower!!.page, fb.pluginview!!.reflower!!.index, 0)
+                if (pluginView.reflow) {
+                    if (pluginView.reflower != null) {
+                        val s = ZLTextFixedPosition(pluginReflower.page, pluginReflower.index, 0)
                         val e: ZLTextFixedPosition?
                         val index = s.elementIndex + 1
-                        if (fb.pluginview!!.reflower!!.count() == -1)
+                        if (pluginReflower.count() == -1)
                             e = null
-                        else if (index >= fb.pluginview!!.reflower!!.count()) // current points to next page +1
-                            e = ZLTextFixedPosition(fb.pluginview!!.reflower!!.page + 1, 0, 0)
+                        else if (index >= pluginReflower.count()) // current points to next page +1
+                            e = ZLTextFixedPosition(pluginReflower.page + 1, 0, 0)
                         else
                             e = ZLTextFixedPosition(s.paragraphIndex, index, 0)
                         return PageCursor(s, e)
                     } else {
-                        return PageCursor(ZLTextFixedPosition(fb.pluginview!!.current!!.pageNumber, 0, 0), null)
+                        return PageCursor(ZLTextFixedPosition(pluginView.current.pageNumber, 0, 0), null)
                     }
                 } else {
-                    return PageCursor(fb.pluginview!!.getPosition(), fb.pluginview!!.getNextPosition())
+                    return PageCursor(pluginView.getPosition(), pluginView.getNextPosition())
                 }
             } else {
                 return PageCursor(fb.app.bookTextView.startCursor, fb.app.bookTextView.endCursor)
@@ -1199,16 +1271,17 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                 val w = getDefaultSize(suggestedMinimumWidth, widthMeasureSpec)
                 var h = getMainAreaHeight()
                 if (fb.pluginview != null) {
-                    if (!fb.pluginview!!.reflow) {
+                    if (!pluginView.reflow) {
                         val c = current()
-                        h = Math.ceil(fb.pluginview!!.getPageHeight(w, c!!)).toInt()
+                        if (c != null)
+                            h = Math.ceil(pluginView.getPageHeight(w, c)).toInt()
                     }
                 }
                 setMeasuredDimension(w, h)
             }
 
             fun current(): PageCursor? {
-                val page = holder!!.adapterPosition
+                val page = holder?.adapterPosition ?: -1
                 if (page == -1)
                     return null
                 return pages[page]
@@ -1225,12 +1298,14 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                     return
                 }
                 if (fb.pluginview != null) {
-                    if (fb.pluginview!!.reflow) {
+                    if (pluginView.reflow) {
                         var page: Int
                         var index: Int
-                        if (c.start == null) {
-                            var p = c.end!!.paragraphIndex
-                            var i = c.end!!.elementIndex
+                        val start = c.start
+                        if (start == null) {
+                            val end = c.end ?: return
+                            var p = end.paragraphIndex
+                            var i = end.elementIndex
                             i = i - 1
                             if (i < 0)
                                 p = p - 1
@@ -1239,29 +1314,29 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                             page = p
                             index = i
                         } else {
-                            page = c.start!!.paragraphIndex
-                            index = c.start!!.elementIndex
+                            page = start.paragraphIndex
+                            index = start.elementIndex
                         }
                         val w = width
                         val h = height
                         if (reflowJob == null) {
-                            if (fb.pluginview!!.reflower != null) {
-                                if (fb.pluginview!!.reflower!!.page != page || fb.pluginview!!.reflower!!.count() == -1 || fb.pluginview!!.reflower!!.w != w || fb.pluginview!!.reflower!!.h != h) {
-                                    fb.pluginview!!.reflower!!.close()
-                                    fb.pluginview!!.reflower = null
+                            if (pluginView.reflower != null) {
+                                if (pluginReflower.page != page || pluginReflower.count() == -1 || pluginReflower.w != w || pluginReflower.h != h) {
+                                    pluginReflower.close()
+                                    pluginView.reflower = null
                                 }
                             }
                         }
-                        if (fb.pluginview!!.reflower == null) {
+                        if (pluginView.reflower == null) {
                             if (reflowJob == null) {
-                                val pluginview = fb.pluginview
+                                val pluginview = fb.pluginview ?: return
                                 val customView = fb.app.bookTextView as FBReaderView.CustomView
-                                val bookInfo = fb.book!!.info!!
+                                val bookInfo = fb.book?.info ?: return
                                 val needsStartFix = index < 0
                                 reflowJob = scope.launch(Dispatchers.Default) {
                                     val reflower = Reflow(context, w, h, page, customView, bookInfo)
                                     // Страница не отрендерилась: остаёмся на индикаторе загрузки без бесконечных повторов
-                                    val bm = pluginview!!.render(reflower.w, reflower.h, page) ?: return@launch
+                                    val bm = pluginview.render(reflower.w, reflower.h, page) ?: return@launch
                                     reflower.load(bm)
                                     if (reflower.count() > 0)
                                         bm.recycle()
@@ -1287,9 +1362,10 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                                         invalidate()
                                     }
                                 } else {
-                                    time = TimeAnimator()
-                                    time!!.start()
-                                    time!!.setTimeListener(object : TimeAnimator.TimeListener {
+                                    val animator = TimeAnimator()
+                                    time = animator
+                                    animator.start()
+                                    animator.setTimeListener(object : TimeAnimator.TimeListener {
                                         override fun onTimeUpdate(animation: TimeAnimator, totalTime: Long, deltaTime: Long) {
                                             invalidate()
                                         }
@@ -1299,23 +1375,22 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                             drawProgress(draw, page, index)
                             return
                         }
-                        if (time != null) {
-                            time!!.cancel()
-                            time = null
-                        }
+                        time?.cancel()
+                        time = null
                         val canvas = getCanvas(c)
-                        fb.pluginview!!.current!!.pageNumber = page
-                        fb.pluginview!!.reflower!!.index = c.start!!.elementIndex
-                        if (fb.pluginview!!.reflower!!.count() > 0) {
-                            val bm = fb.pluginview!!.reflower!!.render(c.start!!.elementIndex)
+                        pluginView.current.pageNumber = page
+                        val pageStart = c.start ?: return
+                        pluginReflower.index = pageStart.elementIndex
+                        if (pluginReflower.count() > 0) {
+                            val bm = pluginReflower.render(pageStart.elementIndex) ?: return
                             val src = Rect(0, 0, bm.width, bm.height)
-                            val dst = Rect(fb.app.bookTextView.getLeftMargin(), 0, fb.app.bookTextView.getLeftMargin() + fb.pluginview!!.reflower!!.rw, fb.pluginview!!.reflower!!.h)
+                            val dst = Rect(fb.app.bookTextView.getLeftMargin(), 0, fb.app.bookTextView.getLeftMargin() + pluginReflower.rw, pluginReflower.h)
                             canvas.drawColor(Color.WHITE) // cache color always white
                             canvas.drawBitmap(bm, src, dst, null) // cache paint always clean
-                            info = Reflow.Info(fb.pluginview!!.reflower!!, c.start!!.elementIndex)
+                            info = Reflow.Info(pluginReflower, pageStart.elementIndex)
                         } else { // empty source page?
-                            fb.pluginview!!.drawWallpaper(canvas)
-                            fb.pluginview!!.drawPage(canvas, w, h, fb.pluginview!!.reflower!!.bm!!)
+                            pluginView.drawWallpaper(canvas)
+                            pluginReflower.bm?.let { pluginView.drawPage(canvas, w, h, it) }
                         }
                         update()
                         drawCache(draw)
@@ -1323,12 +1398,13 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
                         return
                     }
                     open(c)
-                    fb.pluginview!!.drawOnCanvas(context, draw, width, height, ZLViewEnums.PageIndex.current, fb.app.bookTextView as FBReaderView.CustomView, fb.book!!.info!!)
+                    val bookInfo = fb.book?.info ?: return
+                    pluginView.drawOnCanvas(context, draw, width, height, ZLViewEnums.PageIndex.current, fb.app.bookTextView as FBReaderView.CustomView, bookInfo)
                     update()
                 } else {
                     open(c)
                     val context = ZLAndroidPaintContext(
-                        fb.app.SystemInfo!!,
+                        fb.app.SystemInfo ?: return,
                         draw,
                         ZLAndroidPaintContext.Geometry(
                             width,
@@ -1364,29 +1440,19 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             }
 
             fun recycle() {
-                if (bm != null) {
-                    bm!!.recycle()
-                    bm = null
-                }
+                bm?.recycle()
+                bm = null
                 info = null
                 text = null
-                if (links != null) {
-                    links!!.close()
-                    links = null
-                }
-                if (bookmarks != null) {
-                    bookmarks!!.close()
-                    bookmarks = null
-                }
-                if (search != null) {
-                    search!!.close()
-                    search = null
-                }
+                links?.close()
+                links = null
+                bookmarks?.close()
+                bookmarks = null
+                search?.close()
+                search = null
                 selection = null
-                if (time != null) {
-                    time!!.cancel()
-                    time = null
-                }
+                time?.cancel()
+                time = null
             }
 
             fun isCached(c: PageCursor): Boolean {
@@ -1396,17 +1462,19 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             }
 
             fun drawCache(draw: Canvas) {
-                val src = Rect(0, 0, bm!!.width, bm!!.height)
+                val bitmap = bm ?: return
+                val src = Rect(0, 0, bitmap.width, bitmap.height)
                 val dst = Rect(0, 0, width, height)
-                draw.drawBitmap(bm!!, src, dst, fb.pluginview!!.paint)
+                draw.drawBitmap(bitmap, src, dst, pluginView.paint)
             }
 
             fun getCanvas(c: PageCursor): Canvas {
                 if (bm != null)
                     recycle()
-                bm = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
+                bm = bitmap
                 cache = c
-                return Canvas(bm!!)
+                return Canvas(bitmap)
             }
         }
 
@@ -1429,12 +1497,16 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
 
             override fun equals(other: Any?): Boolean {
                 val p = other as PageCursor
-                if (start != null && p.start != null) {
-                    if (equals(start!!, p.start!!))
+                val ownStart = start
+                val otherStart = p.start
+                if (ownStart != null && otherStart != null) {
+                    if (equals(ownStart, otherStart))
                         return true
                 }
-                if (end != null && p.end != null) {
-                    return equals(end!!, p.end!!)
+                val ownEnd = end
+                val otherEnd = p.end
+                if (ownEnd != null && otherEnd != null) {
+                    return equals(ownEnd, otherEnd)
                 }
                 return false
             }
@@ -1449,16 +1521,18 @@ class ScrollWidget(view: FBReaderView) : RecyclerView(view.context), ZLViewWidge
             override fun toString(): String {
                 var str = ""
                 val format = "[%d,%d,%d]"
-                if (start == null)
+                val ownStart = start
+                val ownEnd = end
+                if (ownStart == null)
                     str += "- "
                 else
-                    str += String.format(Locale.ROOT, format, start!!.paragraphIndex, start!!.elementIndex, start!!.charIndex)
-                if (end == null)
+                    str += String.format(Locale.ROOT, format, ownStart.paragraphIndex, ownStart.elementIndex, ownStart.charIndex)
+                if (ownEnd == null)
                     str += " -"
                 else {
-                    if (start != null)
+                    if (ownStart != null)
                         str += " - "
-                    str += String.format(Locale.ROOT, format, end!!.paragraphIndex, end!!.elementIndex, end!!.charIndex)
+                    str += String.format(Locale.ROOT, format, ownEnd.paragraphIndex, ownEnd.elementIndex, ownEnd.charIndex)
                 }
                 return str
             }

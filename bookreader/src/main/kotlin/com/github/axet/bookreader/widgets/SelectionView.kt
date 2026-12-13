@@ -400,8 +400,7 @@ open class SelectionView(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        Timber.tag("voronin")
-            .d("SelectionView onTouchEvent: action=${event.action}, dragState=$_dragState")
+        Timber.d("SelectionView onTouchEvent: action=${event.action}, dragState=$_dragState")
 
         // Если margin null, выделение повреждено - не обрабатываем
         if (margin == null) {
@@ -580,12 +579,11 @@ open class SelectionView(
      */
     fun hideHandles() {
         if (!_handlesVisible) {
-            Timber.tag("voronin").d("SelectionView hideHandles: already hidden, skipping")
+            Timber.d("SelectionView hideHandles: already hidden, skipping")
             return
         }
 
-        Timber.tag("voronin")
-            .d("SelectionView hideHandles: hiding entire selection view for page change")
+        Timber.d("SelectionView hideHandles: hiding entire selection view for page change")
         _handlesVisible = false
 
         // Сохраняем текущие данные для восстановления
@@ -594,7 +592,7 @@ open class SelectionView(
         // Скрываем весь SelectionView (handles + подсвеченный текст)
         visibility = INVISIBLE
 
-        Timber.tag("voronin").d("SelectionView hideHandles: visibility set to INVISIBLE")
+        Timber.d("SelectionView hideHandles: visibility set to INVISIBLE")
     }
 
     /**
@@ -602,12 +600,11 @@ open class SelectionView(
      */
     fun restoreHandles() {
         if (_handlesVisible) {
-            Timber.tag("voronin").d("SelectionView restoreHandles: already visible, skipping")
+            Timber.d("SelectionView restoreHandles: already visible, skipping")
             return
         }
 
-        Timber.tag("voronin")
-            .d("SelectionView restoreHandles: restoring entire selection view, savedData=${_savedSelectionData != null}")
+        Timber.d("SelectionView restoreHandles: restoring entire selection view, savedData=${_savedSelectionData != null}")
         _handlesVisible = true
 
         // Восстанавливаем данные если есть
@@ -616,7 +613,7 @@ open class SelectionView(
         // Показываем весь SelectionView
         visibility = VISIBLE
 
-        Timber.tag("voronin").d("SelectionView restoreHandles: visibility set to VISIBLE")
+        Timber.d("SelectionView restoreHandles: visibility set to VISIBLE")
 
         // Обновляем отображение
         invalidate()
@@ -631,7 +628,7 @@ open class SelectionView(
      * Очищает сохранённые данные выделения.
      */
     fun clearSavedSelection() {
-        Timber.tag("voronin").d("SelectionView clearSavedSelection: clearing saved data")
+        Timber.d("SelectionView clearSavedSelection: clearing saved data")
         _savedSelectionData = null
     }
 
@@ -640,7 +637,7 @@ open class SelectionView(
      */
     private fun saveSelectionData() {
         if (margin == null) {
-            Timber.tag("voronin").w("SelectionView saveSelectionData: margin is null, cannot save")
+            Timber.w("SelectionView saveSelectionData: margin is null, cannot save")
             return
         }
 
@@ -674,8 +671,7 @@ open class SelectionView(
             marginRect = Rect(margin),
         )
 
-        Timber.tag("voronin")
-            .d("SelectionView saveSelectionData: saved - margin=${margin}, startWhich=${startRect.which}, endWhich=${endRect.which}")
+        Timber.d("SelectionView saveSelectionData: saved - margin=${margin}, startWhich=${startRect.which}, endWhich=${endRect.which}")
     }
 
     /**
@@ -689,7 +685,7 @@ open class SelectionView(
             margin = Rect(data.marginRect)
         }
 
-        Timber.tag("voronin").d("SelectionView restoreSelectionData: restored - margin=$margin")
+        Timber.d("SelectionView restoreSelectionData: restored - margin=$margin")
     }
 
     /**

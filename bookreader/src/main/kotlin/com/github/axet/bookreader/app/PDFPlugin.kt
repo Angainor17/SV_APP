@@ -103,10 +103,10 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
     override fun readCover(f: ZLFile): ZLImage {
         val view = PdfiumView(f)
         try {
-            view.current!!.scale(CacheImagesAdapter.COVER_SIZE, CacheImagesAdapter.COVER_SIZE)
+            view.current.scale(CacheImagesAdapter.COVER_SIZE, CacheImagesAdapter.COVER_SIZE)
             val bm = createBitmap(
-                view.current!!.pageBox!!.w,
-                view.current!!.pageBox!!.h,
+                view.current.pageBox!!.w,
+                view.current.pageBox!!.h,
                 Bitmap.Config.RGB_565
             )
             val canvas = Canvas(bm)
@@ -867,7 +867,7 @@ class PDFPlugin(info: Storage.Info) : BuiltinFormatPlugin(info, EXT), Plugin {
         ) {
             val curr = current as PdfiumPage
             val r = PdfiumPage(curr, index, w, h)
-            if (index == ZLViewEnums.PageIndex.current) current!!.updatePage(r)
+            if (index == ZLViewEnums.PageIndex.current) current.updatePage(r)
             r.scale(w, h)
             val render = r.renderRect()
             val p = document.openPage(r.pageNumber) ?: return

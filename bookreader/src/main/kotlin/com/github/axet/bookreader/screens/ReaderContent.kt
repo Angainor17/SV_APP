@@ -261,13 +261,11 @@ fun ReaderContent(
                                     ReaderActions.NavigateBack -> {
                                         // Если есть зум - сначала убираем его
                                         if (currentState.isInZoom) {
-                                            Timber.tag("voronin")
-                                                .d("NavigateBack in zoom - resetting zoom first")
+                                            Timber.d("NavigateBack in zoom - resetting zoom first")
                                             viewModel.onAction(ReaderActions.ZoomReset)
                                         } else if (currentState.isFullscreen) {
                                             // Если fullscreen - сначала exit fullscreen
-                                            Timber.tag("voronin")
-                                                .d("NavigateBack in fullscreen - exiting fullscreen first")
+                                            Timber.d("NavigateBack in fullscreen - exiting fullscreen first")
                                             viewModel.onAction(ReaderActions.SetFullscreen(false))
                                             fbReaderView?.exitFullscreen()
                                         } else {
@@ -311,12 +309,9 @@ fun ReaderContent(
                                     }
 
                                     override fun onFullscreenToggle(isFullscreen: Boolean) {
-                                        Timber.tag("voronin")
-                                            .d("=== ReaderContent: onFullscreenToggle($isFullscreen) ===")
-                                        Timber.tag("voronin")
-                                            .d("Current viewMode: ${currentState.viewMode}")
-                                        Timber.tag("voronin")
-                                            .d("Scaffold topBar visible: ${!currentState.isFullscreen}")
+                                        Timber.d("=== ReaderContent: onFullscreenToggle($isFullscreen) ===")
+                                        Timber.d("Current viewMode: ${currentState.viewMode}")
+                                        Timber.d("Scaffold topBar visible: ${!currentState.isFullscreen}")
                                         viewModel.onAction(ReaderActions.SetFullscreen(isFullscreen))
                                     }
 
@@ -461,20 +456,20 @@ fun ReaderContent(
 
                 // BackHandler для system back button (fullscreen)
                 BackHandler(enabled = currentState.isFullscreen) {
-                    Timber.tag("voronin").d("System back in fullscreen - exiting fullscreen")
+                    Timber.d("System back in fullscreen - exiting fullscreen")
                     viewModel.onAction(ReaderActions.SetFullscreen(false))
                     fbReaderView?.exitFullscreen()
                 }
 
                 // BackHandler для zoom mode
                 BackHandler(enabled = currentState.isInZoom) {
-                    Timber.tag("voronin").d("System back in zoom - resetting zoom")
+                    Timber.d("System back in zoom - resetting zoom")
                     viewModel.onAction(ReaderActions.ZoomReset)
                 }
 
                 // BackHandler для search mode
                 BackHandler(enabled = currentState.searchState.isActive) {
-                    Timber.tag("voronin").d("System back in search - closing search")
+                    Timber.d("System back in search - closing search")
                     viewModel.onAction(ReaderActions.SearchClose)
                 }
             }

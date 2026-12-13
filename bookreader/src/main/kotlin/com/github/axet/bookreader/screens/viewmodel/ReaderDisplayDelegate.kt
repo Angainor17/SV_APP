@@ -28,7 +28,7 @@ class ReaderDisplayDelegate(
 
     fun setFullscreen(isFullscreen: Boolean) {
         val currentState = getState() ?: return
-        Timber.tag("voronin").d("=== ViewModel: setFullscreen($isFullscreen) ===")
+        Timber.d("=== ViewModel: setFullscreen($isFullscreen) ===")
         if (currentState.isFullscreen != isFullscreen) {
             updateState(currentState.copy(isFullscreen = isFullscreen))
         }

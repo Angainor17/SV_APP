@@ -9,6 +9,8 @@ import su.sv.quiz.data.repository.QuizRepositoryImpl
 import su.sv.quiz.data.source.ApiQuizDataSource
 import su.sv.quiz.data.source.MockQuizDataSource
 import su.sv.quiz.data.source.QuizDataSource
+import su.sv.quiz.data.storage.QuizStateStorage
+import su.sv.quiz.data.storage.QuizStateStorageImpl
 import su.sv.quiz.domain.repository.QuizRepository
 import javax.inject.Singleton
 
@@ -19,6 +21,10 @@ abstract class QuizModule {
     @Binds
     @Singleton
     abstract fun bindQuizRepository(impl: QuizRepositoryImpl): QuizRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindQuizStateStorage(impl: QuizStateStorageImpl): QuizStateStorage
 
     companion object {
 

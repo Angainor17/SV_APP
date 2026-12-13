@@ -1,7 +1,7 @@
 package com.github.axet.bookreader.widgets
 
 import com.github.axet.bookreader.app.Bookmark
-import com.github.axet.bookreader.domain.cleanBookmarkText
+import su.sv.commonarchitecture.utils.cleanBookmarkText
 import org.geometerplus.zlibrary.text.model.ZLTextParagraph
 import org.geometerplus.zlibrary.text.view.ZLTextPosition
 

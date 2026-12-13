@@ -241,8 +241,8 @@ class ReaderViewModel @Inject constructor(
         bookTitle: String?,
         bookAuthor: String?
     ) {
-        Timber.tag("voronin").d("=== loadBook START ===")
-        Timber.tag("voronin").d("uri=$uri, position=$position")
+        Timber.d("=== loadBook START ===")
+        Timber.d("uri=$uri, position=$position")
 
         viewModelScope.launch {
             _state.value = ReaderState.Loading
@@ -268,7 +268,7 @@ class ReaderViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.tag("voronin").e(e, "=== loadBook FAILED ===")
+                Timber.e(e, "=== loadBook FAILED ===")
                 val errorMessage = when {
                     e.message?.contains("EACCES") == true -> resourcesRepository.getString(R.string.sv_error_file_access)
                     e.message?.contains("ENOENT") == true || e.message?.contains("No such file") == true ->
@@ -296,10 +296,10 @@ class ReaderViewModel @Inject constructor(
         val probe = try {
             context.contentResolver.openInputStream(uri)
         } catch (e: SecurityException) {
-            Timber.tag("voronin").e(e, "Security exception accessing file: $uri")
+            Timber.e(e, "Security exception accessing file: $uri")
             return LoadResult.Failure(resourcesRepository.getString(R.string.sv_error_file_access))
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "Error accessing file: $uri")
+            Timber.e(e, "Error accessing file: $uri")
             null
         } ?: return LoadResult.Failure(resourcesRepository.getString(R.string.sv_error_file_not_found))
         probe.close()

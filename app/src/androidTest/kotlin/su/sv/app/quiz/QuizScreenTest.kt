@@ -38,7 +38,6 @@ import javax.inject.Inject
  */
 @HiltAndroidTest
 class QuizScreenTest : BaseUiTest() {
-
     @Inject
     @ApplicationContext
     lateinit var appContext: Context

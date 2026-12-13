@@ -43,7 +43,7 @@ class BugReportWorker @AssistedInject constructor(
             val screenshotUris =
                 inputData.getStringArray(KEY_SCREENSHOTS)?.map { Uri.parse(it) } ?: emptyList()
 
-            Timber.tag("voronin").d("BugReportWorker: starting work for $timestamp")
+            Timber.d("BugReportWorker: starting work for $timestamp")
 
             // Логируем метаданные
             TracerCrashReport.log("=== Bug Report (Worker) ===")
@@ -79,11 +79,11 @@ class BugReportWorker @AssistedInject constructor(
                 issueKey = issueKey
             )
 
-            Timber.tag("voronin").d("BugReportWorker: success for $timestamp")
+            Timber.d("BugReportWorker: success for $timestamp")
             Result.success()
 
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "BugReportWorker: failed")
+            Timber.e(e, "BugReportWorker: failed")
             // Повторная попытка с экспоненциальной задержкой
             if (runAttemptCount < 3) {
                 Result.retry()
@@ -147,7 +147,7 @@ class BugReportWorkManager @Inject constructor(
             workRequest
         )
 
-        Timber.tag("voronin").d("BugReportWorkManager: enqueued work for ${report.timestamp}")
+        Timber.d("BugReportWorkManager: enqueued work for ${report.timestamp}")
     }
 }
 

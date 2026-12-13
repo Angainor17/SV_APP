@@ -202,7 +202,7 @@ fun SVAPPTheme(
         val result = uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
 
         // DIAGNOSTIC: логируем определение системной темы
-        Timber.tag("voronin").d(
+        Timber.d(
             "SVAPPTheme: isSystemDark calculation - uiMode=%d, UI_MODE_NIGHT_MASK=%d, result=%s",
             configuration.uiMode,
             uiMode,
@@ -219,7 +219,7 @@ fun SVAPPTheme(
     }
 
     // DIAGNOSTIC: логируем итоговое решение о теме
-    Timber.tag("voronin").d(
+    Timber.d(
         "SVAPPTheme: themeMode=%s, isSystemDark=%s, darkTheme=%s",
         themeMode.name,
         isSystemDark,
@@ -245,7 +245,7 @@ fun SVAPPTheme(
         }
 
         // DIAGNOSTIC: логируем выбор цветовой схемы
-        Timber.tag("voronin").d(
+        Timber.d(
             "SVAPPTheme: colorScheme selected - darkTheme=%s, useDynamicColors=%s, isDark=%s",
             darkTheme,
             useDynamicColors,
@@ -253,7 +253,7 @@ fun SVAPPTheme(
         )
 
         // DIAGNOSTIC: логируем конкретные значения цветов
-        Timber.tag("voronin").d(
+        Timber.d(
             "SVAPPTheme: colorScheme values - background=%s, surface=%s, primary=%s",
             baseColorScheme.background,
             baseColorScheme.surface,
@@ -269,7 +269,7 @@ fun SVAPPTheme(
     }
 
     // DIAGNOSTIC: логируем итоговый colorScheme после remember
-    Timber.tag("voronin").d(
+    Timber.d(
         "SVAPPTheme: final colorScheme - background=%s, surface=%s",
         colorScheme.background,
         colorScheme.surface

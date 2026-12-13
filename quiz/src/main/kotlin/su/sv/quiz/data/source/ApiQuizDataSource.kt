@@ -62,13 +62,12 @@ class ApiQuizDataSource @Inject constructor(
     private suspend fun loadAllQuizzes(): List<Quiz> {
         val titles = fetchQuizTitles()
         if (titles.isEmpty()) {
-            Timber.tag("voronin").d("loadAllQuizzes: no quiz pages found")
+            Timber.d("loadAllQuizzes: no quiz pages found")
             return emptyList()
         }
 
         val quizzes = titles.mapNotNull { title -> fetchQuiz(title) }
-        Timber.tag("voronin")
-            .d("loadAllQuizzes: pages=${titles.size}, parsed=${quizzes.size}")
+        Timber.d("loadAllQuizzes: pages=${titles.size}, parsed=${quizzes.size}")
         return quizzes
     }
 
@@ -76,13 +75,12 @@ class ApiQuizDataSource @Inject constructor(
     private suspend fun fetchQuizTitles(): List<String> {
         val response = api.listQuizPages()
         if (!response.isSuccessful) {
-            Timber.tag("voronin")
-                .w("fetchQuizTitles: http=${response.code()}")
+            Timber.w("fetchQuizTitles: http=${response.code()}")
             return emptyList()
         }
         val body = response.body() ?: return emptyList()
         body.error?.let { err ->
-            Timber.tag("voronin").w("fetchQuizTitles: api error ${err.code}: ${err.info}")
+            Timber.w("fetchQuizTitles: api error ${err.code}: ${err.info}")
             return emptyList()
         }
         return body.query?.allpages.orEmpty().mapNotNull { it.title }
@@ -92,17 +90,17 @@ class ApiQuizDataSource @Inject constructor(
     private suspend fun fetchQuiz(title: String): Quiz? {
         val response = api.getQuizWikitext(page = title)
         if (!response.isSuccessful) {
-            Timber.tag("voronin").w("fetchQuiz: '$title' http=${response.code()}")
+            Timber.w("fetchQuiz: '$title' http=${response.code()}")
             return null
         }
         val body = response.body() ?: return null
         body.error?.let { err ->
-            Timber.tag("voronin").w("fetchQuiz: '$title' api error ${err.code}: ${err.info}")
+            Timber.w("fetchQuiz: '$title' api error ${err.code}: ${err.info}")
             return null
         }
         val rawJson = body.parse?.wikitext?.content
         if (rawJson.isNullOrBlank()) {
-            Timber.tag("voronin").w("fetchQuiz: '$title' empty wikitext")
+            Timber.w("fetchQuiz: '$title' empty wikitext")
             return null
         }
         return parseQuiz(title, rawJson)
@@ -112,7 +110,7 @@ class ApiQuizDataSource @Inject constructor(
         return try {
             gson.fromJson(rawJson, QuizDto::class.java)?.toDomain()
         } catch (e: JsonSyntaxException) {
-            Timber.tag("voronin").e(e, "parseQuiz: '$title' invalid JSON")
+            Timber.e(e, "parseQuiz: '$title' invalid JSON")
             null
         }
     }

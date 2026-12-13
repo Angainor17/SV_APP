@@ -101,8 +101,7 @@ class ZoomGestureHandler(
                 override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
                     lastFocusX = detector.focusX
                     lastFocusY = detector.focusY
-                    Timber.tag("voronin")
-                        .d("ZoomGestureHandler: onScaleBegin focus=${detector.focusX},${detector.focusY}")
+                    Timber.d("ZoomGestureHandler: onScaleBegin focus=${detector.focusX},${detector.focusY}")
                     return true
                 }
 
@@ -138,7 +137,7 @@ class ZoomGestureHandler(
                 }
 
                 override fun onScaleEnd(detector: ScaleGestureDetector) {
-                    Timber.tag("voronin").d("ZoomGestureHandler: onScaleEnd finalZoom=$currentZoom")
+                    Timber.d("ZoomGestureHandler: onScaleEnd finalZoom=$currentZoom")
                     // If user ended gesture at zoom > 1.0, keep zoom state
                     // Zoom will be reset via back button or explicit reset
                 }
@@ -150,7 +149,7 @@ class ZoomGestureHandler(
         // Double tap detector for fit-width zoom toggle
         tapDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                Timber.tag("voronin").d("ZoomGestureHandler: onDoubleTap at ${e.x},${e.y}")
+                Timber.d("ZoomGestureHandler: onDoubleTap at ${e.x},${e.y}")
 
                 if (currentZoom > minZoom) {
                     // Already zoomed - reset to normal
@@ -178,8 +177,7 @@ class ZoomGestureHandler(
                     translationY -= distanceY
                     clampPan()
 
-                    Timber.tag("voronin")
-                        .d("ZoomGestureHandler: pan translation=$translationX,$translationY")
+                    Timber.d("ZoomGestureHandler: pan translation=$translationX,$translationY")
                     listener.onPanChange(translationX, translationY)
                     return true
                 }
@@ -226,23 +224,20 @@ class ZoomGestureHandler(
             if (actualPageWidth < screenWidth) {
                 // Simple formula: zoom to make page fill screen
                 fitWidthZoom = screenWidth.toFloat() / actualPageWidth.toFloat()
-                Timber.tag("voronin")
-                    .d("ZoomGestureHandler: page smaller than screen, zoom=$fitWidthZoom")
+                Timber.d("ZoomGestureHandler: page smaller than screen, zoom=$fitWidthZoom")
             } else {
                 // Page fills or exceeds screen width
                 // Use content ratio to estimate actual text area
                 val contentRatio = 0.9f  // Assume 90% is content (small margins)
                 val contentWidth = actualPageWidth * contentRatio
                 fitWidthZoom = screenWidth.toFloat() / contentWidth
-                Timber.tag("voronin")
-                    .d("ZoomGestureHandler: page larger than screen, zoom=$fitWidthZoom contentRatio=$contentRatio")
+                Timber.d("ZoomGestureHandler: page larger than screen, zoom=$fitWidthZoom contentRatio=$contentRatio")
             }
 
             // Clamp to reasonable range
             fitWidthZoom = fitWidthZoom.coerceIn(1.05f, maxFitWidthZoom)
 
-            Timber.tag("voronin")
-                .d("ZoomGestureHandler: fitWidthZoom=$fitWidthZoom (screen=$screenWidth, pageWidth=$actualPageWidth)")
+            Timber.d("ZoomGestureHandler: fitWidthZoom=$fitWidthZoom (screen=$screenWidth, pageWidth=$actualPageWidth)")
         } else {
             // Default zoom when page width not available
             fitWidthZoom = 1.15f
@@ -253,8 +248,7 @@ class ZoomGestureHandler(
         val screenHeight = listener.getScreenHeight()
         val centerPivotY = screenHeight / 2f
 
-        Timber.tag("voronin")
-            .d("ZoomGestureHandler: centerPivot=$centerPivotX,$centerPivotY screen=$screenWidth,$screenHeight")
+        Timber.d("ZoomGestureHandler: centerPivot=$centerPivotX,$centerPivotY screen=$screenWidth,$screenHeight")
         setZoom(fitWidthZoom, centerPivotX, centerPivotY)
     }
 
@@ -295,7 +289,7 @@ class ZoomGestureHandler(
             // Сбрасываем смещение панорамирования на view (иначе FBReaderView остаётся сдвинутым)
             listener.onPanChange(0f, 0f)
             listener.onZoomEnd()
-            Timber.tag("voronin").d("ZoomGestureHandler: resetZoom")
+            Timber.d("ZoomGestureHandler: resetZoom")
         }
     }
 
@@ -312,7 +306,6 @@ class ZoomGestureHandler(
         clampPan()
         listener.onZoomChange(currentZoom, 0f, 0f)
         listener.onPanChange(translationX, translationY)
-        Timber.tag("voronin")
-            .d("ZoomGestureHandler: setZoom zoom=$currentZoom translation=$translationX,$translationY")
+        Timber.d("ZoomGestureHandler: setZoom zoom=$currentZoom translation=$translationX,$translationY")
     }
 }

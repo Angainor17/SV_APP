@@ -39,7 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.axet.bookreader.R
-import com.github.axet.bookreader.domain.cleanBookmarkText
+import su.sv.commonarchitecture.utils.cleanBookmarkText
 
 /**
  * Цвета для закладок

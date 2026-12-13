@@ -78,26 +78,24 @@ class BookmarksRepository @Inject constructor(
     suspend fun getAllNotes(sortByDateAscending: Boolean = false): Result<List<BookmarkData>> {
         return withContext(dispatcherProvider.io) {
             runCatching {
-                Timber.tag("voronin2").d("getAllNotes: START")
+                Timber.d("getAllNotes: START")
                 val notes = mutableListOf<BookmarkData>()
 
                 // Сканируем JSON файлы напрямую из хранилища
                 val jsonFiles = listJsonFiles()
-                Timber.tag("voronin2").d("getAllNotes: Found ${jsonFiles.size} JSON files")
+                Timber.d("getAllNotes: Found ${jsonFiles.size} JSON files")
 
                 for (jsonFile in jsonFiles) {
                     try {
                         val bookNotes = loadNotesFromJsonUri(jsonFile.uri, jsonFile.bookId)
-                        Timber.tag("voronin2")
-                            .d("getAllNotes: Book ${jsonFile.bookId}: ${bookNotes.size} notes")
+                        Timber.d("getAllNotes: Book ${jsonFile.bookId}: ${bookNotes.size} notes")
                         notes.addAll(bookNotes)
                     } catch (e: Exception) {
-                        Timber.tag("voronin2")
-                            .e(e, "getAllNotes: Error loading from ${jsonFile.uri}")
+                        Timber.e(e, "getAllNotes: Error loading from ${jsonFile.uri}")
                     }
                 }
 
-                Timber.tag("voronin2").d("getAllNotes: Total ${notes.size} notes loaded")
+                Timber.d("getAllNotes: Total ${notes.size} notes loaded")
 
                 if (sortByDateAscending) {
                     notes.sortedBy { it.createdAt }

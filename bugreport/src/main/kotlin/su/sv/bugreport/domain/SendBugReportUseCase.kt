@@ -63,7 +63,7 @@ class SendBugReportUseCase @Inject constructor(
             // (если пользователь закроет приложение, отправка продолжится)
             bugReportWorkManager.enqueueBugReport(report)
 
-            Timber.tag("voronin").d("Bug report sent successfully: $issueKey")
+            Timber.d("Bug report sent successfully: $issueKey")
         }
     }
 }

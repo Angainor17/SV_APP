@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import com.github.axet.bookreader.R
 import com.github.axet.bookreader.app.Book
 import com.github.axet.bookreader.app.Bookmark
-import com.github.axet.bookreader.domain.cleanBookmarkText
+import su.sv.commonarchitecture.utils.cleanBookmarkText
 import com.github.axet.bookreader.screens.testing.ReaderTestTags
 import com.github.axet.bookreader.widgets.FBReaderView
 import com.github.axet.bookreader.widgets.PagerWidget

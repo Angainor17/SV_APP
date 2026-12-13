@@ -792,9 +792,9 @@ fun vibrateOnWrongAnswer(context: Context) {
 
 ### Этап 5: Результаты и история
 
-- [ ] QuizResultScreen
-- [ ] QuizHistoryScreen
-- [ ] Сохранение лучшего результата
+- [x] QuizResultScreen
+- [x] QuizHistoryScreen (доступен из тулбара корневого экрана квизов)
+- [x] Сохранение лучшего результата
 
 ### Этап 6: Форма предложения вопроса
 

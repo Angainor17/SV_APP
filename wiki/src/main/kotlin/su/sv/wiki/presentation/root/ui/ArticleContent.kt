@@ -58,7 +58,7 @@ fun ArticleContent(
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
     ) {
-        Timber.tag("voronin").d("imageUrl = $imageUrl")
+        Timber.d("imageUrl = $imageUrl")
         // Отображаем картинку, если есть
         if (imageUrl != null) {
             SubcomposeAsyncImage(

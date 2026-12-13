@@ -58,7 +58,7 @@ class ImgbbUploader @Inject constructor(
 
             imageUrl
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "Failed to upload image to Imgbb")
+            Timber.e(e, "Failed to upload image to Imgbb")
             null
         }
     }
@@ -109,7 +109,7 @@ class ImgbbUploader @Inject constructor(
             val response = client.newCall(request).execute()
 
             if (!response.isSuccessful) {
-                Timber.tag("voronin").e("Imgbb upload failed: ${response.code}")
+                Timber.e("Imgbb upload failed: ${response.code}")
                 return null
             }
 
@@ -117,7 +117,7 @@ class ImgbbUploader @Inject constructor(
             return parseImageUrl(responseBody)
 
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "Failed to upload to Imgbb")
+            Timber.e(e, "Failed to upload to Imgbb")
             return null
         }
     }
@@ -130,10 +130,10 @@ class ImgbbUploader @Inject constructor(
             val json = JSONObject(jsonResponse)
             val data = json.getJSONObject("data")
             val url = data.getString("url")
-            Timber.tag("voronin").d("Image uploaded to Imgbb: $url")
+            Timber.d("Image uploaded to Imgbb: $url")
             url
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "Failed to parse Imgbb response")
+            Timber.e(e, "Failed to parse Imgbb response")
             null
         }
     }

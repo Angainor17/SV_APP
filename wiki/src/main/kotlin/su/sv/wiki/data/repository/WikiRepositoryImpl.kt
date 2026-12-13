@@ -47,8 +47,7 @@ class WikiRepositoryImpl @Inject constructor(
 
             when {
                 !response.isSuccessful -> {
-                    Timber.tag("voronin")
-                        .d("searchArticle: query='$query', error: code=${response.code()}")
+                    Timber.d("searchArticle: query='$query', error: code=${response.code()}")
                     WikiResult.Error(
                         message = resourcesRepository.getString(R.string.wiki_error_network, response.code().toString()),
                         code = response.code().toString(),
@@ -56,7 +55,7 @@ class WikiRepositoryImpl @Inject constructor(
                 }
 
                 response.body()?.query?.search.isNullOrEmpty() -> {
-                    Timber.tag("voronin").d("searchArticle: query='$query', results=0 (NotFound)")
+                    Timber.d("searchArticle: query='$query', results=0 (NotFound)")
                     WikiResult.NotFound
                 }
 
@@ -68,8 +67,7 @@ class WikiRepositoryImpl @Inject constructor(
                     val searchResults =
                         checkNotNull(query.search) { "Search results were null despite passing null checks" }
                     val searchItem = searchResults.first()
-                    Timber.tag("voronin")
-                        .d("searchArticle: query='$query', results=${searchResults.size}, first='${searchItem.title}'")
+                    Timber.d("searchArticle: query='$query', results=${searchResults.size}, first='${searchItem.title}'")
                     WikiResult.Success(
                         WikiSearchResult(
                             title = searchItem.title.orEmpty(),
@@ -80,7 +78,7 @@ class WikiRepositoryImpl @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "searchArticle: query='$query', exception")
+            Timber.e(e, "searchArticle: query='$query', exception")
             WikiResult.Error(
                 message = e.message ?: resourcesRepository.getString(R.string.wiki_error_unknown),
                 code = "NETWORK_ERROR",
@@ -168,7 +166,7 @@ class WikiRepositoryImpl @Inject constructor(
     ): List<WikiSearchSuggestion> {
         return try {
             if (query.length < 2) {
-                Timber.tag("voronin").d("getSearchSuggestions: query='$query' (too short, skipped)")
+                Timber.d("getSearchSuggestions: query='$query' (too short, skipped)")
                 return emptyList()
             }
 
@@ -176,8 +174,7 @@ class WikiRepositoryImpl @Inject constructor(
             val response = api.search(query = query, what = "title", limit = limit)
 
             if (!response.isSuccessful || response.body()?.query?.search == null) {
-                Timber.tag("voronin")
-                    .d("getSearchSuggestions: query='$query', error: not successful or null")
+                Timber.d("getSearchSuggestions: query='$query', error: not successful or null")
                 return emptyList()
             }
 
@@ -186,11 +183,10 @@ class WikiRepositoryImpl @Inject constructor(
             val results = searchData.map { item ->
                 WikiSearchSuggestion(title = item.title.orEmpty())
             }
-            Timber.tag("voronin")
-                .d("getSearchSuggestions: query='$query', results=${results.size}, titles=${results.map { it.title }}")
+            Timber.d("getSearchSuggestions: query='$query', results=${results.size}, titles=${results.map { it.title }}")
             results
         } catch (e: Exception) {
-            Timber.tag("voronin").e(e, "getSearchSuggestions: query='$query', exception")
+            Timber.e(e, "getSearchSuggestions: query='$query', exception")
             emptyList()
         }
     }

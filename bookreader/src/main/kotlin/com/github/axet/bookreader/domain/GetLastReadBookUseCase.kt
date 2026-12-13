@@ -2,6 +2,7 @@ package com.github.axet.bookreader.domain
 
 import android.content.Context
 import androidx.core.net.toUri
+import com.github.axet.bookreader.app.Book
 import com.github.axet.bookreader.app.Storage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.withContext
@@ -53,26 +54,14 @@ class GetLastReadBookUseCase @Inject constructor(
                 return@withContext null
             }
 
-            // Фильтруем книги у которых есть история чтения (info.last > 0)
-            val booksWithHistory = books.filter { book ->
-                val lastTime = book.info?.last ?: 0L
-                lastTime > 0L
-            }
+            // Фильтруем книги с историей чтения и берём самую свежую.
+            // Логика вынесена в [selectLastReadBook], чтобы тестировать её без Android/Storage.
+            val lastBook = selectLastReadBook(books)
 
-            Timber.tag(TAG).d("invoke: ${booksWithHistory.size} books with reading history")
-
-            if (booksWithHistory.isEmpty()) {
+            if (lastBook == null) {
                 Timber.tag(TAG).d("invoke: no books with reading history")
                 return@withContext null
             }
-
-            // Сортируем по last timestamp (последние прочитанные - первые)
-            val sortedBooks = booksWithHistory.sortedByDescending { book ->
-                book.info?.last ?: 0L
-            }
-
-            // Берём первую книгу (последняя прочитанная)
-            val lastBook = sortedBooks.first()
 
             Timber.tag(TAG)
                 .d("invoke: last book = ${lastBook.info?.title}, last=${lastBook.info?.last}")
@@ -107,3 +96,13 @@ class GetLastReadBookUseCase @Inject constructor(
         }
     }
 }
+
+/**
+ * Выбирает книгу с самым свежим временем чтения (`info.last`).
+ *
+ * Вынесено из [GetLastReadBookUseCase] в top-level функцию, чтобы покрыть
+ * unit-тестами без Android Context/Storage.
+ */
+internal fun selectLastReadBook(books: List<Book>): Book? =
+    books.filter { (it.info?.last ?: 0L) > 0L }
+        .maxByOrNull { it.info?.last ?: 0L }

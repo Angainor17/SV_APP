@@ -21,6 +21,9 @@ local.properties
 /ambilWarna/build/
 /rustore/
 
+# Claude Code: временные worktree агентов
+.claude/worktrees/
+
 # ===== Секреты и ключи подписи — НИКОГДА не коммитить =====
 *.jks
 *.keystore

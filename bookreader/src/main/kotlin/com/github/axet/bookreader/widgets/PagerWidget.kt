@@ -74,7 +74,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
         // Get page content width for fit-width zoom calculation
         if (fb.pluginview != null && fb.pluginview!!.current != null) {
             // Use current.w - the rendered page width on screen (in pixels)
-            return fb.pluginview!!.current!!.w
+            return fb.pluginview!!.current.w
         }
         // Default: use widget width
         return width
@@ -101,7 +101,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
             dst = Rect(0, 0, width, height)
         } else {
             val p =
-                fb.pluginview!!.current!! // не использует current.renderRect() - показывает частичную страницу
+                fb.pluginview!!.current // не использует current.renderRect() - показывает частичную страницу
             if (p.pageOffset < 0) { // показываем пустое место в начале
                 val t = (-p.pageOffset / p.ratio).toInt()
                 dst = Rect(0, t, p.w, t + (p.pageBox!!.h / p.ratio).toInt())
@@ -150,9 +150,9 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                 info = Reflow.Info(fb.pluginview!!.reflower!!, position.elementIndex)
                 infos.put(position, info)
             } else {
-                val old = object : PluginPage(fb.pluginview!!.current!!) {
+                val old = object : PluginPage(fb.pluginview!!.current) {
                     override fun load() {}
-                    override fun getPagesCount(): Int = fb.pluginview!!.current!!.getPagesCount()
+                    override fun getPagesCount(): Int = fb.pluginview!!.current.getPagesCount()
                 }
                 old.load(index)
                 position = ZLTextFixedPosition(old.pageNumber, 0, 0)
@@ -188,7 +188,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                 0
             )
         else
-            ZLTextFixedPosition(fb.pluginview!!.current!!.pageNumber, 0, 0)
+            ZLTextFixedPosition(fb.pluginview!!.current.pageNumber, 0, 0)
     }
 
     fun updateOverlays() {
@@ -274,10 +274,10 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
         val w = width
         val h = mainAreaHeight
 
-        fb.pluginview!!.current!!.w = w
-        fb.pluginview!!.current!!.h = h
-        fb.pluginview!!.current!!.load(page, 0)
-        fb.pluginview!!.current!!.renderPage()
+        fb.pluginview!!.current.w = w
+        fb.pluginview!!.current.h = h
+        fb.pluginview!!.current.load(page, 0)
+        fb.pluginview!!.current.renderPage()
 
         val dst = getPageRect()
 
@@ -336,7 +336,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                             var offset = 0
                             val t = r.top + dst.top
                             val b = r.bottom + dst.top
-                            val curr = fb.pluginview!!.current!!
+                            val curr = fb.pluginview!!.current
                             while (t - offset / curr.ratio > bottom || b - offset / curr.ratio > bottom && r.height() < mainAreaHeight)
                                 offset += curr.pageStep
                             fb.pluginview!!.gotoPosition(ZLTextFixedPosition(page, offset, 0))
@@ -402,7 +402,7 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
         if (fb.pluginview != null) {
             val dst = getPageRect()
             val pos = getPosition()
-            Timber.tag("voronin").d(
+            Timber.d(
                 "PagerWidget onLongClick: attempting selection at position=%s, coords=(%d,%d)",
                 pos,
                 x,
@@ -417,12 +417,10 @@ class PagerWidget(private val fb: FBReaderView) : ZLAndroidWidget(fb.context),
                 y - dst.top
             )
             if (s != null) {
-                Timber.tag("voronin")
-                    .d("PagerWidget onLongClick: selection created successfully at %s", pos)
+                Timber.d("PagerWidget onLongClick: selection created successfully at %s", pos)
                 fb.selectionOpen(s) // закрывает прежнее выделение и сбрасывает selectionPage
                 selectionPage = pos
-                Timber.tag("voronin")
-                    .d("PagerWidget onLongClick: selectionPage set to %s", selectionPage!!)
+                Timber.d("PagerWidget onLongClick: selectionPage set to %s", selectionPage!!)
                 val page = fb.pluginview!!.selectPage(pos, getInfo(), dst.width(), dst.height())
                 val run = {
                     var x = dst.left
