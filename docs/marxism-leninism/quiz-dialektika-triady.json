@@ -1,0 +1,129 @@
+{
+  "id": "quiz-dialektika-triady",
+  "title": "Триады Гегеля",
+  "theme": "marxism-leninism",
+  "description": "Даны первые члены триады — назовите третий. Лестница категорий «Науки логики» в материалистическом порядке (Попов).",
+  "createdAt": "2026-12-12T00:00:00Z",
+  "questions": [
+    {
+      "id": "q1",
+      "text": "Бытие + Ничто → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Становление", "correct": true},
+        {"id": "a2", "text": "Мера", "correct": false},
+        {"id": "a3", "text": "Сущность", "correct": false},
+        {"id": "a4", "text": "Понятие", "correct": false}
+      ],
+      "explanation": "Бытие и ничто в своём единстве дают становление — первую конкретную категорию."
+    },
+    {
+      "id": "q2",
+      "text": "Качество + Количество → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Мера", "correct": true},
+        {"id": "a2", "text": "Сущность", "correct": false},
+        {"id": "a3", "text": "Становление", "correct": false},
+        {"id": "a4", "text": "Явление", "correct": false}
+      ],
+      "explanation": "Мера — единство качества и количества, третье учения о бытии."
+    },
+    {
+      "id": "q3",
+      "text": "Тождество + Различие → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Противоречие", "correct": true},
+        {"id": "a2", "text": "Явление", "correct": false},
+        {"id": "a3", "text": "Мера", "correct": false},
+        {"id": "a4", "text": "Действительность", "correct": false}
+      ],
+      "explanation": "Тождество и различие, доведённые до крайности, дают противоречие."
+    },
+    {
+      "id": "q4",
+      "text": "Сущность + Явление → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Действительность", "correct": true},
+        {"id": "a2", "text": "Мера", "correct": false},
+        {"id": "a3", "text": "Понятие", "correct": false},
+        {"id": "a4", "text": "Становление", "correct": false}
+      ],
+      "explanation": "Действительность — единство сущности и явления, осуществлённость."
+    },
+    {
+      "id": "q5",
+      "text": "Объективность + Субъективность → ? (третье учения о понятии)",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Идея", "correct": true},
+        {"id": "a2", "text": "Мера", "correct": false},
+        {"id": "a3", "text": "Сущность", "correct": false},
+        {"id": "a4", "text": "Становление", "correct": false}
+      ],
+      "explanation": "Идея — единство объективности и субъективности, третье учения о понятии."
+    },
+    {
+      "id": "q6",
+      "text": "Три учения «Науки логики» в порядке: Бытие → Сущность → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Понятие", "correct": true},
+        {"id": "a2", "text": "Мера", "correct": false},
+        {"id": "a3", "text": "Явление", "correct": false},
+        {"id": "a4", "text": "Становление", "correct": false}
+      ],
+      "explanation": "Три учения логики: бытие → сущность → понятие. Понятие — истина бытия и сущности."
+    },
+    {
+      "id": "q7",
+      "text": "В Объективности (у Попова): Механизм + Химизм → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Жизнь", "correct": true},
+        {"id": "a2", "text": "Телеология", "correct": false},
+        {"id": "a3", "text": "Идея", "correct": false},
+        {"id": "a4", "text": "Понятие", "correct": false}
+      ],
+      "explanation": "В материалистической переработке Попова: Механизм → Химизм → Жизнь (Жизнь перенесена сюда из Идеи)."
+    },
+    {
+      "id": "q8",
+      "text": "В Субъективности: Понятие + Суждение → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Умозаключение", "correct": true},
+        {"id": "a2", "text": "Идея", "correct": false},
+        {"id": "a3", "text": "Мера", "correct": false},
+        {"id": "a4", "text": "Явление", "correct": false}
+      ],
+      "explanation": "В субъективной логике: Понятие → Суждение → Умозаключение."
+    },
+    {
+      "id": "q9",
+      "text": "В учении об Идее: Идея истины + Идея добра → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Абсолютная идея", "correct": true},
+        {"id": "a2", "text": "Жизнь", "correct": false},
+        {"id": "a3", "text": "Понятие", "correct": false},
+        {"id": "a4", "text": "Мера", "correct": false}
+      ],
+      "explanation": "Идея истины и идея добра снимаются в абсолютной идее — завершении логики."
+    },
+    {
+      "id": "q10",
+      "text": "В учении о Сущности: Рефлексия + Явление → ?",
+      "type": "single",
+      "answers": [
+        {"id": "a1", "text": "Действительность", "correct": true},
+        {"id": "a2", "text": "Мера", "correct": false},
+        {"id": "a3", "text": "Понятие", "correct": false},
+        {"id": "a4", "text": "Становление", "correct": false}
+      ],
+      "explanation": "В учении о сущности: Рефлексия → Явление → Действительность."
+    }
+  ]
+}
