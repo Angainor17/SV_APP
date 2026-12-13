@@ -80,6 +80,11 @@ class QuizStateStorage @Inject constructor(
         }
     }
 
+    /** Полностью очистить хранилище (прогресс и результаты). Используется в UI-тестах для изоляции. */
+    suspend fun clearAll() {
+        context.quizStateDataStore.edit { prefs -> prefs.clear() }
+    }
+
     private inline fun <reified V> decodeMap(json: String?): Map<String, V> {
         if (json.isNullOrBlank()) return emptyMap()
         return runCatching {

@@ -53,6 +53,13 @@ class MockInterceptor @Inject constructor(
                 mockDataProvider.getQaMock(request)
             }
 
+            // Quiz API (svremya.su, apprefix=Quiz / page=Quiz) — проверяется раньше общего Wiki-правила,
+            // так как квиз-страницы живут на том же хосте
+            url.contains("apprefix=Quiz") || url.contains("page=Quiz") -> {
+                Timber.i("MockInterceptor: Serving Quiz mock for $url")
+                mockDataProvider.getQuizMock(request)
+            }
+
             // Wiki API (svremya.su)
             url.contains("svremya.su") -> {
                 Timber.i("MockInterceptor: Serving Wiki mock for $url")

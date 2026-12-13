@@ -112,7 +112,9 @@ fun QuizResultScreenContent(
                     text = stringResource(R.string.quiz_back_to_list),
                     onClick = { stackNavigation.backTo<QuizRootScreen>() },
                     style = ButtonStyle.OUTLINED,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(QuizTestTags.NAV_BACK_TO_LIST),
                 )
             }
         }

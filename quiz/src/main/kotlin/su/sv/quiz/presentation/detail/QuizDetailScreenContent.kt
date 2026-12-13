@@ -164,7 +164,9 @@ private fun QuizQuestionContent(
                 state = visual,
                 enabled = selectedId == null,
                 onClick = { onSelectAnswer(answer.id) },
-                modifier = Modifier.padding(bottom = dimensions.itemSpacingSmall),
+                modifier = Modifier
+                    .testTag(QuizTestTags.answer(answer.id))
+                    .padding(bottom = dimensions.itemSpacingSmall),
             )
         }
 
@@ -362,7 +364,9 @@ private fun NavigationRow(
                     onClick = onFinish,
                     enabled = isAllAnswered,
                     style = ButtonStyle.FILLED,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(QuizTestTags.NAV_RESULT),
                 )
             }
         } else {
@@ -370,7 +374,9 @@ private fun NavigationRow(
                 text = stringResource(R.string.quiz_next),
                 onClick = onNext,
                 style = ButtonStyle.FILLED,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(QuizTestTags.NAV_NEXT),
             )
         }
     }

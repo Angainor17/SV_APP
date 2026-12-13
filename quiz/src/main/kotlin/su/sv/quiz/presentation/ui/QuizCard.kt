@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import su.sv.commonui.theme.LocalAppDimensions
@@ -20,6 +21,7 @@ import su.sv.quiz.R
 import su.sv.quiz.domain.model.Quiz
 import su.sv.quiz.domain.model.QuizProgress
 import su.sv.quiz.domain.model.QuizResult
+import su.sv.quiz.testing.QuizTestTags
 
 /**
  * Карточка квиза в списках (корневой экран, экран темы).
@@ -47,7 +49,9 @@ fun QuizCard(
 
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(QuizTestTags.quizCard(quiz.id)),
     ) {
         Column(modifier = Modifier.padding(dimensions.cardPaddingInner)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

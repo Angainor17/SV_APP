@@ -5,6 +5,8 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import org.json.JSONArray
+import org.json.JSONObject
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,6 +16,7 @@ import javax.inject.Singleton
  *
  * Содержит мок-ответы для всех API:
  * - Wiki API (svremya.su)
+ * - Quiz API (svremya.su, apprefix=Quiz / page=Quiz)
  * - Books API (svremya.org)
  * - VK API (api.vk.com)
  *
@@ -324,6 +327,33 @@ class MockDataProvider @Inject constructor() {
         """.trimIndent()
 
     // =====================================
+    // Quiz API Mocks (svremya.su, apprefix=Quiz / page=Quiz)
+    // =====================================
+
+    /** Данные мок-квиза: заголовок страницы, pageId и wikitext (JSON квиза). */
+    private data class QuizMock(val pageId: Int, val title: String, val wikitext: String)
+
+    /**
+     * Мок-квизы для UI-тестов. Два квиза по теме «marxism-leninism», по 2 вопроса,
+     * ровно один правильный ответ в каждом (как требует схема).
+     *
+     * Идентификаторы квизов (`id` в wikitext) используются в тестах для поиска карточек:
+     * `test-quiz-ml`, `test-quiz-short`.
+     */
+    private val quizMocks: List<QuizMock> = listOf(
+        QuizMock(
+            pageId = 692,
+            title = "Quiz:Тест Марксизм",
+            wikitext = """{"id":"test-quiz-ml","title":"Тест: Марксизм","theme":"marxism-leninism","description":"Тестовый квиз по марксизму-ленинизму","createdAt":"2026-12-12T00:00:00Z","questions":[{"id":"q1","text":"Какой город был столицей СССР?","type":"single","answers":[{"id":"q1a1","text":"Москва","correct":true},{"id":"q1a2","text":"Ленинград","correct":false}],"explanation":"Москва была столицей СССР с 1922 по 1991 год."},{"id":"q2","text":"Кто автор «Капитала»?","type":"single","answers":[{"id":"q2a1","text":"Карл Маркс","correct":true},{"id":"q2a2","text":"Владимир Ленин","correct":false}],"explanation":"«Капитал» — главный труд Карла Маркса."}]}""",
+        ),
+        QuizMock(
+            pageId = 693,
+            title = "Quiz:Тест Короткий",
+            wikitext = """{"id":"test-quiz-short","title":"Тест: Короткий","theme":"marxism-leninism","description":"Короткий тестовый квиз","createdAt":"2026-12-12T00:00:00Z","questions":[{"id":"q1","text":"Сколько республик входило в СССР?","type":"single","answers":[{"id":"q1a1","text":"15","correct":true},{"id":"q1a2","text":"12","correct":false}],"explanation":"В состав СССР входило 15 союзных республик."},{"id":"q2","text":"В каком году произошла Октябрьская революция?","type":"single","answers":[{"id":"q2a1","text":"1917","correct":true},{"id":"q2a2","text":"1905","correct":false}],"explanation":"Октябрьская революция произошла 25 октября (7 ноября) 1917 года."}]}""",
+        ),
+    )
+
+    // =====================================
     // Public Methods
     // =====================================
 
@@ -381,6 +411,37 @@ class MockDataProvider @Inject constructor() {
     }
 
     /**
+     * Возвращает мок-ответ для Quiz API (svremya.su, apprefix=Quiz / page=Quiz).
+     *
+     * - `action=query&list=allpages` → список заголовков квиз-страниц;
+     * - `action=parse&page=Quiz:...` → содержимое страницы (JSON квиза как wikitext).
+     *
+     * Заголовок страницы из query-параметра `page` декодируется OkHttp автоматически,
+     * им и ищем квиз в [quizMocks].
+     *
+     * @param request HTTP запрос
+     * @return Response с мок-данными
+     */
+    fun getQuizMock(request: Request): Response {
+        val url = request.url.toString()
+
+        val mockBody = when {
+            url.contains("action=parse") -> {
+                val page = request.url.queryParameter("page").orEmpty()
+                Timber.d("MockDataProvider: Returning Quiz parse mock for page='$page'")
+                buildQuizParseResponse(page)
+            }
+
+            else -> {
+                Timber.d("MockDataProvider: Returning Quiz allpages list mock")
+                buildQuizListResponse()
+            }
+        }
+
+        return createMockResponse(request, mockBody)
+    }
+
+    /**
      * Возвращает мок-ответ для Books API.
      *
      * @param request HTTP запрос
@@ -430,6 +491,47 @@ class MockDataProvider @Inject constructor() {
             .message("OK")
             .body(body.toResponseBody(JSON_MEDIA_TYPE))
             .build()
+    }
+
+    // =====================================
+    // Quiz Helpers
+    // =====================================
+
+    /**
+     * Список квиз-страниц в формате allpages-ответа MediaWiki:
+     * `{"query":{"allpages":[{"pageid":N,"title":"Quiz:..."},...]}}`.
+     */
+    private fun buildQuizListResponse(): String {
+        val allpages = JSONArray()
+        quizMocks.forEach { mock ->
+            allpages.put(
+                JSONObject().apply {
+                    put("pageid", mock.pageId)
+                    put("title", mock.title)
+                },
+            )
+        }
+        val query = JSONObject().put("allpages", allpages)
+        return JSONObject().put("query", query).toString()
+    }
+
+    /**
+     * parse-ответ для одной квиз-страницы:
+     * `{"parse":{"title":"...","pageid":N,"wikitext":{"*":"<JSON квиза>"}}}`.
+     *
+     * [JSONObject] корректно экранирует внутреннюю JSON-строку квиза (значение `*`),
+     * поэтому руками ничего не кодируем. Если заголовок не найден — возвращаем
+     * пустой wikitext (источник отбросит такой квиз).
+     */
+    private fun buildQuizParseResponse(pageTitle: String): String {
+        val mock = quizMocks.firstOrNull { it.title == pageTitle }
+        val wikitextObj = JSONObject().put("*", mock?.wikitext ?: "")
+        val parse = JSONObject().apply {
+            put("title", pageTitle)
+            put("pageid", mock?.pageId ?: 0)
+            put("wikitext", wikitextObj)
+        }
+        return JSONObject().put("parse", parse).toString()
     }
 
     companion object {

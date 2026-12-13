@@ -250,6 +250,10 @@ dependencies {
     androidTestImplementation(libs.hilt.android)
     androidTestImplementation(libs.hilt.core)
     androidTestImplementation(libs.dagger)
+    // Модуль :quiz — только транзитивная зависимость :news (implementation),
+    // поэтому его классы (QuizStateStorage для @Inject-очистки DataStore,
+    // QuizTestTags) не видны компилятору/KSP androidTest. Подключаем явно.
+    androidTestImplementation(project(":quiz"))
     androidTestImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.leakcanary.android)
